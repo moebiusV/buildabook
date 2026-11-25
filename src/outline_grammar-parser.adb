@@ -220,6 +220,22 @@ package body Outline_Grammar.Parser is
          if Ok then Off := Off + N; end if;
       end if;
       if Ok and then Off > Best then Best := Off; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 118 and then Cp <= 118);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok and then Off > Best then Best := Off; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 102 and then Cp <= 102);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok and then Off > Best then Best := Off; end if;
       return Best;
    end Scan_Bnf_prefix;
 
@@ -1053,7 +1069,9 @@ package body Outline_Grammar.Parser is
          R := Bnf_name_None; P.Pos := P.Pos + 4;
       elsif P.Pos + 4 - 1 <= Limit (P) and then P.Text (P.Pos .. P.Pos + 4 - 1) = "root" then
          R := Bnf_name_Root; P.Pos := P.Pos + 4;
-      else Fail (P, "`label` or `number` or `count` or `default` or `none` or `root`"); end if;
+      elsif P.Pos + 6 - 1 <= Limit (P) and then P.Text (P.Pos .. P.Pos + 6 - 1) = "prefix" then
+         R := Bnf_name_Prefix; P.Pos := P.Pos + 6;
+      else Fail (P, "`label` or `number` or `count` or `default` or `none` or `root` or `prefix`"); end if;
       return R;
    end Body_Of_Bnf_name;
 

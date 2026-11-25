@@ -24,6 +24,7 @@
 --          output speedrun-cover.pdf
 --      }
 
+with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
 
 package Config is
@@ -31,6 +32,25 @@ package Config is
    use Ada.Strings.Unbounded;
 
    Config_Error : exception;
+
+   --  One volume of a set (the volumes block of book.conf, one block per volume uuid):
+   --
+   --      volumes {
+   --          id00900 { slug pdp64-manual  src manual/chapters  template manual/template.typ }
+   --          id00901 { slug pdp64-annex   src annex/chapters   template annex/template.typ }
+   --      }
+   type Volume_Config is record
+      Uuid          : Unbounded_String;
+      Slug          : Unbounded_String;
+      Src           : Unbounded_String;
+      Template      : Unbounded_String;
+      Html_Template : Unbounded_String;
+      Cover_Src     : Unbounded_String;
+      Cover_Out     : Unbounded_String;
+      Description   : Unbounded_String;
+      Readme        : Unbounded_String;
+   end record;
+   package Volume_Vectors is new Ada.Containers.Vectors (Positive, Volume_Config);
 
    type Book_Config is record
       Title      : Unbounded_String;
@@ -50,6 +70,10 @@ package Config is
       Template   : Unbounded_String;
       Html_Template : Unbounded_String;   --  optional: the template for `buildabook html`
       Number_Map : Unbounded_String;
+      Literal_Code : Unbounded_String;   --  "yes": {{ }} in code fences and code spans is left as it is
+      Markdown_Out : Unbounded_String;   --  the directory of the plain Markdown copy (`buildabook markdown`)
+
+      Volumes    : Volume_Vectors.Vector;
 
       --  the cover block
       Cover_Src  : Unbounded_String;

@@ -13,7 +13,7 @@ package Outline_Grammar is
    subtype Bnf_value_Type is Unbounded_String;
 
    -- -- the directive keyword set ---------------------------------------------
-   type Bnf_name_Type is (Bnf_name_Label, Bnf_name_Number, Bnf_name_Count, Bnf_name_Default, Bnf_name_None, Bnf_name_Root);
+   type Bnf_name_Type is (Bnf_name_Label, Bnf_name_Number, Bnf_name_Count, Bnf_name_Default, Bnf_name_None, Bnf_name_Root, Bnf_name_Prefix);
 
    -- -- tokens ------------------------------------------------------------------
    subtype Bnf_prefix_Type is Unbounded_String;

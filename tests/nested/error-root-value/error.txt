@@ -1,1 +1,1 @@
-root takes chapter or section, got 'book'
+root takes chapter, unit, section or book, got 'x'

@@ -1,0 +1,6 @@
+id00001 Chapter 1
+id00600 Figure 1
+id00002 Chapter 2
+id00601 Figure 2
+id00602 Figure 3
+id00603 Figure 10

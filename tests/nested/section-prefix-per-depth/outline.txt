@@ -1,0 +1,12 @@
+c:id00001  C
+s1:prefix:Article
+s2:prefix:
+s3:prefix:¶
+s:id00100  A
+s+
+s:id00101  B
+s+
+s:id00102  C
+s:default:prefix
+s:id00103  D
+s1:id00104 E

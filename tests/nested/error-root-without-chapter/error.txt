@@ -1,1 +1,0 @@
-outline.txt:3: root:chapter needs a chapter before section s:id00100

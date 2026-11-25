@@ -1,0 +1,14 @@
+c:id00001  One
+f:id00600  First
+f:id00601  Second
+c:id00002  Two
+f:id00602  Third
+c:label:Appendix|App
+c:number:letter
+c:count:1
+c:id00700  App
+f:id00603  Fourth
+f:label:Fig.
+f:id00604  Fifth
+f:number:roman
+f:id00605  Sixth

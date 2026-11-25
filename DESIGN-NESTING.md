@@ -3,8 +3,12 @@
 Status (2026-11-25): written at the author's request.  IMPLEMENTED: the nested sections (`s1:` to `s9:`), the
 one-layer rule, `s+` and `s-`, the numerals, labels and counts at every depth, the path display, the `depth`
 column in `number_map.csv` (nested outlines only), `root:chapter`, the removal of `k` (ported with `tools/k2s.py`)
-and the tests (`tests/nested.sh`).  NOT YET: `|f`, the heading-level checks and the template styles for levels 4
-to 6, and the volumes.
+and the tests (`tests/nested.sh`); and, the same day, the author's decisions M1 to M11: the section prefix
+(`s:prefix:`, with `|p`), appendices, parts and every other unit as parents of sections, the plain Markdown copy
+(`buildabook markdown`), the exit status (0/1/2), the `\{{` escape and `literal-code`, the section order check, figures
+(`f:`), and VOLUMES (the section "Volumes: as built" at the end).  Ordered Markdown lists need nothing (a plain `1.` list
+numbers itself in Typst and on GitHub).  NOT YET: `|f`, the heading-level checks and the template styles for levels 4
+to 6.
 
 ## Decisions (the author's own words, 2026-11-25) and what is still to work out
 
@@ -28,7 +32,7 @@ Details tbd are marked "details tbd".
 
 ## What exists today (so that nothing is lost)
 
-* Entry kinds: `c` chapter, `p` part, `a` appendix, `d` division, `n` front matter, `u` unlisted, `s` section
+* Entry kinds: `c` chapter, `p` part, `d` division (`a` appendix was dropped on 2026-11-25: an appendix is a chapter with `c:label:Appendix|App`, `c:number:letter`, `c:count:1`; `tools/a2c.py` ports a book), `n` front matter, `u` unlisted, `s` section
   ("§N", Arabic, resets at each chapter, division, front-matter or unlisted entry), `k` sub-entry ("§N.M" with
   N the chapter number and M the minor of the `idNNNNN.MINOR` UUID).
 * Directives, positional, per prefix: `label` (with a short form after `|`), `number` (`arabic`, `roman`,
@@ -208,3 +212,40 @@ Sketch (details tbd, to be settled before any code of this part):
 4. Volumes: the series file, the combined number map, cross-volume references (a separate piece of work).
 
 Each step keeps every existing outline building to the same output, tested against the four books.
+
+## Volumes: as built (2026-11-25)
+
+The author asked for **one outline for the whole set** and **one run that resolves every cross-reference across
+volumes** ("volume chap sec page etc."), so the single-outline form was built, not the series file of the sketch above.
+
+* **The outline.** `v:id00900  Title` rows start the volumes. Each is the kind `Volume` (label `Volume`, short `Vol`,
+  `arabic`; the directives `label`, `number`, `count` apply). Chapters, parts and appendices are numbered afresh
+  in each volume; UUIDs stay unique over the whole set. An outline with any `v:` row needs every entry after one
+  (an error naming the entry otherwise); an outline with none is a plain book, byte for byte as before. Each row
+  of the outline carries its volume (`Row.Volume`); `number_map.csv` of a set has a `volume` column at the end.
+* **book.conf.** A `volumes` block, one sub-block per volume UUID, with `slug`, `src`, `template`, `html-template`,
+  `cover-src`, `cover`, `description`, `readme`. The grammar of book.conf is generic, so it needed no change. One
+  `filemap.txt` serves the set (required for a set); a bare file name is looked up in the volume's `src`, so two
+  volumes may both have an `intro.md`.
+* **Tokens.** The UUID names the target wherever it is, so existing tokens work as they are; the output says
+  "Volume 2, Chapter 1" when the target is in a volume other than the one being rendered. Flags `|v` (always),
+  `|local` (never); `{{c:id00910:id00003}}` names the volume as well and is checked; `{{v:id}}` is the volume itself;
+  `{{toc}}` lists the volume, `{{toc:all}}` all of them. This extends the grammar (`prefix:uuid`) by an optional
+  middle part only where it was asked for; the author's example `{{c:vol:id00042}}` is that three-part form.
+  Rejected alternative: making the volume part of every token (`c:vol:id`), because the UUID is already global and
+  a required middle part would have broken every existing book.
+* **Pages of another volume** are known by **exchanging page maps**. The `book.typ` of a volume ends with a block
+  (only in a set, so a plain book's `book.typ` is unchanged) that records the page of every chapter, section and anchor
+  by reading the same `pg-` labels `pageof` reads; after `typst compile`, `typst eval` (or `typst query` in older
+  Typst) reads it and the PDF stage writes `rendered/<slug>.pages.csv`. The typst stage of every volume loads all
+  the page maps. A reference to a page not yet known is `?` with a warning. The default build repeats typst+pdf of
+  all volumes while a page map that a reference depends on changed, at most five passes, and fails if it does not settle
+  (references that are numbers of the outline need no pass). Two volumes citing each other's pages converge in two
+  passes in the test.
+* **Each volume its own files:** `rendered/<slug>/` (book.typ, chapters), `<slug>.pdf`, `<slug>.html`,
+  `<slug>-number_map.csv` (its entries only), the cover and spine from that PDF (`<slug>-cover.typ`), and the README
+  (`README-<slug>.md`); `number_map.csv` of the set. `--volume` does one. Not done: a combined title page or index of the set,
+  and a cross-volume contents of the sections; the contents list of a volume is its own (`{{toc:all}}` is the set's).
+* **For the pdp64 manual and its annex:** two volumes, the manual chapters and the annex chapters, `{{s:...}}` of
+  a manual statement written in an annex row resolves to "Volume 1, §3.7.2" and the annex PDF carries the page of
+  it in the manual if `{{page:...}}` is used.

@@ -5,7 +5,7 @@ buildabook \- build a typeset book from a plain-text outline
 .
 .SH SYNOPSIS
 .B buildabook
-.RI [ typst | pdf | cover | check | number-map | uuid ]
+.RI [ typst | pdf | html | cover | check | number-map | uuid | readme | markdown ]
 .RI [ options ]
 .
 .SH DESCRIPTION
@@ -92,6 +92,20 @@ prefix prints it as
 .IR prefix :idNNNNN ,
 for a writer minting a fresh chapter, section, or anchor reference.
 .TP
+.B markdown
+Resolve every token and write plain Markdown, one file per chapter source, into
+.I rendered-md
+(see
+.BR \-\-md-out ):
+real numbers, and
+.B no
+page markers, no
+.B <!--raw-typst-->
+comments (the author's own are taken out as well, except inside code) and no table splitting, so that the files
+can go to GitHub as they are.  A page reference takes its number from the page maps of the PDF builds of a set of
+volumes; in a book without volumes there is none and a page reference is an error.  Exit status 1 on anything that
+does not resolve.
+.TP
 .BR readme
 Rebuild
 .I README.md
@@ -161,6 +175,26 @@ Typst template for the html stage (default
 if present; the shared
 .I template/book.html.typ
 is the one to copy).
+.TP
+.BI \-\-md-out " dir"
+Directory of the plain Markdown copy (default
+.IR rendered-md ;
+.B markdown-out
+in the build block of
+.IR book.conf ).
+It must not be the source directory.
+.TP
+.B \-\-literal-code
+Leave every
+.B {{ }}
+inside fenced code and inline code spans as it is (the
+.B literal-code
+setting of the build block).  See
+.BR buildabook-outline (5),
+ESCAPING.
+.TP
+.BI \-\-volume " name"
+For a set of volumes: do the stage for this volume only (its slug or its UUID).  The default is every volume.
 .TP
 .BI \-\-cover-src " file"
 Cover source (default
@@ -236,13 +270,52 @@ which is a name, not a number; the writer must look up a UUID rather than a
 number, and
 .I number_map.csv
 is the look-up aid.  A page reference to a section requires that section's
-heading to carry its token.  The book is emitted as
-one Typst document; splitting a book across volumes is a Makefile-level
-concern, not an engine feature.
+heading to carry its token.  A book is
+emitted as one Typst document; a set of volumes is one outline with
+.B v:
+rows, and each volume is its own document (see
+.BR buildabook-outline (5),
+VOLUMES).
 .
 .SH EXIT STATUS
-Zero on success; nonzero if the outline, file map, the config, or a token
-reference is invalid, or if a subcommand is unknown.
+Every subcommand, and the default build, exits with one of three codes, so that a shell script can tell what
+went wrong:
+.TP
+.B 0
+Success.  Warnings (a section out of order that was put in order, an entry without a file, a page of another
+volume not yet known) are written to standard error and do not change the status.
+.TP
+.B 1
+An error in the book or in the build: a token that does not resolve (the stage fails, although it still writes
+the file, with
+.B {{ERROR:...}}
+where the token was, so that the errors can be seen in place), a malformed outline or
+.IR book.conf ,
+a duplicate UUID, a missing outline, source file, template or tool
+.RB ( typst ),
+a section that cannot be put in order, a
+.BR typst (1)
+compile that fails, a page map that does not settle, a figure or a section before any unit.  The message is on
+standard error as
+.IR "buildabook: file:line: message" .
+.TP
+.B 2
+A usage error: an unknown subcommand, an unknown option, an option without its value, a stray argument, an
+unknown volume.  Nothing is built.
+.PP
+The default build (no subcommand) stops at the first stage that fails and exits 1 (a skipped cover, because there
+is no cover source, is only a notice).  The plain 0/1/2 convention of
+.BR grep (1)
+and
+.BR diff (1)
+was chosen over the
+.BR sysexits.h (3)
+codes (64, 65, 66, ...): a build script wants to ask only "did it work, was it the book, or was it the command
+line", the sysexits distinctions (data error, no input, cannot create, ...) are mostly the same answer ("the
+book is wrong") here, and 0/1/2 is what
+.BR make (1),
+CI systems and shells already treat as fail/fail/misuse.  Output of the stage goes to standard output only as
+progress ("built ...", "wrote ..."); errors and warnings go to standard error.
 .
 .SH EXAMPLES
 .PP
@@ -252,6 +325,9 @@ buildabook check
 buildabook typst --outline outline.txt --src chapters --out rendered
 buildabook cover --cover speedrun-cover.pdf
 buildabook number-map
+buildabook markdown --md-out docs     # plain Markdown for GitHub
+buildabook typst --volume pdp64-annex # one volume of a set
+buildabook && echo built || echo "failed with $?"
 .fi
 .
 .SH SEE ALSO

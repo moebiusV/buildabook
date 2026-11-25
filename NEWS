@@ -1,6 +1,35 @@
 buildabook NEWS — user-visible changes
 
 0.1.0  (unreleased)
+  * The a: appendix kind is gone: an appendix is a chapter with c:label:Appendix|App, c:number:letter and
+    c:count:1 (the only things the kind had were those three defaults). An a: row or {{a:id}} token is an error
+    that says so; tools/a2c.py ports a book and the rendered text is the same (the kind column of number_map.csv
+    says "chapter", and the #chapter(...) calls of book.typ carry the token c:id). {{cc:...}} may now list
+    appendices. buildabook uuid a is a usage error.
+  * Volumes: v: rows make one outline cover a set of books. Chapters, parts and appendices are numbered per
+    volume, a volumes block in book.conf names each volume's slug and sources, every volume gets its own
+    book.typ, PDF, HTML, number map (<slug>-number_map.csv) and README, and one run resolves every
+    cross-reference across volumes: {{c:id}} renders "Volume 2, Chapter 1" from another volume ({{c:id|v}},
+    {{c:id|local}}, {{c:idVOL:idX}}, {{v:id}}, {{toc:all}}). The page of an id in another volume comes from
+    rendered/<slug>.pages.csv, which the PDF stage writes; the default build repeats the volumes until the page
+    maps settle.
+  * buildabook markdown: resolve every token and write plain Markdown (real numbers, no page markers, no
+    raw-typst comments, no table splitting), exit 1 on anything unresolved.
+  * Exit status: 0 success, 1 an error in the book or the build, 2 a usage error (unknown subcommand or option;
+    before, an unknown subcommand built the book). buildabook typst, html and the default build now FAIL
+    (exit 1) when a token does not resolve, where they used to exit 0. See EXIT STATUS in buildabook(1).
+  * Escaping: \{{ is the text {{ (an odd run of backslashes before {{; an even run is halved and the token
+    resolves). literal-code yes in book.conf (or --literal-code) leaves {{ }} in fenced code and code spans
+    alone. A text with a backslash directly before a token now loses half of the backslashes.
+  * Sections stand in outline order in the output: a chapter whose section headings are in another order is
+    written in outline order, with a warning (file, line, both orders). The source is not changed.
+  * Figures: f: rows, "Figure 5.1" per chapter (f:root:book for one sequence), with the label, number, count
+    and default directives, {{f:id}} and its |n and |page.
+  * Sections: s:prefix:Section (or empty) sets the sign of an unlabelled section ("Section 6.14.9", "6.14.9");
+    {{s:id|p}} is the path without it. A part, an appendix, a division, front matter and an unlisted entry are
+    parents of sections: the counters restart at them and under root:chapter the path begins with the unit's
+    own number or letter (§A.1.2). root:chapter after a division is no longer an error (it adds nothing),
+    root takes chapter/unit/section/book, and root:chapter uses the chapter's own number style.
   * The k: sub-entry is gone: a section with s:root:chapter (the path begins with the chapter's number, "§3.7")
     does the same; tools/k2s.py moves a book and its PDF is byte for byte the same.
   * Manual pages for the file formats: buildabook-outline(5), buildabook-conf(5), buildabook-filemap(5),

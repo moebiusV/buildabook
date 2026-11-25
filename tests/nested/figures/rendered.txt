@@ -1,0 +1,9 @@
+id00001 Chapter 1
+id00600 Figure 1.1
+id00601 Figure 1.2
+id00002 Chapter 2
+id00602 Figure 2.1
+id00700 Appendix A
+id00603 Figure A.1
+id00604 Fig. A.2
+id00605 Fig. A.III

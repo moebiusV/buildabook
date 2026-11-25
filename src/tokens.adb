@@ -16,6 +16,22 @@ package body Tokens is
    Section_Sign : constant String :=
      Character'Val (16#C2#) & Character'Val (16#A7#);
 
+   Pending_Warning : Unbounded_String;
+   Foreign_Refs    : Natural := 0;
+
+   function Foreign_Page_Refs return Natural is (Foreign_Refs);
+   procedure Reset_Foreign_Page_Refs is
+   begin
+      Foreign_Refs := 0;
+   end Reset_Foreign_Page_Refs;
+
+   function Take_Warning return String is
+      W : constant String := To_String (Pending_Warning);
+   begin
+      Pending_Warning := Null_Unbounded_String;
+      return W;
+   end Take_Warning;
+
    function Is_Space (C : Character) return Boolean is
    begin
       return C = ' ' or else C = Character'Val (9)   -- HTAB
@@ -103,22 +119,31 @@ package body Tokens is
       end if;
    end Toc_Text;
 
-   function Generate_Toc (R : Resolver) return String is
+   function Generate_Toc (R : Resolver; All_Volumes : Boolean := False) return String is
       Lines : Str_Vectors.Vector;
    begin
       for I in 1 .. Natural (R.O.Rows.Length) loop
          declare
             E : Outline.Row renames R.O.Rows (I);
          begin
-            if E.Toc then
+            if R.O.Has_Volumes and then not All_Volumes and then E.Volume /= R.Current_Vol then
+               null;      --  the contents of a volume list that volume only; {{toc:all}} lists them all
+            elsif E.Toc then
                case E.K is
+                  when Outline.Volume =>
+                     if All_Volumes then
+                        if Natural (Lines.Length) > 0 then
+                           Lines.Append (Null_Unbounded_String);
+                        end if;
+                        Lines.Append (To_Unbounded_String ("### " & Toc_Text (E)));
+                     end if;
                   when Outline.Part =>
                      if Natural (Lines.Length) > 0 then
                         Lines.Append (Null_Unbounded_String);
                      end if;
                      Lines.Append
                        (To_Unbounded_String ("**" & Toc_Text (E) & "**"));
-                  when Outline.Chapter | Outline.Appendix | Outline.Division =>
+                  when Outline.Chapter | Outline.Division =>
                      Lines.Append (To_Unbounded_String ("- " & Toc_Text (E)));
                   when others =>
                      null;   -- sections and sub-entries are omitted
@@ -247,11 +272,14 @@ package body Tokens is
    begin
       if Prefix = "c" then return Outline.Chapter;
       elsif Prefix = "p" then return Outline.Part;
-      elsif Prefix = "a" then return Outline.Appendix;
+      elsif Prefix = "a" then
+         raise Tokens_Error with "the a: token is gone: an appendix is a chapter, write {{c:id}}";
       elsif Prefix = "d" then return Outline.Division;
       elsif Prefix = "n" then return Outline.Front_Matter;
       elsif Prefix = "u" then return Outline.Unlisted;
       elsif Prefix = "s" then return Outline.Section;
+      elsif Prefix = "v" then return Outline.Volume;
+      elsif Prefix = "f" then return Outline.Figure;
       else raise Tokens_Error with "Unknown token prefix: " & Prefix;
       end if;
    end Kind_Of;
@@ -281,10 +309,49 @@ package body Tokens is
       Flags  : Str_Vectors.Vector;
       Prefix : Unbounded_String;
       Uuid   : Unbounded_String;
+      Vol_Id : Unbounded_String;     -- the volume named in a three-part token {{c:id00900:id00042}}
       Colon  : Natural;
+
+      --  the page of an id: a Typst lookup in the same volume, the number from a page map for another volume
+      --  (and for the plain Markdown copy, which has no Typst)
+      function Page_Text (Ident : String; Foreign : Boolean) return String is
+      begin
+         if Foreign then
+            Foreign_Refs := Foreign_Refs + 1;
+         end if;
+         if R.Pages = Plain_Pages or else Foreign then
+            if R.Page_Map.Contains (Ident) then
+               return R.Page_Map.Element (Ident);
+            elsif R.Pages = Plain_Pages then
+               raise Tokens_Error with
+                 "page ref " & Ident & ": no page number is known (build the PDF first, so that the page map exists)";
+            else
+               Pending_Warning := To_Unbounded_String
+                 ("the page of " & Ident & " in another volume is not known yet; written as ? "
+                  & "(build that volume's PDF, then this volume again)");
+               return "?";
+            end if;
+         end if;
+         return "<!--raw-typst #pageof(""" & Ident & """)-->";
+      end Page_Text;
+
+      --  True when the outline has volumes and the id is in another volume than the one being rendered
+      function Is_Foreign (Ident : String) return Boolean is
+      begin
+         if not R.O.Has_Volumes then
+            return False;
+         elsif R.O.By_Uuid.Contains (Ident) then
+            return R.O.Rows (R.O.By_Uuid.Element (Ident)).Volume /= R.Current_Vol;
+         elsif R.Anchor_Vol.Contains (Ident) then
+            return R.Anchor_Vol.Element (Ident) /= To_String (R.Current_Vol);
+         end if;
+         return False;
+      end Is_Foreign;
    begin
       if B = "toc" then
          return Generate_Toc (R);
+      elsif B = "toc:all" then
+         return Generate_Toc (R, All_Volumes => True);
       end if;
 
       if B'Length >= 7 and then B (B'First .. B'First + 6) = "anchor:" then
@@ -294,6 +361,9 @@ package body Tokens is
             if not R.Anchor_Ids.Contains (Aid) then
                raise Tokens_Error with
                  "anchor id " & Aid & " was not registered (pre-scan missed it?)";
+            end if;
+            if R.Plain then
+               return "";
             end if;
             return "<!--raw-typst #pgan(""" & Aid & """)-->";
          end;
@@ -309,7 +379,7 @@ package body Tokens is
                raise Tokens_Error with
                  "page ref " & Ident & ": no such anchor or outline entry";
             end if;
-            return "<!--raw-typst #pageof(""" & Ident & """)-->";
+            return Page_Text (Ident, Is_Foreign (Ident));
          end;
       end if;
 
@@ -327,6 +397,16 @@ package body Tokens is
          end if;
          Prefix := To_Unbounded_String (Strip_WS (Head_Str (Head_Str'First .. Colon - 1)));
          Uuid   := To_Unbounded_String (Strip_WS (Head_Str (Colon + 1 .. Head_Str'Last)));
+         --  {{c:id00900:id00042}}: the volume, then the entry; the volume is checked and always shown
+         Colon := Ada.Strings.Fixed.Index (To_String (Uuid), ":");
+         if Colon /= 0 then
+            declare
+               U : constant String := To_String (Uuid);
+            begin
+               Vol_Id := To_Unbounded_String (Strip_WS (U (U'First .. Colon - 1)));
+               Uuid   := To_Unbounded_String (Strip_WS (U (Colon + 1 .. U'Last)));
+            end;
+         end if;
       end;
 
       if To_String (Prefix) = "cc" then
@@ -348,11 +428,34 @@ package body Tokens is
                  "Token prefix '" & To_String (Prefix) & "' expects a " &
                  Kid'Image & ", but UUID " & To_String (Uuid) & " is a " & E.K'Image;
             end if;
-            if Has_Flag (Flags, "page") then
-               return "<!--raw-typst #pageof(""" & To_String (Uuid) & """)-->";
+            if Length (Vol_Id) > 0 then
+               if not R.O.By_Uuid.Contains (To_String (Vol_Id))
+                 or else R.O.Rows (R.O.By_Uuid.Element (To_String (Vol_Id))).K /= Outline.Volume
+               then
+                  raise Tokens_Error with "not a volume: " & To_String (Vol_Id);
+               elsif E.K /= Outline.Volume and then E.Volume /= Vol_Id then
+                  raise Tokens_Error with
+                    To_String (Uuid) & " is not in volume " & To_String (Vol_Id) & " but in volume " & To_String (E.Volume);
+               end if;
             end if;
-            return Outline.Display
-              (E, Has_Flag (Flags, "n"), Has_Flag (Flags, "s"));
+            if Has_Flag (Flags, "page") then
+               return Page_Text (To_String (Uuid), Is_Foreign (To_String (Uuid)));
+            end if;
+            declare
+               Shown : constant String := Outline.Display
+                 (E, Has_Flag (Flags, "n"), Has_Flag (Flags, "s"), Has_Flag (Flags, "p"));
+               --  an entry of another volume is written with its volume ("Volume 1, Chapter 3"); |v asks for it in the
+               --  same volume too, |local never writes it; the number-only forms (|n, |p) are fragments and never do
+               Qualify : constant Boolean :=
+                 R.O.Has_Volumes and then E.K /= Outline.Volume and then not Has_Flag (Flags, "local")
+                 and then not Has_Flag (Flags, "n") and then not Has_Flag (Flags, "p")
+                 and then (Has_Flag (Flags, "v") or else Length (Vol_Id) > 0 or else E.Volume /= R.Current_Vol);
+            begin
+               if Qualify then
+                  return Outline.Display (R.O.Rows (R.O.By_Uuid.Element (To_String (E.Volume)))) & ", " & Shown;
+               end if;
+               return Shown;
+            end;
          end;
       end;
    end Resolve;

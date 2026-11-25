@@ -1,0 +1,19 @@
+c:id00001  C
+s:id00100  A
+c:label:Appendix|App
+c:number:letter
+c:count:1
+c:id00200  First appendix
+s:root:chapter
+s:id00300  X
+s+
+s:id00301  Y
+s-
+s:id00302  Z
+c:id00201  Second appendix
+s:id00310  W
+c:default:label
+c:default:number
+c:count:2
+c:id00002  D
+s:id00110  Q

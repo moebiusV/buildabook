@@ -95,7 +95,59 @@ if present);
 .TP
 .B number-map
 where to write the number map (default
-.IR number_map.csv ).
+.IR number_map.csv );
+.TP
+.B literal-code
+.B yes
+leaves
+.B {{ }}
+inside fenced code and inline code spans as it is (see
+.BR buildabook-outline (5),
+ESCAPING);
+.TP
+.B markdown-out
+the directory of
+.B buildabook markdown
+(default
+.IR rendered-md ).
+.RE
+.TP
+.B volumes
+A block that describes the volumes of a set (an outline with
+.B v:
+rows): one block for each volume, named by its UUID.  A path with a
+.B /
+is quoted.
+.RS
+.PP
+.nf
+volumes {
+    id00900 { slug pdp64-manual  src "manual/chapters"  template "manual/template.typ" }
+    id00910 { slug pdp64-annex   src "annex/chapters"   template "annex/template.typ" }
+}
+.fi
+.TP
+.B slug
+names the files of the volume (default: the slug of the book and the UUID);
+.TP
+.B src
+its chapter directory (default: the
+.B src
+of the build block);
+.TP
+.BR template ", " html-template ", " cover-src ", " cover
+as in the book (the cover defaults to
+.IR slug -cover.typ
+and
+.IR slug -cover.pdf);
+.TP
+.BR description ", " readme
+the files of
+.B buildabook readme
+(default
+.IR DESCRIPTION- slug .md
+and
+.IR README- slug .md).
 .RE
 .TP
 .B cover

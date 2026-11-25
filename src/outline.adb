@@ -153,32 +153,41 @@ package body Outline is
       return S (S'First);
    end Prefix_Char;
 
+   --  the a: kind was dropped: an appendix is a chapter with another label, style and count
+   Gone_A : constant String :=
+     "the a: kind is gone: an appendix is a chapter; write c: rows after c:label:Appendix|App, c:number:letter and "
+     & "c:count:1 (tools/a2c.py ports a book)";
+
    function Kind_Of (Ch : Character) return Kind is
    begin
       case Ch is
          when 'c' => return Chapter;
          when 'p' => return Part;
-         when 'a' => return Appendix;
+         when 'a' => raise Outline_Error with Gone_A;
          when 'd' => return Division;
          when 'n' => return Front_Matter;
          when 'u' => return Unlisted;
          when 's' => return Section;
+         when 'v' => return Volume;
+         when 'f' => return Figure;
          when others => raise Outline_Error with "unknown prefix '" & Ch & "'";
       end case;
    end Kind_Of;
 
-   type Prefix_Id is (C_Id, P_Id, A_Id, D_Id, N_Id, U_Id, S_Id);
+   type Prefix_Id is (C_Id, P_Id, D_Id, N_Id, U_Id, S_Id, V_Id, F_Id);
 
    function Prefix_Id_Of (Ch : Character) return Prefix_Id is
    begin
       case Ch is
          when 'c' => return C_Id;
          when 'p' => return P_Id;
-         when 'a' => return A_Id;
+         when 'a' => raise Outline_Error with Gone_A;
          when 'd' => return D_Id;
          when 'n' => return N_Id;
          when 'u' => return U_Id;
          when 's' => return S_Id;
+         when 'v' => return V_Id;
+         when 'f' => return F_Id;
          when others => raise Outline_Error with "unknown prefix '" & Ch & "'";
       end case;
    end Prefix_Id_Of;
@@ -188,7 +197,8 @@ package body Outline is
       case Ch is
          when 'c' => return To_Unbounded_String ("Chapter");
          when 'p' => return To_Unbounded_String ("Part");
-         when 'a' => return To_Unbounded_String ("Appendix");
+         when 'v' => return To_Unbounded_String ("Volume");
+         when 'f' => return To_Unbounded_String ("Figure");
          when others => return Null_Unbounded_String;
       end case;
    end Default_Label;
@@ -199,7 +209,8 @@ package body Outline is
       case Ch is
          when 'c' => return To_Unbounded_String ("Ch");
          when 'p' => return To_Unbounded_String ("Pt");
-         when 'a' => return To_Unbounded_String ("App");
+         when 'v' => return To_Unbounded_String ("Vol");
+         when 'f' => return To_Unbounded_String ("Fig");
          when others => return Label;
       end case;
    end Default_Short;
@@ -209,8 +220,8 @@ package body Outline is
       case Kid is
          when Chapter   => return Arabic;
          when Part      => return Roman;
-         when Appendix  => return Letter;
          when Section   => return Arabic;
+         when Volume | Figure => return Arabic;
          when Division | Front_Matter | Unlisted => return No_Number;
       end case;
    end Default_Number;
@@ -228,7 +239,9 @@ package body Outline is
       Next           : Natural := 0;
       Suppress_Title : Boolean := False;
       No_Toc         : Boolean := False;
-      Root_Chapter   : Boolean := False;   -- s only: the path of a section begins with the chapter's number ("§3.7")
+      Root_Chapter   : Boolean := False;   -- s and f: the path begins with the number of the unit (chapter, appendix ...): "§3.7", "Figure 5.1"
+      Has_Prefix     : Boolean := False;   -- s only: the sign shown before the path of an unlabelled section
+      Prefix         : Unbounded_String;
    end record;
 
    --  the state of a prefix, and for sections (s) of each depth 1 .. 9; the other prefixes use depth 1
@@ -308,21 +321,30 @@ package body Outline is
                St.No_Toc := False;
             elsif V = "root" then
                St.Root_Chapter := False;
+            elsif V = "prefix" then
+               St.Has_Prefix := False;
             else
                raise Outline_Error with
-                 "default takes label/number/count/title/toc/root, got '" & V & "'";
+                 "default takes label/number/count/title/toc/root/prefix, got '" & V & "'";
             end if;
          when Outline_Grammar.Bnf_name_Root =>
             --  s:root:chapter makes the path of the sections that follow begin with the number of
             --  their chapter ("§3.7": the 7th section, counted from there, of chapter 3);
             --  s:root:section (the default) starts it at the section's own counter ("§7")
-            if V = "chapter" then
+            --  chapter (or unit): begins with the number of the unit the entry is in (chapter, appendix, part);
+            --  section (or book): starts at the entry's own counter
+            if V = "chapter" or else V = "unit" then
                St.Root_Chapter := True;
-            elsif V = "section" then
+            elsif V = "section" or else V = "book" then
                St.Root_Chapter := False;
             else
-               raise Outline_Error with "root takes chapter or section, got '" & V & "'";
+               raise Outline_Error with "root takes chapter, unit, section or book, got '" & V & "'";
             end if;
+         when Outline_Grammar.Bnf_name_Prefix =>
+            --  the sign before the path of an unlabelled section: s:prefix:Section gives "Section 6.14.9",
+            --  s:prefix: (empty) gives "6.14.9"; the default is "§"
+            St.Has_Prefix := True;
+            St.Prefix := Value;
          when Outline_Grammar.Bnf_name_None =>
             if V = "label" then
                St.Has_Label := True;
@@ -336,9 +358,12 @@ package body Outline is
                St.Suppress_Title := True;
             elsif V = "toc" then
                St.No_Toc := True;
+            elsif V = "prefix" then
+               St.Has_Prefix := True;
+               St.Prefix := Null_Unbounded_String;
             else
                raise Outline_Error with
-                 "none takes label/number/title/toc, got '" & V & "'";
+                 "none takes label/number/title/toc/prefix, got '" & V & "'";
             end if;
       end case;
    end Apply_Directive;
@@ -378,7 +403,10 @@ package body Outline is
       Sec_Style   : array (Depth_Range) of Number_Style := [others => Arabic];
       Sec_Labeled : array (Depth_Range) of Boolean := [others => False];
       Sec_Root    : array (Depth_Range) of Boolean := [others => False];   --  the root:chapter in force when the depth's section was made
-      Chap_N      : Natural := 0;       -- the number of the nearest chapter before the entry (0 = none, after a division)
+      Root_Txt    : Unbounded_String;   -- the number of the unit (chapter, appendix, part) the entry is in, in its own style: "3", "A", "II"; "" for a division, front matter, unlisted
+      Cur_Vol     : Unbounded_String;   -- the uuid of the volume the entry is in ("" before the first v: row)
+      Fig_Count   : Natural := 0;       -- the figure counter
+      Fig_Unit    : Unbounded_String;   -- the unit the figure counter was last used in (it restarts at a new unit when root:chapter is in force)
       Layer       : Depth_Range := 1;
       Next_Any    : Natural := 0;       -- s:count:N, no depth written: the number of the next section, whatever its depth (0 = none pending)
       Last_Depth  : Natural := 0;
@@ -401,6 +429,9 @@ package body Outline is
       end Add_Row;
 
    begin
+      for K in Depth_Range loop
+         Sts (F_Id, K).Root_Chapter := True;      --  figures are numbered 5.1, 5.2 within their unit unless f:root:book
+      end loop;
       Tree := Outline_Grammar.Parser.Parse_Text (Read_File (Path) & ASCII.LF);
 
       --  a line is an entry or nothing (a blank or comment line); the file text
@@ -508,10 +539,12 @@ package body Outline is
                         Suppress_Title => St.Suppress_Title,
                         Toc            => not St.No_Toc,
                         Depth          => 1,
-                        Path           => Null_Unbounded_String);
+                        Path           => Null_Unbounded_String,
+                        Sec_Prefix     => (if St.Has_Prefix then St.Prefix else To_Unbounded_String (Section_Sign)),
+                        Volume         => Null_Unbounded_String);
 
                   case Kid is
-                     when Chapter | Part | Appendix =>
+                     when Chapter | Part | Volume =>
                         declare
                            N : Natural;
                         begin
@@ -524,9 +557,21 @@ package body Outline is
                            Counters (Prefix_Id_Of (Ch)) := N;
                            E.N := N;
                            E.Has_N := True;
-                           if Kid = Chapter then
+                           if Kid = Volume then
+                              --  a volume starts the numbering of chapters, parts and appendices again, and is no parent of sections
+                              Cur_Vol := E.Uuid;
+                              R.Has_Volumes := True;
+                              Counters (C_Id) := 0;
+                              Counters (P_Id) := 0;
+                              Current_Parent := Null_Unbounded_String;
+                              Root_Txt := Null_Unbounded_String;
+                              Reset_Sections;
+                           else
+                              --  a chapter, an appendix and a part are parents of sections: the section counters restart at
+                              --  them, and the path of a section can begin with their own number or letter ("A.1.2")
                               Current_Parent := E.Uuid;
-                              Chap_N := E.N;
+                              Root_Txt := (if E.Style = No_Number then Null_Unbounded_String
+                                           else To_Unbounded_String (Format_Number (E.Style, E.N)));
                               Reset_Sections;
                            end if;
                         end;
@@ -538,8 +583,30 @@ package body Outline is
                            E.Toc := False;
                         end if;
                         Current_Parent := E.Uuid;
-                        Chap_N := 0;
+                        Root_Txt := Null_Unbounded_String;
                         Reset_Sections;
+                     when Figure =>
+                        if Length (Current_Parent) = 0 then
+                           raise Outline_Error with
+                             Path & ":" & Dec (I) & ": figure " & To_String (E.Token) &
+                             " appears before any chapter, appendix, part, division, front-matter, or unlisted entry";
+                        end if;
+                        E.Parent := Current_Parent;
+                        if St.Root_Chapter and then Fig_Unit /= Current_Parent then
+                           Fig_Count := 0;         --  a new unit: the figures count from 1 again
+                        end if;
+                        Fig_Unit := Current_Parent;
+                        if St.Has_Next then
+                           E.N := St.Next;
+                           St.Has_Next := False;   -- one-shot
+                        else
+                           E.N := Fig_Count + 1;
+                        end if;
+                        E.Has_N := True;
+                        Fig_Count := E.N;
+                        E.Path := To_Unbounded_String
+                          ((if St.Root_Chapter and then Length (Root_Txt) > 0 then To_String (Root_Txt) & "." else "")
+                           & Format_Number (E.Style, E.N));
                      when Section =>
                         if Length (Current_Parent) = 0 then
                            raise Outline_Error with
@@ -593,12 +660,8 @@ package body Outline is
                            if Length (E.Label) > 0 then
                               Start := Sec_D;
                            end if;
-                           if Sec_Root (Start) and then Length (E.Label) = 0 then
-                              if Chap_N = 0 then
-                                 raise Outline_Error with
-                                   Path & ":" & Dec (I) & ": root:chapter needs a chapter before section " & To_String (E.Token);
-                              end if;
-                              Append (P, Dec (Chap_N) & ".");
+                           if Sec_Root (Start) and then Length (E.Label) = 0 and then Length (Root_Txt) > 0 then
+                              Append (P, To_String (Root_Txt) & ".");     --  a unit without a number (a division) gives no root
                            end if;
                            for K in Start .. Sec_D loop
                               if K > Start then
@@ -610,6 +673,7 @@ package body Outline is
                         end;
                   end case;
 
+                  E.Volume := Cur_Vol;
                   Key := E.Uuid;
 
                   Add_Row (E, To_String (Key));
@@ -619,6 +683,15 @@ package body Outline is
        end loop;
       end loop;
 
+      if R.Has_Volumes then
+         for E of R.Rows loop
+            if Length (E.Volume) = 0 then
+               raise Outline_Error with
+                 Path & ": " & To_String (E.Token) & " comes before the first volume (v:) row; in an outline with volumes every entry belongs to one";
+            end if;
+         end loop;
+      end if;
+
       return R;
    end Load;
 
@@ -626,7 +699,20 @@ package body Outline is
 
    function Display
      (E : Row; Number_Only : Boolean := False;
-      Short_Form : Boolean := False) return String is
+      Short_Form : Boolean := False;
+      Path_Only  : Boolean := False) return String is
+
+      --  the sign, then the path: "§3.2", "Section 3.2", "3.2" (a sign that ends in a letter or a dot gets a blank)
+      function With_Prefix (Pre, Pth : String) return String is
+      begin
+         if Pre = "" then
+            return Pth;
+         elsif Pre (Pre'Last) in 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '.' then
+            return Pre & " " & Pth;
+         else
+            return Pre & Pth;
+         end if;
+      end With_Prefix;
    begin
       case E.K is
          when Division | Front_Matter | Unlisted =>
@@ -647,12 +733,22 @@ package body Outline is
                end;
             elsif Number_Only then
                return Format_Number (E.Style, E.N);
+            elsif Path_Only then
+               return (if Length (E.Path) > 0 then To_String (E.Path) else Dec (E.N));
             elsif Length (E.Path) > 0 then
-               return Section_Sign & To_String (E.Path);      --  "§3", "§3.2", "§3.2.1"
+               return With_Prefix (To_String (E.Sec_Prefix), To_String (E.Path));      --  "§3", "§3.2", "§3.2.1"
             else
-               return Section_Sign & Dec (E.N);
+               return With_Prefix (To_String (E.Sec_Prefix), Dec (E.N));
             end if;
-         when Chapter | Part | Appendix =>
+         when Figure =>
+            if Number_Only or else Path_Only or else Length (E.Label) = 0 then
+               return To_String (E.Path);
+            elsif Short_Form and then Length (E.Short) > 0 then
+               return To_String (E.Short) & " " & To_String (E.Path);
+            else
+               return To_String (E.Label) & " " & To_String (E.Path);
+            end if;
+         when Chapter | Part | Volume =>
             if E.Style = No_Number then
                if Length (E.Label) > 0 then
                   return To_String (E.Label);

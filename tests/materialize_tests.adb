@@ -54,6 +54,38 @@ package body Materialize_Tests is
               "each split part repeats the separator");
    end Test_Table_Split;
 
+   procedure Test_Scan (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
+
+      --  the text after the scanner, with each token written as <body>
+      function Flat (Text : String; Literal : Boolean) return String is
+         B : Unbounded_String;
+      begin
+         for S of Materialize.Scan (Text, Literal) loop
+            if S.Is_Token then
+               Append (B, "<" & To_String (S.Text) & ">");
+            else
+               Append (B, S.Text);
+            end if;
+         end loop;
+         return To_String (B);
+      end Flat;
+      BT : constant Character := '`';
+   begin
+      Assert (Flat ("a {{c:id1}} b", False) = "a <c:id1> b", "a token");
+      Assert (Flat ("a \{{c:id1}} b", False) = "a {{c:id1}} b", "an escaped brace pair is text");
+      Assert (Flat ("a \\{{c:id1}} b", False) = "a \<c:id1> b", "two backslashes: one backslash, then a token");
+      Assert (Flat ("a \\\{{x}} b", False) = "a \{{x}} b", "three: one backslash, then text");
+      Assert (Flat ("a \n b", False) = "a \n b", "a backslash elsewhere is untouched");
+      Assert (Flat ("{{x", False) = "{{x", "an unclosed brace pair is text");
+      Assert (Flat (BT & "{{x}}" & BT & " {{y}}", False) = BT & "<x>" & BT & " <y>", "code resolves by default");
+      Assert (Flat (BT & "{{x}}" & BT & " {{y}}", True) = BT & "{{x}}" & BT & " <y>", "an inline span is literal when asked");
+      Assert (Flat ("```" & ASCII.LF & "{{x}}" & ASCII.LF & "```" & ASCII.LF & "{{y}}", True)
+              = "```" & ASCII.LF & "{{x}}" & ASCII.LF & "```" & ASCII.LF & "<y>", "a fence is literal when asked");
+      Assert (Flat (BT & BT & "a ` {{x}}" & BT & BT & " {{y}}", True)
+              = BT & BT & "a ` {{x}}" & BT & BT & " <y>", "a double-backtick span holds a single one");
+   end Test_Scan;
+
    procedure Test_Check_File (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
       Outline_Path : constant String := "/tmp/bba-test-mcheck-outline.txt";
@@ -88,6 +120,7 @@ package body Materialize_Tests is
    begin
       Registration.Register_Routine (T, Test_Table_Split'Access, "table splitting");
       Registration.Register_Routine (T, Test_Check_File'Access, "resolution error reporting");
+      Registration.Register_Routine (T, Test_Scan'Access, "scanner: escape, code");
    end Register_Tests;
 
    function Suite return Access_Test_Suite is

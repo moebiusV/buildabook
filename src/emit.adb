@@ -58,11 +58,12 @@ package body Emit is
       case K is
          when Outline.Chapter   => return "chapter";
          when Outline.Part      => return "part";
-         when Outline.Appendix  => return "appendix";
          when Outline.Division  => return "division";
          when Outline.Front_Matter => return "front-matter";
          when Outline.Unlisted  => return "unlisted";
          when Outline.Section   => return "section";
+         when Outline.Volume    => return "volume";
+         when Outline.Figure    => return "figure";
       end case;
    end Kind_Name;
 
@@ -82,7 +83,7 @@ package body Emit is
 
    -- ── number_map.csv ───────────────────────────────────────────────────────
 
-   procedure Write_Number_Map (O : Outline.Outline_Type; Path : String) is
+   procedure Write_Number_Map (O : Outline.Outline_Type; Path : String; Volume : String := "") is
       Buf : Unbounded_String;
 
       procedure Emit (S : String) is
@@ -92,13 +93,17 @@ package body Emit is
    begin
       --  a depth column is added at the end only when an outline has nested sections, so that the number
       --  map of every other book stays byte for byte as it was
-      Emit ("uuid,kind,title,label,short,style,n,rendered,parent" & (if O.Nested then ",depth" else "") & ASCII.CR & ASCII.LF);
+      Emit ("uuid,kind,title,label,short,style,n,rendered,parent" & (if O.Nested then ",depth" else "")
+            & (if O.Has_Volumes then ",volume" else "") & ASCII.CR & ASCII.LF);
 
       for I in 1 .. Natural (O.Rows.Length) loop
          declare
             E : Outline.Row renames O.Rows (I);
             Uuid_Key : constant String := To_String (E.Uuid);
          begin
+            if Volume /= "" and then To_String (E.Volume) /= Volume then
+               goto Skip;
+            end if;
             Emit (Csv_Field (Uuid_Key) & ",");
             Emit (Csv_Field (Kind_Name (E.K)) & ",");
             Emit (Csv_Field (To_String (E.Title)) & ",");
@@ -111,7 +116,12 @@ package body Emit is
             if O.Nested then
                Emit ("," & Csv_Field ((if E.K = Outline.Section then Dec (E.Depth) else "")));
             end if;
+            if O.Has_Volumes then
+               Emit ("," & Csv_Field (To_String (E.Volume)));
+            end if;
             Emit (ASCII.CR & ASCII.LF);
+            <<Skip>>
+            null;
          end;
       end loop;
 
@@ -140,7 +150,7 @@ package body Emit is
    begin
       Append (Args, '"' & Base & '"');
       Append (Args, ", token: """ & To_String (E.Token) & """");
-      if E.K in Outline.Part | Outline.Front_Matter then
+      if E.K in Outline.Part | Outline.Front_Matter | Outline.Volume then
          Append (Args, ", part: true");
       end if;
       if not E.Toc then
@@ -151,7 +161,8 @@ package body Emit is
 
    procedure Write_Book_Typ
      (O : Outline.Outline_Type; File_Map : File_Maps.Map;
-      Template_Path : String; Out_Path : String) is
+      Template_Path : String; Out_Path : String;
+      Volume : String := ""; Page_Ids : Id_Vectors.Vector := Id_Vectors.Empty_Vector) is
 
       package Str_Sets is new Ada.Containers.Indefinite_Ordered_Sets (String);
 
@@ -182,7 +193,9 @@ package body Emit is
          declare
             E : Outline.Row renames O.Rows (I);
          begin
-            if E.K = Outline.Section then
+            if E.K in Outline.Section | Outline.Figure then
+               null;
+            elsif Volume /= "" and then To_String (E.Volume) /= Volume then
                null;
             elsif not File_Map.Contains (To_String (E.Token)) then
                null;
@@ -230,6 +243,16 @@ package body Emit is
          Append (Result, ASCII.LF & Auto_Marker & ASCII.LF & ASCII.LF);
          Append (Result, Body_Lines);
          Append (Result, ASCII.LF);
+         if not Page_Ids.Is_Empty then
+            --  the page of every id, for the page maps of the set: `typst query book.typ "<buildabook-pagemap>"`
+            Append (Result, ASCII.LF & "// buildabook: the page of every anchor of this volume (read back by `typst query` for the page maps)" & ASCII.LF);
+            Append (Result, "#context [#metadata((");
+            for I in 1 .. Natural (Page_Ids.Length) loop
+               Append (Result, """" & Page_Ids (I) & """,");
+            end loop;
+            Append (Result, ").map(id => (id, { let hits = query(label(""pg-"" + id)); "
+                            & "if hits.len() > 0 { str(counter(page).at(hits.first().location()).first()) } else { """" } }))) <buildabook-pagemap>]" & ASCII.LF);
+         end if;
          Files.Write (Out_Path, To_String (Result));
       end;
    end Write_Book_Typ;

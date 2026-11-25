@@ -95,6 +95,28 @@ package body Config is
                         C.Template   := To_Unbounded_String (Block_Text (B, "template"));
                         C.Html_Template := To_Unbounded_String (Block_Text (B, "html-template"));
                         C.Number_Map := To_Unbounded_String (Block_Text (B, "number-map"));
+                        C.Literal_Code := To_Unbounded_String (Block_Text (B, "literal-code"));
+                        C.Markdown_Out := To_Unbounded_String (Block_Text (B, "markdown-out"));
+                     elsif K = "volumes" and then C.Volumes.Is_Empty then
+                        for Vi of B.Bnf_block_1 loop
+                           if Vi.Bnf_body /= null and then Vi.Bnf_body.Bnf_block /= null then
+                              declare
+                                 VB : Book_Conf_Grammar.Bnf_block_Type renames Vi.Bnf_body.Bnf_block.all;
+                              begin
+                                 C.Volumes.Append
+                                   (Volume_Config'
+                                      (Uuid          => To_Unbounded_String (To_String (Vi.Bnf_key)),
+                                       Slug          => To_Unbounded_String (Block_Text (VB, "slug")),
+                                       Src           => To_Unbounded_String (Block_Text (VB, "src")),
+                                       Template      => To_Unbounded_String (Block_Text (VB, "template")),
+                                       Html_Template => To_Unbounded_String (Block_Text (VB, "html-template")),
+                                       Cover_Src     => To_Unbounded_String (Block_Text (VB, "cover-src")),
+                                       Cover_Out     => To_Unbounded_String (Block_Text (VB, "cover")),
+                                       Description   => To_Unbounded_String (Block_Text (VB, "description")),
+                                       Readme        => To_Unbounded_String (Block_Text (VB, "readme"))));
+                              end;
+                           end if;
+                        end loop;
                      elsif K = "cover" and then Length (C.Cover_Src) = 0 then
                         C.Cover_Src := To_Unbounded_String (Block_Text (B, "source"));
                         C.Cover_Out := To_Unbounded_String (Block_Text (B, "output"));

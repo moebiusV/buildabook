@@ -1,0 +1,23 @@
+v:id00900  First volume
+p:id00901  Part
+c:id00001  A
+s:id00100  Sec
+c:id00002  B
+c:label:Appendix|App
+c:number:letter
+c:count:1
+c:id00800  App
+c:default:label
+c:default:number
+v:id00910  Second volume
+c:id00003  C
+c:id00004  D
+c:label:Appendix|App
+c:number:letter
+c:count:1
+c:id00801  App
+c:default:label
+c:default:number
+v:label:Tome
+v:number:roman
+v:id00920  Third

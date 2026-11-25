@@ -50,7 +50,7 @@ head.
 What it does
 ------------
 
-* **Numbering from order.** Chapters, parts, appendices and sections (to nine
+* **Numbering from order.** Chapters (appendices are chapters), parts and sections (to nine
   layers: `s1:` to `s9:`) are numbered from their row position in `outline.txt`, never
   from their UUID digits.
 * **Directives.** `label`, `number`, `count`, `default`, `none` and, for sections, `root` change the
@@ -67,6 +67,13 @@ What it does
   change before compiling.
 * **No giant tables.** Markdown tables longer than a page are split with the
   header row repeated.
+* **Figures** (`f:`) with a counter of their own, numbered within their chapter (`Figure 5.1`).
+* **Volumes** (`v:`): one outline for a set of books; every volume its own PDF, HTML and number map, one run
+  resolves every cross-reference across volumes, volume, chapter, section and page.
+* **A plain Markdown copy** (`buildabook markdown`): real numbers, no page markers, no raw Typst, for GitHub.
+* **Escaping** `{{` with a backslash (`\{{`), and an option that leaves code literal.
+* **Sections in outline order**: a chapter whose sections stand in another order than the outline is written in
+  outline order, with a warning.
 * **Cover spine.** `buildabook cover` rewrites the spine width in `cover.typ`
   from the PDF page count, then compiles the cover.
 
@@ -83,7 +90,7 @@ packaged as the `ada-toolchain:edge` container image.
 
     ./configure
     make
-    make check        # the aunit suite
+    make check        # the aunit suite, tests/nested.sh and tests/features.sh
     make install      # installs buildabook and its man page
 
 `configure` checks for gprbuild and the GNAT compiler (and that aunit is
@@ -100,13 +107,20 @@ Usage
     buildabook cover         update the cover spine, compile cover.typ
     buildabook check         validate outline, filemap, and tokens; emit nothing
     buildabook number-map    write number_map.csv only
-    buildabook uuid [c|p|a|d|n|u|s|k]  print the next free UUID
+    buildabook markdown      resolve every token, write plain Markdown to rendered-md/ (for GitHub)
+    buildabook uuid [c|p|d|n|u|s|v|f]  print the next free UUID
     buildabook readme        rebuild README.md from DESCRIPTION.md + .desc sidecars
 
 A command-line flag overrides `book.conf`, which overrides the built-in
 default. The default (`buildabook` with no subcommand) builds all three stages
 in order, and a missing or failing stage never blocks the next: no `cover.typ`
 just means the cover is skipped, never the book or the PDF.
+
+Exit status, for shell scripts: 0 success; 1 an error in the book or the build (a token that does not
+resolve, a malformed outline or `book.conf`, a missing file, `typst` failing; `buildabook typst` fails when a token
+does not resolve, although it still writes the file with the `{{ERROR:...}}` in place); 2 a usage error (an unknown
+subcommand or option, an option without its value). Warnings go to standard error and do not change the status.
+`buildabook(1)` has the table and the reason for 0/1/2 over the sysexits codes.
 
 How it works
 ------------
@@ -187,8 +201,8 @@ Limitations
   section requires that section's heading to carry its token
   (`## {{ s:id02104 }} — Title`), because that token is what plants the page
   marker.
-* **Monolithic output.** The book is one Typst document. Volume II or a
-  split-book workflow is a Makefile-level concern, not an engine feature.
+* **One document per book or volume.** A book is one Typst document. A set of books is one outline with `v:`
+  rows, and each volume is its own document (see Volumes in `LANGUAGE.md`).
 * **Toolchain weight.** Ada, gprbuild, hbnf, and Typst are more to install
   than a Python script. In exchange the numbering and reference machinery is
   checked at compile time and the output is reproducible.

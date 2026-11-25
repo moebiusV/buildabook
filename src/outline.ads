@@ -14,7 +14,7 @@ package Outline is
 
    use Ada.Strings.Unbounded;
 
-   type Kind is (Chapter, Part, Appendix, Division, Front_Matter, Unlisted, Section);
+   type Kind is (Chapter, Part, Division, Front_Matter, Unlisted, Section, Volume, Figure);
 
    type Number_Style is (Arabic, Roman, Roman_Lower, Letter, No_Number);
 
@@ -34,7 +34,9 @@ package Outline is
       Suppress_Title : Boolean := False;
       Toc            : Boolean := True;
       Depth          : Positive := 1;      -- a section's depth: 1 (s, s1) to 9 (s9); 1 for every other kind
-      Path           : Unbounded_String;   -- a section's path of numbers, "1.2.3" (without the sign); "" for every other kind
+      Path           : Unbounded_String;   -- a section's path of numbers, "1.2.3" (without the sign), or a figure's "5.1"; "" for every other kind
+      Sec_Prefix     : Unbounded_String;   -- an unlabelled section's sign: "§" by default, "" for none, "Section" ...
+      Volume         : Unbounded_String;   -- the uuid of the volume the entry is in ("" = the outline has no volumes)
    end record;
 
    package Row_Vectors is new Ada.Containers.Vectors (Positive, Row);
@@ -48,6 +50,7 @@ package Outline is
       Rows    : Row_List;
       By_Uuid : Uuid_Maps.Map;
       Nested  : Boolean := False;   -- True when a section is deeper than 1 (number_map.csv then has a depth column)
+      Has_Volumes : Boolean := False;   -- True when the outline has v: rows (number_map.csv then has a volume column)
    end record;
 
    Outline_Error : exception;
@@ -60,7 +63,8 @@ package Outline is
    --  flags mirror render.py: Number_Only = 'n', Short_Form = 's'.
    function Display
      (E : Row; Number_Only : Boolean := False;
-      Short_Form : Boolean := False) return String;
+      Short_Form : Boolean := False;
+      Path_Only  : Boolean := False) return String;
 
    --  The two number formatters, exported for the token resolver's use in
    --  number-only and list forms.

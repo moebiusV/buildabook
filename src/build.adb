@@ -15,6 +15,7 @@ with Tokens;
 package body Build is
 
    use Ada.Strings.Unbounded;
+   use type Outline.Kind;
 
    package Str_Vectors is new Ada.Containers.Vectors (Positive, Unbounded_String);
 
@@ -218,9 +219,10 @@ package body Build is
    end Resolve_Path;
 
    --  The ordered, deduplicated list of non-.typ filenames, in outline row
-   --  order — the work list both the render and the check pass walk.
+   --  order: the work list both the render and the check pass walk.  Volume (a uuid) keeps the entries of
+   --  that volume only.
    function Ordered_Files
-     (O : Outline.Outline_Type; FM : Emit.File_Maps.Map) return Str_Vectors.Vector is
+     (O : Outline.Outline_Type; FM : Emit.File_Maps.Map; Volume : String := "") return Str_Vectors.Vector is
       Seen   : Emit.File_Maps.Map;   -- (ab)used as a set: filename → ""
       Result : Str_Vectors.Vector;
    begin
@@ -228,7 +230,9 @@ package body Build is
          declare
             E : Outline.Row renames O.Rows (I);
          begin
-            if E.K in Outline.Section then
+            if E.K in Outline.Section | Outline.Figure then
+               null;
+            elsif Volume /= "" and then To_String (E.Volume) /= Volume then
                null;
             elsif not FM.Contains (To_String (E.Token)) then
                null;
@@ -249,15 +253,45 @@ package body Build is
       return Result;
    end Ordered_Files;
 
+   --  The uuids of the outline entries (of one volume) that a file is the text of: the parents of its sections.
+   function Units_Of
+     (O : Outline.Outline_Type; FM : Emit.File_Maps.Map; Fname : String) return Materialize.Str_Sets.Set is
+      U : Materialize.Str_Sets.Set;
+   begin
+      for I in 1 .. Natural (O.Rows.Length) loop
+         declare
+            E : Outline.Row renames O.Rows (I);
+         begin
+            if E.K not in Outline.Section | Outline.Figure
+              and then FM.Contains (To_String (E.Token))
+              and then FM.Element (To_String (E.Token)) = Fname
+            then
+               U.Include (To_String (E.Uuid));
+            end if;
+         end;
+      end loop;
+      return U;
+   end Units_Of;
+
    --  .md files in Src_Dir that no outline token maps to.
    function Compute_Unmatched
-     (Src_Dir : String; FM : Emit.File_Maps.Map) return Str_Vectors.Vector is
+     (Src_Dir : String; FM : Emit.File_Maps.Map;
+      O : Outline.Outline_Type := Outline.Outline_Type'(others => <>); Volume : String := "")
+      return Str_Vectors.Vector is
       Mapped : Emit.File_Maps.Map;   -- (ab)used as a set: filename → ""
       Result : Str_Vectors.Vector;
    begin
-      for Cur in FM.Iterate loop
-         Mapped.Include (Emit.File_Maps.Element (Cur), "");
-      end loop;
+      if Volume = "" then
+         for Cur in FM.Iterate loop
+            Mapped.Include (Emit.File_Maps.Element (Cur), "");
+         end loop;
+      else
+         for E of O.Rows loop
+            if To_String (E.Volume) = Volume and then FM.Contains (To_String (E.Token)) then
+               Mapped.Include (FM.Element (To_String (E.Token)), "");
+            end if;
+         end loop;
+      end if;
       for Fname of List_Md (Src_Dir) loop
          if not Mapped.Contains (To_String (Fname)) then
             Result.Append (Fname);
@@ -277,87 +311,189 @@ package body Build is
 
    --  Register {{anchor:ID}} tokens so {{page:ID}} can validate against them,
    --  matching render.py's register_anchors checks: a well-formed idNNNNN that
-   --  neither collides with an outline entry nor repeats another anchor.
+   --  neither collides with an outline entry nor repeats another anchor.  Volume is the volume the file is in.
    procedure Register_Anchors
-     (R : in out Tokens.Resolver; Src_Path : String; Text : String) is
-      P : Natural := Text'First;
+     (R : in out Tokens.Resolver; Src_Path : String; Text : String;
+      Literal_Code : Boolean := False; Volume : String := "") is
    begin
-      while P <= Text'Last loop
-         if P < Text'Last and then Text (P) = '{' and then Text (P + 1) = '{' then
+      for Sg of Materialize.Scan (Text, Literal_Code) loop
+         if Sg.Is_Token then
             declare
-               Q : constant Natural :=
-                 Ada.Strings.Fixed.Index (Text (P + 2 .. Text'Last), "}}");
+               B : constant String :=
+                 Ada.Strings.Fixed.Trim (To_String (Sg.Text), Ada.Strings.Both);
             begin
-               if Q = 0 then
-                  P := P + 2;
-               else
+               if B'Length >= 7 and then B (B'First .. B'First + 6) = "anchor:" then
                   declare
-                     B : constant String :=
-                       Ada.Strings.Fixed.Trim (Text (P + 2 .. Q - 1),
-                                               Ada.Strings.Both);
+                     Aid : constant String :=
+                       Ada.Strings.Fixed.Trim (B (B'First + 7 .. B'Last), Ada.Strings.Both);
                   begin
-                     if B'Length >= 7
-                       and then B (B'First .. B'First + 6) = "anchor:"
-                     then
-                        declare
-                           Aid : constant String :=
-                             Ada.Strings.Fixed.Trim
-                               (B (B'First + 7 .. B'Last), Ada.Strings.Both);
-                        begin
-                           if not Is_Id_Uuid (Aid) then
-                              raise Build_Error with
-                                Src_Path & ": bad anchor id '" & Aid &
-                                "' — expected idNNNNN";
-                           end if;
-                           if R.O.By_Uuid.Contains (Aid) then
-                              raise Build_Error with
-                                Src_Path & ": anchor id " & Aid &
-                                " collides with an outline entry";
-                           end if;
-                           if R.Anchor_Ids.Contains (Aid) then
-                              raise Build_Error with
-                                Src_Path & ": duplicate anchor id " & Aid;
-                           end if;
-                           R.Anchor_Ids.Insert (Aid);
-                        end;
+                     if not Is_Id_Uuid (Aid) then
+                        raise Build_Error with
+                          Src_Path & ": bad anchor id '" & Aid &
+                          "' — expected idNNNNN";
                      end if;
+                     if R.O.By_Uuid.Contains (Aid) then
+                        raise Build_Error with
+                          Src_Path & ": anchor id " & Aid &
+                          " collides with an outline entry";
+                     end if;
+                     if R.Anchor_Ids.Contains (Aid) then
+                        raise Build_Error with
+                          Src_Path & ": duplicate anchor id " & Aid;
+                     end if;
+                     R.Anchor_Ids.Insert (Aid);
+                     R.Anchor_Vol.Include (Aid, Volume);
                   end;
-                  P := Q + 2;
                end if;
+            end;
+         end if;
+      end loop;
+   end Register_Anchors;
+
+   --  the page maps: <Pages_Dir>/<slug>.pages.csv of each volume, "id,page" lines
+   procedure Load_Page_Maps (R : in out Tokens.Resolver; Pages_Dir : String; Volumes : Volume_Vectors.Vector) is
+   begin
+      for V of Volumes loop
+         declare
+            Path : constant String := Ada.Directories.Compose (Pages_Dir, To_String (V.Slug) & ".pages.csv");
+         begin
+            if Ada.Directories.Exists (Path) then
+               declare
+                  Text  : constant String := Files.Read (Path);
+                  Start : Natural := Text'First;
+               begin
+                  while Start <= Text'Last loop
+                     declare
+                        E : constant Natural :=
+                          Ada.Strings.Fixed.Index (Text (Start .. Text'Last), String'(1 => ASCII.LF));
+                        Last : constant Natural := (if E = 0 then Text'Last else E - 1);
+                        Comma : constant Natural := Ada.Strings.Fixed.Index (Text (Start .. Last), ",");
+                     begin
+                        if Comma /= 0 then
+                           R.Page_Map.Include
+                             (Text (Start .. Comma - 1), Trim_Line (Text (Comma + 1 .. Last)));
+                        end if;
+                        exit when E = 0;
+                        Start := E + 1;
+                     end;
+                  end loop;
+               end;
+            end if;
+         end;
+      end loop;
+   end Load_Page_Maps;
+
+   --  `typst query` prints a JSON array of [id, page] pairs; the page map is "id,page" lines of the pairs that
+   --  have a page.  (The strings are plain idNNNNN and digits, so the quoted strings are taken in order.)
+   function Page_Map_Csv (Query_Output : String) return String is
+      Result : Unbounded_String;
+      Items  : Str_Vectors.Vector;
+      P      : Natural := Query_Output'First;
+   begin
+      while P <= Query_Output'Last loop
+         if Query_Output (P) = '"' then
+            declare
+               Q : constant Natural := Ada.Strings.Fixed.Index (Query_Output (P + 1 .. Query_Output'Last), """");
+            begin
+               exit when Q = 0;
+               Items.Append (To_Unbounded_String (Query_Output (P + 1 .. Q - 1)));
+               P := Q + 1;
             end;
          else
             P := P + 1;
          end if;
       end loop;
-   end Register_Anchors;
+      for K in 1 .. Natural (Items.Length) / 2 loop
+         if Length (Items (2 * K)) > 0 then
+            Append (Result, Items (2 * K - 1) & "," & Items (2 * K) & ASCII.LF);
+         end if;
+      end loop;
+      return To_String (Result);
+   end Page_Map_Csv;
 
    -- ── Render ───────────────────────────────────────────────────────────────
 
-   function Render
-     (Outline_Path  : String;
-      Src_Dir       : String;
-      Filemap_Path  : String;
-      Template_Path : String;
-      Out_Dir       : String;
-      Number_Map    : String;
-      Book_Name     : String := "book.typ") return Materialize.Error_List is
+   function Src_Of (Q : Request; Volume : String) return String is
+   begin
+      for V of Q.Volumes loop
+         if To_String (V.Uuid) = Volume then
+            return To_String (V.Src_Dir);
+         end if;
+      end loop;
+      return To_String (Q.Src_Dir);
+   end Src_Of;
+
+   --  Parse the outline and, for a set of volumes, make sure each volume's sources are named.
+   procedure Prepare
+     (Q : Request; O : out Outline.Outline_Type; R : out Tokens.Resolver; FM : out Emit.File_Maps.Map) is
+   begin
+      if not Ada.Directories.Exists (To_String (Q.Outline_Path)) then
+         raise Build_Error with "missing " & To_String (Q.Outline_Path) & " (the outline is required)";
+      end if;
+      O := Outline.Load (To_String (Q.Outline_Path));
+      R.O := O;
+      R.Current_Vol := Q.Volume;
+      R.Plain := Q.Opts.Markdown_Only;
+      R.Pages := (if Q.Opts.Markdown_Only then Tokens.Plain_Pages else Tokens.Typst_Pages);
+      if O.Has_Volumes then
+         if Natural (Q.Volumes.Length) = 0 then
+            raise Build_Error with
+              "the outline has volumes: book.conf must have a volumes block that names each volume (its slug and src)";
+         end if;
+         for E of O.Rows loop
+            if E.K = Outline.Volume then
+               declare
+                  Found : Boolean := False;
+               begin
+                  for V of Q.Volumes loop
+                     if V.Uuid = E.Uuid then
+                        Found := True;
+                     end if;
+                  end loop;
+                  if not Found then
+                     raise Build_Error with
+                       "volume " & To_String (E.Uuid) & " (" & To_String (E.Title) & ") is not described in the volumes block of book.conf";
+                  end if;
+               end;
+            end if;
+         end loop;
+         if Length (Q.Filemap_Path) = 0 or else not Ada.Directories.Exists (To_String (Q.Filemap_Path)) then
+            raise Build_Error with "the outline has volumes: a filemap is required (one for the whole set)";
+         end if;
+         Load_Page_Maps (R, To_String (Q.Pages_Dir), Q.Volumes);
+      elsif Length (Q.Volume) > 0 then
+         raise Build_Error with "the outline has no volumes";
+      elsif Q.Opts.Markdown_Only then
+         --  a plain copy of a book without volumes has no page map of its own either
+         declare
+            One : Volume_Vectors.Vector;
+         begin
+            One.Append (Volume_Source'(Uuid => Null_Unbounded_String, Src_Dir => Q.Src_Dir,
+                                       Slug => Null_Unbounded_String));
+            Load_Page_Maps (R, To_String (Q.Pages_Dir), One);
+         end;
+      end if;
+      FM := Build_File_Map (O, Src_Of (Q, To_String (Q.Volume)), Read_Filemap (To_String (Q.Filemap_Path)));
+   end Prepare;
+
+   procedure Render_Book
+     (Q        : Request;
+      Errors   : in out Materialize.Error_List;
+      Warnings : in out Materialize.Error_List) is
 
       O  : Outline.Outline_Type;
       R  : Tokens.Resolver;
       FM : Emit.File_Maps.Map;
-      Errors : Materialize.Error_List;
+      Out_Dir : constant String := To_String (Q.Out_Dir);
+      Vol : constant String := To_String (Q.Volume);
    begin
-      if not Ada.Directories.Exists (Outline_Path) then
-         raise Build_Error with "missing " & Outline_Path & " (the outline is required)";
+      Prepare (Q, O, R, FM);
+      if O.Has_Volumes and then Vol = "" then
+         raise Build_Error with "the outline has volumes: name the volume to render";
       end if;
-      if not Ada.Directories.Exists (Src_Dir) then
-         raise Build_Error with "missing " & Src_Dir & " (the chapter sources are required)";
+      if not Ada.Directories.Exists (Src_Of (Q, Vol)) then
+         raise Build_Error with "missing " & Src_Of (Q, Vol) & " (the chapter sources are required)";
       end if;
-
-      O := Outline.Load (Outline_Path);
-      R.O := O;
-
-      FM := Build_File_Map (O, Src_Dir, Read_Filemap (Filemap_Path));
 
       --  Clean and (re)create the output directory.
       if Ada.Directories.Exists (Out_Dir) then
@@ -378,42 +514,97 @@ package body Build is
       Ada.Directories.Create_Path (Out_Dir);
 
       declare
-         Files_List : constant Str_Vectors.Vector := Ordered_Files (O, FM);
+         Files_List : constant Str_Vectors.Vector := Ordered_Files (O, FM, Vol);
+         Page_Ids   : Emit.Id_Vectors.Vector;
       begin
-         --  Pass A: register anchors across all source files.
-         for Fname of Files_List loop
-            declare
-               Path : constant String := Resolve_Path (Src_Dir, To_String (Fname));
-            begin
-               if Ada.Directories.Exists (Path) then
-                  Register_Anchors (R, Path, Files.Read (Path));
-               end if;
-            end;
-         end loop;
+         --  Pass A: register anchors across all source files (of every volume: a page reference may point
+         --  into another volume).
+         if O.Has_Volumes then
+            for V of Q.Volumes loop
+               for Fname of Ordered_Files (O, FM, To_String (V.Uuid)) loop
+                  declare
+                     Path : constant String := Resolve_Path (To_String (V.Src_Dir), To_String (Fname));
+                  begin
+                     if Ada.Directories.Exists (Path) then
+                        Register_Anchors (R, Path, Files.Read (Path), Q.Opts.Literal_Code, To_String (V.Uuid));
+                     end if;
+                  end;
+               end loop;
+            end loop;
+         else
+            for Fname of Files_List loop
+               declare
+                  Path : constant String := Resolve_Path (Src_Of (Q, Vol), To_String (Fname));
+               begin
+                  if Ada.Directories.Exists (Path) then
+                     Register_Anchors (R, Path, Files.Read (Path), Q.Opts.Literal_Code);
+                  end if;
+               end;
+            end loop;
+         end if;
 
          --  Pass B: materialize each file.
          for Fname of Files_List loop
             declare
-               Path : constant String := Resolve_Path (Src_Dir, To_String (Fname));
+               Path : constant String := Resolve_Path (Src_Of (Q, Vol), To_String (Fname));
             begin
                if Ada.Directories.Exists (Path) then
                   Materialize.Materialize_File
                     (R, Path,
                      Ada.Directories.Compose (Out_Dir, Ada.Directories.Simple_Name (To_String (Fname))),
-                     Errors);
+                     Units_Of (O, FM, To_String (Fname)), Q.Opts, Errors, Warnings);
                end if;
             end;
          end loop;
+
+         if Length (Q.Number_Map) > 0 then
+            Emit.Write_Number_Map (O, To_String (Q.Number_Map), Vol);
+         end if;
+
+         if Length (Q.Template_Path) > 0 then
+            if not Ada.Directories.Exists (To_String (Q.Template_Path)) then
+               raise Build_Error with
+                 "missing " & To_String (Q.Template_Path) & " (the Typst template is required)";
+            end if;
+            if O.Has_Volumes then
+               for E of O.Rows loop
+                  if To_String (E.Volume) = Vol and then E.K /= Outline.Volume then
+                     Page_Ids.Append (To_String (E.Uuid));
+                  end if;
+               end loop;
+               for Cur in R.Anchor_Vol.Iterate loop
+                  if Tokens.Str_Maps.Element (Cur) = Vol then
+                     Page_Ids.Append (Tokens.Str_Maps.Key (Cur));
+                  end if;
+               end loop;
+            end if;
+            Emit.Write_Book_Typ
+              (O, FM, To_String (Q.Template_Path),
+               Ada.Directories.Compose (Out_Dir, To_String (Q.Book_Name)), Vol, Page_Ids);
+         end if;
       end;
+   end Render_Book;
 
-      Emit.Write_Number_Map (O, Number_Map);
-
-      if not Ada.Directories.Exists (Template_Path) then
-         raise Build_Error with
-           "missing " & Template_Path & " (the Typst template is required)";
-      end if;
-      Emit.Write_Book_Typ (O, FM, Template_Path, Ada.Directories.Compose (Out_Dir, Book_Name));
-
+   function Render
+     (Outline_Path  : String;
+      Src_Dir       : String;
+      Filemap_Path  : String;
+      Template_Path : String;
+      Out_Dir       : String;
+      Number_Map    : String;
+      Book_Name     : String := "book.typ") return Materialize.Error_List is
+      Q        : Request;
+      Errors   : Materialize.Error_List;
+      Warnings : Materialize.Error_List;
+   begin
+      Q.Outline_Path := To_Unbounded_String (Outline_Path);
+      Q.Src_Dir := To_Unbounded_String (Src_Dir);
+      Q.Filemap_Path := To_Unbounded_String (Filemap_Path);
+      Q.Template_Path := To_Unbounded_String (Template_Path);
+      Q.Out_Dir := To_Unbounded_String (Out_Dir);
+      Q.Number_Map := To_Unbounded_String (Number_Map);
+      Q.Book_Name := To_Unbounded_String (Book_Name);
+      Render_Book (Q, Errors, Warnings);
       return Errors;
    end Render;
 
@@ -421,14 +612,135 @@ package body Build is
 
    procedure Write_Number_Map_Only (Outline_Path : String; Number_Map : String) is
    begin
+      Write_Number_Map_Volume (Outline_Path, Number_Map, "");
+   end Write_Number_Map_Only;
+
+   procedure Write_Number_Map_Volume (Outline_Path : String; Number_Map : String; Volume : String) is
+   begin
       if not Ada.Directories.Exists (Outline_Path) then
          raise Build_Error with
            "missing " & Outline_Path & " (needed to write " & Number_Map & ")";
       end if;
-      Emit.Write_Number_Map (Outline.Load (Outline_Path), Number_Map);
-   end Write_Number_Map_Only;
+      Emit.Write_Number_Map (Outline.Load (Outline_Path), Number_Map, Volume);
+   end Write_Number_Map_Volume;
+
+   function Parse_Outline (Outline_Path : String) return Outline.Outline_Type is
+   begin
+      if not Ada.Directories.Exists (Outline_Path) then
+         raise Build_Error with "missing " & Outline_Path & " (needed to read the volumes)";
+      end if;
+      return Outline.Load (Outline_Path);
+   end Parse_Outline;
 
    -- ── check ────────────────────────────────────────────────────────────────
+
+   function Check_Book
+     (Q        : Request;
+      Errors   : in out Materialize.Error_List;
+      Warnings : in out Materialize.Error_List) return Check_Result is
+
+      O     : Outline.Outline_Type;
+      R     : Tokens.Resolver;
+      FM    : Emit.File_Maps.Map;
+      Fmap  : constant Emit.File_Maps.Map := Read_Filemap (To_String (Q.Filemap_Path));
+      Res   : Check_Result := (others => 0);
+
+      --  check the book, or one volume of the set
+      procedure Check_One (Vol : String) is
+         Src_Dir : constant String := Src_Of (Q, Vol);
+      begin
+         if not Ada.Directories.Exists (Src_Dir) then
+            raise Build_Error with "missing " & Src_Dir & " (needed to check the book)";
+         end if;
+         R.Current_Vol := To_Unbounded_String (Vol);
+
+         --  unmatched files: fatal only when no filemap was in play (heading
+         --  fallback), matching render.py; otherwise a warning.
+         declare
+            Unmatched : constant Str_Vectors.Vector := Compute_Unmatched (Src_Dir, FM, O, Vol);
+         begin
+            Res.Unmatched := Res.Unmatched + Natural (Unmatched.Length);
+            for F of Unmatched loop
+               declare
+                  Msg : constant String :=
+                    "file '" & To_String (F) & "' has no matching outline token in its "
+                    & "heading — fix the heading, add it to the outline, or remove the file";
+               begin
+                  if Fmap.Is_Empty then
+                     Errors.Append (To_Unbounded_String (Msg));
+                  else
+                     Warnings.Append (To_Unbounded_String (Msg & " (excluded from book)"));
+                  end if;
+               end;
+            end loop;
+         end;
+
+         --  matched vs missing entries (parts and sections may be fileless).
+         for I in 1 .. Natural (O.Rows.Length) loop
+            declare
+               E : Outline.Row renames O.Rows (I);
+            begin
+               if Vol /= "" and then To_String (E.Volume) /= Vol then
+                  null;
+               elsif E.K in Outline.Section | Outline.Part | Outline.Figure | Outline.Volume then
+                  null;
+               elsif FM.Contains (To_String (E.Token)) then
+                  Res.Matched := Res.Matched + 1;
+               else
+                  Res.Missing := Res.Missing + 1;
+                  Warnings.Append
+                    (To_Unbounded_String
+                       ("outline entry " & To_String (E.Token) & " '"
+                        & To_String (E.Title) & "' has no source file"));
+               end if;
+            end;
+         end loop;
+
+         --  resolve every token (the anchors were registered first)
+         for Fname of Ordered_Files (O, FM, Vol) loop
+            declare
+               Path : constant String := Resolve_Path (Src_Dir, To_String (Fname));
+            begin
+               if Ada.Directories.Exists (Path) then
+                  Materialize.Check_File (R, Path, Units_Of (O, FM, To_String (Fname)), Q.Opts, Errors, Warnings);
+               end if;
+            end;
+         end loop;
+      end Check_One;
+   begin
+      Prepare (Q, O, R, FM);
+      Res.Rows := Natural (O.Rows.Length);
+
+      --  anchors first, across every volume
+      if O.Has_Volumes then
+         for V of Q.Volumes loop
+            for Fname of Ordered_Files (O, FM, To_String (V.Uuid)) loop
+               declare
+                  Path : constant String := Resolve_Path (To_String (V.Src_Dir), To_String (Fname));
+               begin
+                  if Ada.Directories.Exists (Path) then
+                     Register_Anchors (R, Path, Files.Read (Path), Q.Opts.Literal_Code, To_String (V.Uuid));
+                  end if;
+               end;
+            end loop;
+         end loop;
+         for V of Q.Volumes loop
+            Check_One (To_String (V.Uuid));
+         end loop;
+      else
+         for Fname of Ordered_Files (O, FM) loop
+            declare
+               Path : constant String := Resolve_Path (Src_Of (Q, ""), To_String (Fname));
+            begin
+               if Ada.Directories.Exists (Path) then
+                  Register_Anchors (R, Path, Files.Read (Path), Q.Opts.Literal_Code);
+               end if;
+            end;
+         end loop;
+         Check_One ("");
+      end if;
+      return Res;
+   end Check_Book;
 
    function Check
      (Outline_Path : String;
@@ -436,12 +748,7 @@ package body Build is
       Filemap_Path : String;
       Errors       : in out Materialize.Error_List;
       Warnings     : in out Materialize.Error_List) return Check_Result is
-
-      O     : Outline.Outline_Type;
-      R     : Tokens.Resolver;
-      FM    : Emit.File_Maps.Map;
-      Fmap  : constant Emit.File_Maps.Map := Read_Filemap (Filemap_Path);
-      Res   : Check_Result := (others => 0);
+      Q : Request;
    begin
       if not Ada.Directories.Exists (Outline_Path) then
          raise Build_Error with "missing " & Outline_Path & " (needed to check the book)";
@@ -449,78 +756,10 @@ package body Build is
       if not Ada.Directories.Exists (Src_Dir) then
          raise Build_Error with "missing " & Src_Dir & " (needed to check the book)";
       end if;
-
-      O := Outline.Load (Outline_Path);
-      R.O := O;
-      Res.Rows := Natural (O.Rows.Length);
-
-      FM := Build_File_Map (O, Src_Dir, Fmap);
-
-      --  unmatched files: fatal only when no filemap was in play (heading
-      --  fallback), matching render.py; otherwise a warning.
-      declare
-         Unmatched : constant Str_Vectors.Vector := Compute_Unmatched (Src_Dir, FM);
-      begin
-         Res.Unmatched := Natural (Unmatched.Length);
-         for F of Unmatched loop
-            declare
-               Msg : constant String :=
-                 "file '" & To_String (F) & "' has no matching outline token in its "
-                 & "heading — fix the heading, add it to the outline, or remove the file";
-            begin
-               if Fmap.Is_Empty then
-                  Errors.Append (To_Unbounded_String (Msg));
-               else
-                  Warnings.Append (To_Unbounded_String (Msg & " (excluded from book)"));
-               end if;
-            end;
-         end loop;
-      end;
-
-      --  matched vs missing entries (parts and sections may be fileless).
-      for I in 1 .. Natural (O.Rows.Length) loop
-         declare
-            E : Outline.Row renames O.Rows (I);
-         begin
-            if E.K in Outline.Section | Outline.Part then
-               null;
-            elsif FM.Contains (To_String (E.Token)) then
-               Res.Matched := Res.Matched + 1;
-            else
-               Res.Missing := Res.Missing + 1;
-               Warnings.Append
-                 (To_Unbounded_String
-                    ("outline entry " & To_String (E.Token) & " '"
-                     & To_String (E.Title) & "' has no source file"));
-            end if;
-         end;
-      end loop;
-
-      --  resolve every token, two passes (anchors first, then resolution).
-      declare
-         Files_List : constant Str_Vectors.Vector := Ordered_Files (O, FM);
-      begin
-         for Fname of Files_List loop
-            declare
-               Path : constant String := Resolve_Path (Src_Dir, To_String (Fname));
-            begin
-               if Ada.Directories.Exists (Path) then
-                  Register_Anchors (R, Path, Files.Read (Path));
-               end if;
-            end;
-         end loop;
-         for Fname of Files_List loop
-            declare
-               Path : constant String := Resolve_Path (Src_Dir, To_String (Fname));
-            begin
-               if Ada.Directories.Exists (Path) then
-                  Materialize.Check_File (R, Path, Errors);
-               end if;
-            end;
-         end loop;
-      end;
-
-      return Res;
+      Q.Outline_Path := To_Unbounded_String (Outline_Path);
+      Q.Src_Dir := To_Unbounded_String (Src_Dir);
+      Q.Filemap_Path := To_Unbounded_String (Filemap_Path);
+      return Check_Book (Q, Errors, Warnings);
    end Check;
 
    -- ── uuid ─────────────────────────────────────────────────────────────────

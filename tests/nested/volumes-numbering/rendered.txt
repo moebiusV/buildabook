@@ -1,0 +1,11 @@
+id00900 Volume 1 id00900
+id00901 Part I id00900
+id00001 Chapter 1 id00900
+id00100 §1 id00900
+id00002 Chapter 2 id00900
+id00800 Appendix A id00900
+id00910 Volume 2 id00910
+id00003 Chapter 1 id00910
+id00004 Chapter 2 id00910
+id00801 Appendix A id00910
+id00920 Tome III id00920

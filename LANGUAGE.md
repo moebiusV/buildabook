@@ -56,11 +56,12 @@ The prefix is a single letter determining the structural kind:
 |---|---|---|---|---|
 | `c` | chapter | "Chapter N" | `Chapter` | `arabic` |
 | `p` | part | "Part III" | `Part` | `roman` |
-| `a` | appendix | "Appendix A" | `Appendix` | `letter` |
 | `d` | division | unnumbered | — | — |
 | `n` | front matter | unnumbered | — | — |
 | `u` | unlisted | unnumbered | — | — |
 | `s` | section | "§N", nested "§N.M.Y" | — | `arabic` |
+| `f` | figure | "Figure 5.1" | `Figure` | `arabic` |
+| `v` | volume | "Volume 2" | `Volume` | `arabic` |
 
 **UUID.** Five digits. Unique across the
 outline. A UUID is opaque identity: its digits are immaterial to rendering.
@@ -69,10 +70,11 @@ outline. A UUID is opaque identity: its digits are immaterial to rendering.
 (write `Angelic Governance and Guidance`, not `Warrant 1 — Angelic
 Governance and Guidance`); the label and number are the machinery's job.
 
-**Sections** (`s`) are children of the nearest preceding chapter or division.
-The section counter resets at each chapter/division boundary. Sections are
+**Sections** (`s`) are children of the nearest preceding unit: a chapter (an appendix is a chapter), a part, a division, a
+front-matter or an unlisted entry. The section counters restart at each of them. Sections are
 typically inline headings within the parent's source file, not files of their
-own.
+own. A part is a parent like a chapter, and so is a chapter written as an appendix: with `s:root:chapter` (below) the path of its sections
+begins with its own number or letter, `§A.1`, `§A.1.2`, `§I.1`.
 
 **Nested sections.** A section may have subsections, to nine layers. The digit after the `s` is the depth:
 `s:` is `s1:`, `s2:` a subsection, `s3:` a subsubsection.
@@ -114,6 +116,42 @@ down to it, starting after the nearest labelled ancestor. `{{s:id01102}}` render
 the depth's own number. When an outline has nested sections, `number_map.csv` gains a `depth` column at the end.
 See DESIGN-NESTING.md.
 
+**The sign of a section.** An unlabelled section shows `§` before its path. The `prefix` directive changes it:
+`s:prefix:Section` gives `Section 6.14.9`, `s:prefix:` (empty) gives `6.14.9`, `s2:prefix:¶` sets depth 2 only,
+`s:default:prefix` puts `§` back. A prefix that ends in a letter, a digit or a dot is followed by a blank
+(`Section 3.2`), any other (`§`, `¶`) is not. A section with a label (`s1:label:Article`) shows the label
+and ignores the prefix. The token flag `|p` gives the path without any sign (`{{s:id01102|p}}` is `1.2`).
+
+**Figures** (`f`) have a counter of their own and are numbered within their unit: the figures of chapter 5 are
+"Figure 5.1", "Figure 5.2", the figures of appendix A "Figure A.1", and the counter restarts at each chapter,
+appendix, part, division, front-matter or unlisted entry. `f:root:book` numbers them in sequence through the
+whole book instead ("Figure 7"), `f:root:chapter` (the default) puts it back. The directives are the usual ones:
+`f:label:Plate` (and `Plate|Pl` for the short form), `f:number:roman`, `f:count:10`, `f:default:label`.
+`{{f:id00600}}` renders "Figure 5.1", `{{f:id00600|n}}` renders "5.1" (the number as shown, with its chapter),
+`{{f:id00600|s}}` the short form ("Fig 5.1"), and `{{f:id00600|page}}` the page of the figure. A figure has no file
+of its own; it is a row of the outline in the unit whose text holds the figure. The page of a figure is the page of
+the first line of its chapter's text that begins with its token (`**{{f:id00600}}.** The caption`); buildabook
+plants an anchor at the end of that line. A figure before any chapter, appendix, part, division or front matter is an
+error. Figures are not listed in the table of contents.
+
+**Volumes** (`v`) are the volumes of a multi-book set; see Volumes below.
+
+**Appendices are chapters.** There is no appendix kind: an appendix is a chapter with the label "Appendix", the
+letter style and a counter of its own, and all three are directives of a chapter:
+
+```
+c:label:Appendix|App
+c:number:letter
+c:count:1
+c:id03001   Possible improvements          # Appendix A
+c:id03003   Glossary                       # Appendix B
+```
+
+A chapter that follows them puts the others back (`c:default:label`, `c:default:number`, `c:count:N`), as the
+Part and Title examples below do. The sections of an appendix, `s:root:chapter` and `{{c:id03001}}` work as for any
+chapter, and `{{cc:...}}` can list appendices. An old `a:` row or `{{a:...}}` token is an error that says so;
+`tools/a2c.py OUTLINE SRC_DIR` ports a book (the rendered text is the same).
+
 **Divisions** (`d`) are unnumbered structural markers (prologue, coda, end
 papers). They appear in the TOC but render without label or number. A
 cross-reference to a division renders its title.
@@ -139,7 +177,8 @@ changed by another directive. The state in force at an entry's position is
 snapshotted onto that entry, so a cross-reference always renders with the
 regime in force at the target's position.
 
-Six keywords: `label`, `number`, `count`, `default`, `none` and, for sections, `root`.
+Seven keywords: `label`, `number`, `count`, `default`, `none` and, for sections and figures, `root`, and, for
+sections, `prefix`.
 
 **`label`** sets the display label, and optionally a short form after `|`.
 
@@ -172,19 +211,25 @@ c:number:none         → no number displayed
 **`count`** sets the number of the next entry (one-shot; counting continues
 from there). The value must be an integer.
 
-**`root`** (sections only) says where the path of a section begins. `s:root:chapter` makes it begin with the number of
-the chapter, so that the sections after it read `§3.1`, `§3.2` (and `§3.1.1` one layer down), `s:root:section`
-(the default) starts the path at the section's own counter (`§1`, `§1.1`). A `s:count:1` before the first of
+**`root`** (sections and figures) says where the path begins. `s:root:chapter` (also written `s:root:unit`) makes
+it begin with the number of the unit the entry is in (a chapter, an appendix or a part, in its own style: `3`,
+`A`, `II`), so that the sections after it read `§3.1`, `§3.2` (and `§3.1.1` one layer down, `§A.1` in an appendix);
+`s:root:section` (also `s:root:book`; the default for sections) starts the path at the section's own counter (`§1`,
+`§1.1`). A division, front matter or unlisted entry has no number, so under one `root:chapter` adds nothing. For
+figures `f:root:chapter` is the default and `f:root:book` numbers them in sequence. A `s:count:1` before the first of
 them restarts their numbers, and a `s:count:N` after them lets the sections that follow go on from where they
 were. A book that used the old `k:` sub-entries is moved with `tools/k2s.py`; its PDF is byte for byte the same.
+
+**`prefix`** (sections only) is the sign before the path of an unlabelled section; see Sections above.
 
 **`default`** resets a property to the kind default:
 
 ```
-c:default:label       → label back to "Chapter" (or "Part", "Appendix")
+c:default:label       → label back to "Chapter" (or "Part")
 c:default:number      → style back to the kind default
 c:default:count       → next entry numbered 1
 s:default:root        → the path of a section begins at its own counter
+s:default:prefix      → the sign of a section is "§" again
 c:default:title       → titles displayed again (undoes none:title)
 d:default:toc         → entries listed in the TOC again (undoes none:toc)
 ```
@@ -216,8 +261,11 @@ outline, so `{{c:id00042}}` renders "Chapter 42" if UUID id00042 sits in a
 {{c:id00042|n}}         → "42" (number only)
 {{c:id00042|s}}         → "Ch 42" / "Wt 42" (short label at target)
 {{p:id00100}}           → "Part I" / "Title I"
-{{a:id00200}}           → "Appendix A"
+{{c:id00200}}           → "Appendix A" (a chapter under c:label:Appendix, c:number:letter)
 {{s:id00300}}           → "§3"
+{{s:id00300|p}}         → "3" (the path without the sign: "3.2.1")
+{{f:id00600}}           → "Figure 5.1"; {{f:id00600|n}} → "5.1"
+{{v:id00900}}           → "Volume 1" (volumes: see below)
 {{cc:id00001,00002}}    → "Chapters 1 and 2" / "Warrants 1 and 2"
 {{cc:...|sort}}       → same, sorted by number
 {{d:id02000}}           → the division's title
@@ -241,7 +289,134 @@ Page numbers are never written by hand:
 ```
 
 Page refs compile to native Typst `locate()` lookups: one document, one pass,
-always exact.
+always exact. (A page in another volume of a set is the number from that volume's page map; see Volumes.)
+
+### Writing `{{` itself: the escape and code
+
+A backslash before the braces makes them text: `\{{c:id00042}}` is written as the characters `{{c:id00042}}`
+and nothing is resolved. The rule is the one of shells and regular expressions: a run of backslashes directly
+before `{{` is halved, and when the run is odd the braces are then text (`\{{` is `{{`, `\\{{c:id00042}}` is a backslash and
+then the token's value, `\\\{{` is a backslash and `{{`). A backslash anywhere else is left alone. The escape
+works everywhere, in prose, in tables and inside code, so `{{` in C (`int a[2][2] = \{{1,2},{3,4}};`),
+Ada (`(others => \{{`) or Typst source can always be written. A `{{` with no `}}` after it is text as well.
+
+Code is often full of braces, so there is also a setting that makes **code literal**: `literal-code yes` in the
+`build` block of `book.conf` (or `--literal-code` on the command line) leaves every `{{ }}` inside fenced code
+blocks (a line of three or more backticks or tildes opens one, the same kind closes it) and inside inline code
+spans (a backtick run to the next run of the same length, within one line) exactly as it is, escapes included;
+nothing in code is a token or an escape then, and a book can show `{{c:id00042}}` as an example. It is an
+option, not the rule, because books that put tokens in code (a section number in a table of `code` cells) build today and
+must go on building the same; with the option off, code is text like any other, and `\{{` is the way to write braces in it.
+Indented code blocks are not recognised (they are prose to the scanner).
+
+---
+
+## Volumes: one outline for a set of books
+
+A set (an encyclopedia, a trilogy, the pdp64 manual and its annex) is **one outline with `v:` rows**. A `v:` row starts
+a volume: everything after it, up to the next `v:` row, is in that volume.
+
+```
+v:id00900  The Manual
+c:id00001  Introduction
+s:id00101  Scope
+c:id00002  Architecture
+v:id00910  The Annex
+c:id00003  Statements            # Chapter 1 of volume 2
+s:id00201  Statement one
+```
+
+* A `v:` row has the label `Volume` and the number style `arabic` ("Volume 1"); `v:label:Tome` and `v:number:roman`
+  work as for chapters, and `v:count:N` sets the number.
+* The numbering of chapters, parts and appendices **restarts at each volume**: chapter 1 of volume 2 is "Chapter 1".
+  (Entries are still identified by their UUIDs, which are unique over the whole set.)
+* Once an outline has a `v:` row, every entry must be after one; a `v:` row is no parent of sections.
+* An outline with no `v:` row is a plain book and builds as always.
+
+**book.conf** names each volume's sources and slug in a `volumes` block (a path with a `/` is quoted):
+
+```
+volumes {
+    id00900 { slug pdp64-manual  src "manual/chapters"  template "manual/template.typ" }
+    id00910 { slug pdp64-annex   src "annex/chapters"   template "annex/template.typ" }
+}
+```
+
+Keys: `slug` (names `<slug>.pdf`, `<slug>.html`, `<slug>-number_map.csv`, `rendered/<slug>/`; default the book's slug and
+the volume's UUID), `src` (the directory of the chapter sources; default the book's `src`), `template`,
+`html-template`, `cover-src`, `cover` (default `<slug>-cover.typ` and `<slug>-cover.pdf`), `description` and
+`readme` (default `DESCRIPTION-<slug>.md`, `README-<slug>.md`). One `filemap.txt` covers the whole set (UUIDs are
+unique across it); a filemap name without a `/` is looked up in the volume's `src`, so two volumes may have
+chapter files of the same name.
+
+**Tokens.** The UUID alone names the target, in whatever volume it is, so a reference is written as always. The
+text it produces says the volume when the target is in another one:
+
+```
+{{c:id00003}}       in volume 1:  "Volume 2, Chapter 1";  in volume 2:  "Chapter 1"
+{{s:id00201}}       in volume 1:  "Volume 2, §1";  statement-level sections too: "Volume 2, §1.1"
+{{c:id00003|v}}     always with the volume: "Volume 2, Chapter 1", also inside volume 2
+{{c:id00003|local}} never with the volume: "Chapter 1"
+{{c:id00910:id00003}}  names the volume too (checked: an error if id00003 is not in volume id00910); always with it
+{{v:id00910}}       "Volume 2";  {{v:id00910|n}} "2";  {{v:id00910|s}} "Vol 2"
+{{page:id00202}}    the page of an id (chapter, section, anchor) in whatever volume: a bare number
+{{c:id00003|page}}  the same for a chapter
+{{toc}}             the contents of the volume being built;  {{toc:all}} the contents of every volume
+```
+
+The number-only forms `|n` and `|p` are fragments and never carry the volume, and a page is always a bare number
+(write "page {{page:id00202}} of {{v:id00910}}").
+
+**How the pages of another volume are known.** Pages exist only after Typst has set the other volume, so the build
+is two passes, and it runs them for you. After a volume's PDF is compiled, buildabook reads the page of every chapter,
+section and anchor of that volume from the compiled document (the generated `book.typ` of a volume ends with a block
+that records them; `typst eval` or `typst query` reads it back) and writes them to `rendered/<slug>.pages.csv`.
+The next typst stage of any volume reads the page maps of the others. `buildabook` (all stages) therefore builds
+every volume's typst and PDF, and if any reference points into another volume's pages and a page map changed,
+builds all the volumes again, until the maps are the same twice running (a reference such as "page 9" can move
+the text by a line, so it can take a second round; five rounds without settling is an error). References to
+chapters and sections need no second pass (they are numbers of the outline). On the first pass a page of
+another volume that is not yet known is written `?`, with a warning that says so, which the following pass
+replaces. Run on their own, the `typst` stage reads the page maps from the last PDF build, and the `pdf` stage writes them.
+
+**Each volume its own files.** `buildabook typst` writes `rendered/<slug>/book.typ` and the chapters of each volume, and
+a number map for each volume (`<slug>-number_map.csv`, its own entries only) beside the one of the whole set
+(`number_map.csv`, with a `volume` column at the end); `pdf`, `html`, `cover` and `readme` do each volume
+(its `<slug>.pdf`, the cover and its spine from that PDF, its README); `--volume SLUG-OR-UUID` does one. `check` checks every
+volume, `markdown` writes each volume under `rendered-md/<slug>/`, and `uuid` takes the next free number over the sources of all.
+
+---
+
+## Plain Markdown: `buildabook markdown`
+
+`buildabook markdown` resolves every token and writes plain Markdown, one file per chapter source, into
+`rendered-md` (`--md-out DIR` or `markdown-out` in the `build` block; it will not write into the source directory). The
+numbers are real (`Chapter 3`, `§A.1`, `Figure 5.1`, `Volume 2, Chapter 1`, a page number); there are **no page markers, no
+`<!--raw-typst ...-->` comments (the ones the author wrote are taken out too, except inside code) and no table
+splitting**, so the files can go to GitHub or any Markdown reader as they are. `{{anchor:id}}` writes nothing; `{{toc}}` is a
+Markdown list. A page reference needs a page number: a set of volumes has its page maps from the PDF build, and
+a book without volumes has none, so there a page reference is an error (make the book a one-volume set to
+have page maps). Anything that does not resolve is an error and the exit status is 1.
+
+---
+
+## The order of the sections
+
+A chapter's sections should stand in the text in the order of the outline. When the section tokens in the headings
+of a source file (`## {{s:id00104}} Title`) are in a different order than the outline rows of that chapter,
+buildabook **writes the output with the sections in outline order** and warns on standard error with the file, the
+line of the first heading that is out of place, and both orders:
+
+```
+buildabook: warning: chapters/a.md:9: the sections stand in a different order than in the outline; the text has: §3 id00104, §1 id00101, ...; the outline has: §1 id00101, ...; the output has them in outline order
+```
+
+A section is its heading and what follows, up to the next section heading (so its subsections stay in the order the
+outline gives them, each moved by itself, and a paragraph between two headings travels with the heading above
+it); what comes before the first section heading stays on top. The source file is never changed.
+Only headings (`##` to `######`) outside fenced code that hold an `s:` token of a section of that chapter count.
+If the same section has two headings in a file that needs reordering, the move is ambiguous: that is an
+error and nothing is moved. The check runs in `typst`, `html`, `markdown` and `check`.
 
 ---
 
@@ -257,7 +432,8 @@ directive).
 
 An outline entry with no matching source file is a warning, not an error: the
 entry produces no pages yet. Unresolvable `{{tokens}}` in prose are reported
-with file and line, rendered as `{{ERROR:...}}`, and fail the build.
+with file and line, rendered as `{{ERROR:...}}` in the written file, and fail the stage (exit status 1; the exit
+status of every stage is in buildabook(1)).
 
 ---
 

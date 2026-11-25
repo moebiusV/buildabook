@@ -31,9 +31,17 @@ chapter: "Chapter N", Arabic numbers.
 .B p
 part: "Part III", Roman numbers.  Parts are what book projects call "Books" inside a book
 .RB ( p:label:Book ).
-.TP
-.B a
-appendix: "Appendix A", letters.
+.PP
+There is no appendix kind: an appendix is a chapter with
+.BR c:label:Appendix|App ,
+.B c:number:letter
+and
+.BR c:count:1 ;
+an
+.B a:
+row is an error, and
+.B tools/a2c.py
+ports a book.
 .TP
 .B d
 division: a structural marker (prologue, coda, end papers), listed in the table of contents, with no label or number.
@@ -48,6 +56,14 @@ unlisted: like a division but never listed in the table of contents.
 .B s
 section: "\(scN", and nested "\(scN.M.Y"; see
 .BR "NESTED SECTIONS" .
+.TP
+.B f
+figure: "Figure 5.1", numbered within its chapter (or appendix, part ...); see
+.BR FIGURES .
+.TP
+.B v
+volume: "Volume 2"; starts a volume of a set; see
+.BR VOLUMES .
 .PP
 The
 .I uuid
@@ -62,7 +78,8 @@ The
 is the display text.  Do not write the computed designation into it ("Angelic Governance", not "Warrant 1 \(em
 Angelic Governance"): the label and the number are the program's work.
 .PP
-A section belongs to the nearest chapter, division, front-matter or unlisted entry before it.
+A section belongs to the nearest chapter, part, division, front-matter or unlisted entry before it, and
+the section counters restart at each of them.
 .
 .SH NESTED SECTIONS
 A section may have subsections, to nine layers.  The digit after the
@@ -136,7 +153,7 @@ sets every depth from there on and
 .B s2:
 only depth 2.
 .PP
-There are six keywords.
+There are seven keywords.
 .TP
 .B label
 Sets the display label, and after a
@@ -190,7 +207,18 @@ says where the path of a section begins.
 .B s:root:chapter
 makes it begin with the number of the chapter: the sections after it read \(sc3.1, \(sc3.2 (and \(sc3.1.1 one layer down).
 .B s:root:section
-(the default) starts the path at the section's own counter.  A
+(the default) starts the path at the section's own counter.  The number is that of the unit the section is in, in
+its own style, so under an appendix the sections read \(scA.1, \(scA.2 and under a part \(scI.1.  Under a division, front matter or
+unlisted entry, which have no number,
+.B root
+adds nothing.  The words
+.B unit
+and
+.B book
+are accepted for
+.B chapter
+and
+.BR section .  A
 .B s:count:1
 before the first of them restarts their numbers, and a
 .B s:count:N
@@ -206,6 +234,111 @@ also takes
 .BR root :
 .B s:default:root
 puts it back.
+.PP
+The seventh keyword is
+.BR prefix ,
+for sections: the sign before the path of an unlabelled section.
+.B s:prefix:Section
+gives "Section 6.14.9",
+.B s:prefix:
+(empty) gives "6.14.9", and
+.B s2:prefix:\[u00B6]
+sets depth 2 only; the default is \(sc, and
+.B s:default:prefix
+puts it back.  A prefix ending in a letter, a digit or a dot is followed by a blank, any other is not.  A section
+with a label ignores it.
+.
+.SH FIGURES
+A figure has a counter of its own, numbered within its unit: "Figure 5.1", "Figure 5.2" in chapter 5, "Figure A.1" in appendix A.
+The counter restarts at every chapter, appendix, part, division, front-matter and unlisted entry.
+.B f:root:book
+numbers the figures through the whole book ("Figure 7");
+.B f:root:chapter
+(the default) puts it back.  The directives of the other kinds work:
+.BR f:label:Plate|Pl ,
+.BR f:number:roman ,
+.BR f:count:10 .
+.B {{f:id00600}}
+renders "Figure 5.1",
+.B {{f:id00600|n}}
+renders "5.1" and
+.B {{f:id00600|page}}
+the page of the line of the chapter text that begins with the token (an anchor is planted at the end of that line).  A
+figure has no file of its own and is not in the table of contents.
+.
+.SH VOLUMES
+A set of books (an encyclopedia, a trilogy, a manual and its annex) is one outline with
+.B v:
+rows.  A
+.B v:
+row starts a volume; every entry after it up to the next
+.B v:
+row is in it.  The numbering of chapters, parts and appendices restarts at each volume.  A volume has the label
+.B Volume
+and Arabic numbers; the directives
+.BR v:label ,
+.B v:number
+and
+.B v:count
+work as for chapters.  Once an outline has a
+.B v:
+row, every entry must be after one.  The volumes are described in the
+.B volumes
+block of
+.IR book.conf ,
+see
+.BR buildabook-conf (5).
+.PP
+A reference is written with the UUID as always, the UUID being unique over the set; it renders with the volume when
+the target is in another volume ("Volume 2, Chapter 1", "Volume 2, \(sc1.1"):
+.PP
+.nf
+{{c:id00003|v}}          always with the volume
+{{c:id00003|local}}      never with the volume
+{{c:id00910:id00003}}    names the volume too (an error if the entry is in another); always with it
+{{v:id00910}}            "Volume 2"; |n "2"; |s "Vol 2"
+{{page:id00202}}         the page, in any volume; {{c:id00003|page}} for a chapter
+{{toc:all}}              the contents of every volume ({{toc}}: of this one)
+.fi
+.PP
+The pages of another volume are known from its page map,
+.IR rendered/ slug .pages.csv ,
+which the PDF stage writes from the compiled document.  The default build builds every volume, and builds them
+again while a page map that a reference depends on changes (at most five times; a page not yet known is written
+.B ?
+with a warning in the first pass).
+.
+.SH ESCAPING
+A backslash before the braces makes them text.  A run of backslashes directly before
+.B {{
+is halved, and if the run was odd the braces are text and nothing is resolved:
+.PP
+.nf
+\e{{c:id00042}}      the characters {{c:id00042}}
+\e\e{{c:id00042}}     a backslash, then the value of the token
+\e\e\e{{c:id00042}}    a backslash, then the characters {{c:id00042}}
+.fi
+.PP
+A backslash anywhere else is left alone.  The escape works in prose and in code, so
+.B {{
+in C, Ada or Typst source can be written:
+.B "int a[2][2] = \e{{1,2},{3,4}};"
+.PP
+The setting
+.B literal-code yes
+in
+.I book.conf
+(or
+.BR \-\-literal-code )
+leaves everything inside fenced code blocks and inline code spans as it is, escapes included; it is off by default so
+that books that resolve tokens in code keep building as they did.
+.
+.SH ORDER OF SECTIONS
+When the section tokens in the headings of a chapter's source file are in another order than the outline rows of that chapter,
+the output is written with the sections in outline order and a warning on standard error names the file, the
+line of the first heading that is out of place and both orders.  A section is its heading and what follows up to
+the next section heading; the source file is not changed.  If one section has two headings in a file that needs
+reordering the move is ambiguous and the build fails.
 .
 .SH CROSS-REFERENCES
 Chapter files refer to the outline with
@@ -217,8 +350,11 @@ and the references are resolved at build time:
 {{c:id00042|n}}        "42", the number alone
 {{c:id00042|s}}        the short form, "Ch 42" or "Wt 42"
 {{p:id00100}}          "Part I"
-{{a:id00200}}          "Appendix A"
+{{c:id00200}}          "Appendix A" (a chapter under c:label:Appendix)
 {{s:id00300}}          "\(sc3", "\(sc3.2", "Article II": the display of the section
+{{s:id00300|p}}        "3.2": the path without the sign
+{{f:id00600}}          "Figure 5.1"; |n "5.1"
+{{v:id00900}}          "Volume 1"
 {{cc:id00001,id00002}} "Chapters 1 and 2"; add |sort to sort them
 {{d:id02000}}          the title of the division
 {{toc}}                the table of contents
@@ -241,7 +377,8 @@ The build stops, before it writes anything, for a malformed line (a line that is
 directive), an unknown prefix or directive value, a duplicate UUID, a count that is not an integer, a section
 before any chapter, a depth digit on any prefix but
 .BR s ,
-a section more than one layer deeper than the one before it, an
+a figure before any unit, an entry before the first volume of an outline with volumes, a
+section more than one layer deeper than the one before it, an
 .B s+
 with no section to go under, an
 .B s\-
@@ -261,7 +398,7 @@ s2:id01101  A subsection           # \(sc1.1
 c:id01002   The Second Chapter
 p:id00200   The Plan
 c:id01003   The Third Chapter
-a:id09001   Notes on the sources
+c:id09001   Notes on the sources
 .fi
 .
 .SH SEE ALSO

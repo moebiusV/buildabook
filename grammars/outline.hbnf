@@ -29,10 +29,10 @@ value     = [ title ]
 eol       = LF
 
 ; -- the directive keyword set ---------------------------------------------
-name      = "label" | "number" | "count" | "default" | "none" | "root"
+name      = "label" | "number" | "count" | "default" | "none" | "root" | "prefix"
 
 ; -- tokens ------------------------------------------------------------------
-prefix     = 'c' | 'p' | 'a' | 'd' | 'n' | 'u' | 's'
+prefix     = 'c' | 'p' | 'a' | 'd' | 'n' | 'u' | 's' | 'v' | 'f'
 ; the depth of a section, one digit: s1 (= s), s2, s3 ... s9.  The grammar lets any prefix
 ; carry one; the engine refuses it on any prefix but s.
 depth      = %x31-39

@@ -1,11 +1,51 @@
 --  build.ads — the render orchestration: outline → file map → materialize →
 --  number_map + book.typ, in one pass, plus the check and number-map helpers.
 
+with Ada.Containers.Vectors;
+with Ada.Strings.Unbounded;
+
 with Materialize;
+with Outline;
 
 package Build is
 
+   use Ada.Strings.Unbounded;
+
    Build_Error : exception;
+
+   --  One volume of a set: its uuid in the outline, where its chapter sources are, and the slug that names its
+   --  files (<slug>.pdf, <slug>.pages.csv ...).
+   type Volume_Source is record
+      Uuid    : Unbounded_String;
+      Src_Dir : Unbounded_String;
+      Slug    : Unbounded_String;
+   end record;
+   package Volume_Vectors is new Ada.Containers.Vectors (Positive, Volume_Source);
+
+   --  What one render of a book, or of one volume of a set, needs.
+   type Request is record
+      Outline_Path  : Unbounded_String;
+      Src_Dir       : Unbounded_String;     -- the sources of a book without volumes
+      Filemap_Path  : Unbounded_String;     -- "" = none
+      Template_Path : Unbounded_String;     -- "" for a plain Markdown copy
+      Out_Dir       : Unbounded_String;     -- where the Markdown files and book.typ are written
+      Number_Map    : Unbounded_String;     -- "" = write none
+      Book_Name     : Unbounded_String := To_Unbounded_String ("book.typ");
+      Volume        : Unbounded_String;     -- the uuid of the volume to write; "" for a book without volumes
+      Volumes       : Volume_Vectors.Vector;   -- every volume of the set (sources and slugs), when the outline has volumes
+      Pages_Dir     : Unbounded_String;     -- where the <slug>.pages.csv page maps of the volumes are
+      Opts          : Materialize.Options;
+   end record;
+
+   --  Render one book, or one volume of a set.  Fatal problems raise Build_Error; unresolvable tokens go to
+   --  Errors, warnings to Warnings, and the rendering goes on.
+   procedure Render_Book
+     (Q        : Request;
+      Errors   : in out Materialize.Error_List;
+      Warnings : in out Materialize.Error_List);
+
+   --  The page map of a volume from `typst query` output (a JSON array of [id, page] pairs) as id,page lines.
+   function Page_Map_Csv (Query_Output : String) return String;
 
    --  Run the full render.  Book_Name is the file written in Out_Dir; the HTML
    --  stage passes "book-html.typ" so the paged book.typ is left alone.  Fatal problems (missing outline or template)
@@ -44,6 +84,18 @@ package Build is
       Filemap_Path : String;
       Errors       : in out Materialize.Error_List;
       Warnings     : in out Materialize.Error_List) return Check_Result;
+
+   --  The same for a whole set of volumes (every volume is checked) and with the options.
+   function Check_Book
+     (Q        : Request;
+      Errors   : in out Materialize.Error_List;
+      Warnings : in out Materialize.Error_List) return Check_Result;
+
+   --  Write number_map.csv for the whole outline, or the entries of one volume.
+   procedure Write_Number_Map_Volume (Outline_Path : String; Number_Map : String; Volume : String);
+
+   --  The outline, parsed (for the CLI, which needs the volumes).
+   function Parse_Outline (Outline_Path : String) return Outline.Outline_Type;
 
    --  The next free idNNNNN: the highest UUID already in use (scanned from the
    --  outline and every .md source file) plus one, zero-padded to five digits.

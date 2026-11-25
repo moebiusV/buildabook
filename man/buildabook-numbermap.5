@@ -20,7 +20,7 @@ the UUID of the entry
 .RB ( id00001 ).
 .TP
 .B kind
-chapter, part, appendix, division, front-matter, unlisted or section.
+chapter, part, division, front-matter, unlisted, section, volume or figure.
 .TP
 .B title
 the title.
@@ -41,12 +41,19 @@ the number of the entry in that style's counter, or empty if it has none.
 the designation as it is shown ("Chapter 3", "Part II", "\(sc1.2").
 .TP
 .B parent
-the UUID of the chapter, division, front-matter or unlisted entry a section belongs to.
+the UUID of the chapter, part, division, front-matter or unlisted entry a section or a figure belongs to.
 .TP
 .B depth
 only when the outline has nested sections: the depth of a section (1 for a plain section), empty for every other
 kind.  The column is the last one and is left out of the number map of an outline without nesting, so that its
 file is the same as it was before nesting existed.
+.TP
+.B volume
+only when the outline has volumes: the UUID of the volume the entry is in.  The last column.  For a set,
+.B buildabook typst
+writes the map of the whole set and, for each volume,
+.IR slug -number_map.csv
+with the entries of that volume only.
 .
 .SH SEE ALSO
 .BR buildabook (1),

@@ -56,6 +56,7 @@ check: $(BIN)
 		echo "check: no aunit tests present yet (tests/ is empty)"; \
 	fi
 	BUILDABOOK=./$(BIN) sh tests/nested.sh
+	BUILDABOOK=./$(BIN) sh tests/features.sh
 
 install: all
 	$(INSTALL) -d "$(DESTDIR)$(bindir)"

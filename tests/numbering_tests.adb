@@ -34,7 +34,7 @@ package body Numbering_Tests is
         ("p:id00100  Part One" & ASCII.LF &
          "c:id00001  First Chapter" & ASCII.LF &
          "c:id00002  Second Chapter" & ASCII.LF &
-         "a:id09001  Appendix A" & ASCII.LF);
+         "c:label:Appendix|App" & ASCII.LF & "c:number:letter" & ASCII.LF & "c:count:1" & ASCII.LF & "c:id09001  Appendix A" & ASCII.LF);
    begin
       Assert (Natural (O.Rows.Length) = 4, "expected 4 outline rows");
 
@@ -52,7 +52,7 @@ package body Numbering_Tests is
       Assert (Outline.Display (O.Rows (3)) = "Chapter 2",
               "second chapter renders as 'Chapter 2'");
 
-      Assert (O.Rows (4).K = Outline.Appendix, "row 4 is an appendix");
+      Assert (O.Rows (4).K = Outline.Chapter, "row 4 is a chapter written as an appendix");
       Assert (Outline.Display (O.Rows (4)) = "Appendix A",
               "appendix renders as 'Appendix A' (letter)");
    end Test_Basic;
@@ -140,6 +140,70 @@ package body Numbering_Tests is
       Assert (O.Rows (3).Toc, "division is TOC-listed");
    end Test_Front_Matter;
 
+   procedure Test_Prefix (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
+      O : constant Outline.Outline_Type := Load_Outline
+        ("c:id00001  C" & ASCII.LF &
+         "s:id00010  Default" & ASCII.LF &
+         "s:prefix:Section" & ASCII.LF &
+         "s:id00011  Word" & ASCII.LF &
+         "s+" & ASCII.LF &
+         "s:id00012  Word deeper" & ASCII.LF &
+         "s:prefix:" & ASCII.LF &
+         "s:id00013  Bare" & ASCII.LF &
+         "s:default:prefix" & ASCII.LF &
+         "s:id00014  Back" & ASCII.LF);
+   begin
+      Assert (Outline.Display (O.Rows (2)) = "§1", "default sign");
+      Assert (Outline.Display (O.Rows (3)) = "Section 2", "a word as the prefix gets a blank");
+      Assert (Outline.Display (O.Rows (4)) = "Section 2.1", "the prefix holds at every depth");
+      Assert (Outline.Display (O.Rows (5)) = "2.2", "an empty prefix gives the bare path");
+      Assert (Outline.Display (O.Rows (5), Path_Only => True) = "2.2", "|p is the path");
+      Assert (Outline.Display (O.Rows (6)) = "§2.3", "default:prefix puts the sign back");
+   end Test_Prefix;
+
+   procedure Test_Units_As_Parents (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
+      O : constant Outline.Outline_Type := Load_Outline
+        ("c:id00001  C" & ASCII.LF &
+         "s:id00010  Sec" & ASCII.LF &
+         "c:label:Appendix|App" & ASCII.LF & "c:number:letter" & ASCII.LF & "c:count:1" & ASCII.LF & "c:id00020  App" & ASCII.LF &
+         "s:root:chapter" & ASCII.LF &
+         "s:id00021  In app" & ASCII.LF &
+         "s+" & ASCII.LF &
+         "s:id00022  Deeper" & ASCII.LF &
+         "p:id00030  Part" & ASCII.LF &
+         "s:id00031  In part" & ASCII.LF);
+   begin
+      Assert (Outline.Display (O.Rows (2)) = "§1", "chapter section");
+      Assert (Outline.Display (O.Rows (4)) = "§A.1", "an appendix is a parent: the path begins with its letter");
+      Assert (Outline.Display (O.Rows (5)) = "§A.1.1", "and deeper");
+      Assert (To_String (O.Rows (4).Parent) = "id00020", "the parent of the section is the appendix");
+      Assert (Outline.Display (O.Rows (7)) = "§I.1", "a part is a parent too");
+   end Test_Units_As_Parents;
+
+   procedure Test_Figures_Volumes (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
+      O : constant Outline.Outline_Type := Load_Outline
+        ("v:id00900  V1" & ASCII.LF &
+         "c:id00001  C" & ASCII.LF &
+         "f:id00040  F" & ASCII.LF &
+         "f:id00041  G" & ASCII.LF &
+         "c:id00002  D" & ASCII.LF &
+         "f:id00042  H" & ASCII.LF &
+         "v:id00910  V2" & ASCII.LF &
+         "c:id00003  E" & ASCII.LF);
+   begin
+      Assert (O.Has_Volumes, "volumes");
+      Assert (Outline.Display (O.Rows (1)) = "Volume 1", "volume");
+      Assert (Outline.Display (O.Rows (3)) = "Figure 1.1", "figure per chapter");
+      Assert (Outline.Display (O.Rows (3), Number_Only => True) = "1.1", "figure number");
+      Assert (Outline.Display (O.Rows (4)) = "Figure 1.2", "second figure");
+      Assert (Outline.Display (O.Rows (6)) = "Figure 2.1", "restart at the next chapter");
+      Assert (Outline.Display (O.Rows (8)) = "Chapter 1", "chapters restart in the next volume");
+      Assert (To_String (O.Rows (8).Volume) = "id00910", "the volume of an entry");
+   end Test_Figures_Volumes;
+
    function Name (T : Test) return Message_String is
       pragma Unreferenced (T);
    begin
@@ -153,6 +217,9 @@ package body Numbering_Tests is
       Registration.Register_Routine (T, Test_Label_Directive'Access, "label + number directives");
       Registration.Register_Routine (T, Test_Duplicate_Uuid'Access, "duplicate UUID");
       Registration.Register_Routine (T, Test_Front_Matter'Access, "front matter + unlisted");
+      Registration.Register_Routine (T, Test_Prefix'Access, "section prefix");
+      Registration.Register_Routine (T, Test_Units_As_Parents'Access, "appendix and part as parents of sections");
+      Registration.Register_Routine (T, Test_Figures_Volumes'Access, "figures and volumes");
    end Register_Tests;
 
    function Suite return Access_Test_Suite is

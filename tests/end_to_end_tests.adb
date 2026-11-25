@@ -32,7 +32,7 @@ package body End_To_End_Tests is
         "p:id00100  Part One" & ASCII.LF &
         "c:id00001  First Chapter" & ASCII.LF &
         "c:id00002  Second Chapter" & ASCII.LF &
-        "a:id09001  Appendix A" & ASCII.LF);
+        "c:label:Appendix|App" & ASCII.LF & "c:number:letter" & ASCII.LF & "c:count:1" & ASCII.LF & "c:id09001  Appendix A" & ASCII.LF);
 
       Files.Write (Dir & "/filemap.txt",
         "id00001:ch01.md" & ASCII.LF &
@@ -48,7 +48,7 @@ package body End_To_End_Tests is
         "# {{c:id00002}} — Second Chapter" & ASCII.LF);
 
       Files.Write (Dir & "/chapters/apx.md",
-        "# {{a:id09001}} — Appendix A" & ASCII.LF);
+        "# {{c:id09001}} — Appendix A" & ASCII.LF);
 
       Files.Write (Dir & "/book.header.typ",
         "// test template" & ASCII.LF &
