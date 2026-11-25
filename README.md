@@ -50,15 +50,15 @@ head.
 What it does
 ------------
 
-* **Numbering from order.** Chapters, parts, appendices, sections, and
-  sub-entries are numbered from their row position in `outline.txt`, never
+* **Numbering from order.** Chapters, parts, appendices and sections (to nine
+  layers: `s1:` to `s9:`) are numbered from their row position in `outline.txt`, never
   from their UUID digits.
-* **Directives.** `label`, `number`, `count`, `default`, and `none` change the
+* **Directives.** `label`, `number`, `count`, `default`, `none` and, for sections, `root` change the
   rendering regime for the entries of a prefix that follow them. The regime is
   snapshotted onto each entry, so a cross-reference renders with the regime in
   force at the target's position.
 * **Cross-references.** `{{c:id00042}}`, `{{c:id00042|n}}`, `{{c:id00042|s}}`,
-  `{{cc:id00001,00002}}`, `{{toc}}`, and the `s:`/`k:` forms resolve at build
+  `{{cc:id00001,00002}}`, `{{toc}}`, and the `s:` form resolve at build
   time.
 * **Page references.** `{{page:ID}}`, `{{c:id00042|page}}`, and `{{anchor:ID}}`
   compile to native Typst `locate()` lookups, one pass, always exact.
@@ -180,17 +180,13 @@ Limitations
 
 * **Line-oriented.** A title or directive value runs to end of line, so it
   cannot contain a literal newline. There is no trailing-comment syntax.
-* **Five-digit UUIDs.** Each entry is addressed by a five-digit UUID (or
-  `idNNNNN.MINOR` for a sub-entry). That is a finite namespace, and the writer
+* **Five-digit UUIDs.** Each entry is addressed by a five-digit UUID. That is a finite namespace, and the writer
   must look up a UUID rather than a number when writing a reference. The
   `number_map.csv` is the look-up aid.
 * **Sections need their token for page refs.** A `{{page:...}}` reference to a
   section requires that section's heading to carry its token
   (`## {{ s:id02104 }} — Title`), because that token is what plants the page
   marker.
-* **Sub-entries assume their parent.** A `k:idNNNNN.MINOR` entry binds to the
-  chapter with UUID `idNNNNN`; the engine does not verify that chapter exists at
-  parse time.
 * **Monolithic output.** The book is one Typst document. Volume II or a
   split-book workflow is a Makefile-level concern, not an engine feature.
 * **Toolchain weight.** Ada, gprbuild, hbnf, and Typst are more to install

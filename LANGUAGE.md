@@ -8,7 +8,7 @@ book. Directives set rendering state that applies to subsequent content
 entries of the same prefix.
 
 **First, the UUID.** Every entry carries a UUID, written `idNNNNN` (five
-digits) or `idNNNNN.MINOR` for a sub-entry. The UUID is a name, not a number:
+digits). The UUID is a name, not a number:
 its digits carry no order and no count. `c:id00042` does not mean "chapter 42";
 it means "the chapter named `id00042`". The number a chapter renders with
 (Chapter 1, Chapter 2, and so on) is computed from the entry's position in
@@ -61,9 +61,8 @@ The prefix is a single letter determining the structural kind:
 | `n` | front matter | unnumbered | — | — |
 | `u` | unlisted | unnumbered | — | — |
 | `s` | section | "§N", nested "§N.M.Y" | — | `arabic` |
-| `k` | sub-entry | "§N.M" | — | — |
 
-**UUID.** Five digits (or `idNNNNN.MINOR` for a sub-entry). Unique across the
+**UUID.** Five digits. Unique across the
 outline. A UUID is opaque identity: its digits are immaterial to rendering.
 
 **Title.** Display text. Do not bake the computed designation into the title
@@ -115,10 +114,6 @@ down to it, starting after the nearest labelled ancestor. `{{s:id01102}}` render
 the depth's own number. When an outline has nested sections, `number_map.csv` gains a `depth` column at the end.
 See DESIGN-NESTING.md.
 
-**Sub-entries** (`k`) are the nearest chapter's sub-structure, rendered `§N.M`
-where `N` is the chapter number and `M` the minor. The `idNNNNN.MINOR` UUID
-binds them to their parent chapter by the `idNNNNN` part.
-
 **Divisions** (`d`) are unnumbered structural markers (prologue, coda, end
 papers). They appear in the TOC but render without label or number. A
 cross-reference to a division renders its title.
@@ -144,7 +139,7 @@ changed by another directive. The state in force at an entry's position is
 snapshotted onto that entry, so a cross-reference always renders with the
 regime in force at the target's position.
 
-Five keywords: `label`, `number`, `count`, `default`, `none`.
+Six keywords: `label`, `number`, `count`, `default`, `none` and, for sections, `root`.
 
 **`label`** sets the display label, and optionally a short form after `|`.
 
@@ -177,12 +172,19 @@ c:number:none         → no number displayed
 **`count`** sets the number of the next entry (one-shot; counting continues
 from there). The value must be an integer.
 
+**`root`** (sections only) says where the path of a section begins. `s:root:chapter` makes it begin with the number of
+the chapter, so that the sections after it read `§3.1`, `§3.2` (and `§3.1.1` one layer down), `s:root:section`
+(the default) starts the path at the section's own counter (`§1`, `§1.1`). A `s:count:1` before the first of
+them restarts their numbers, and a `s:count:N` after them lets the sections that follow go on from where they
+were. A book that used the old `k:` sub-entries is moved with `tools/k2s.py`; its PDF is byte for byte the same.
+
 **`default`** resets a property to the kind default:
 
 ```
 c:default:label       → label back to "Chapter" (or "Part", "Appendix")
 c:default:number      → style back to the kind default
 c:default:count       → next entry numbered 1
+s:default:root        → the path of a section begins at its own counter
 c:default:title       → titles displayed again (undoes none:title)
 d:default:toc         → entries listed in the TOC again (undoes none:toc)
 ```
@@ -312,7 +314,6 @@ c:label:Warrant|Wt
 c:count:1
 c:id10001    Angelic Governance and Guidance
 c:id10002    Divine Judgment Executed by Celestial Beings
-k:id10001.1  Stack 2.1: Mathematics
 ```
 
 Inserting a new warrant between the first two is one line with a fresh UUID;

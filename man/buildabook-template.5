@@ -1,0 +1,107 @@
+.TH BUILDABOOK-TEMPLATE 5 "2026-11-25" "buildabook 0.1.0" "File Formats"
+.
+.SH NAME
+buildabook-template \- the Typst template of buildabook (book.typ, book.header.typ, book.html.typ)
+.
+.SH DESCRIPTION
+A book is typeset from a Typst template, which owns the look of the pages: the title page, the front matter, the
+table of contents, the heading styles, the running headers.  The shared default is
+.IR template/book.typ .
+A book may use a template of its own, named by
+.B template
+in the
+.B build
+block of
+.I book.conf
+(see
+.BR buildabook-conf (5)),
+by
+.BR \-\-template ,
+or by being called
+.I book.header.typ
+or
+.I book.prefix.typ
+in the book's directory.
+.PP
+.B buildabook
+injects the metadata of the book and the calls that bring in the chapters; the template and the engine are
+coupled by this contract.  A template must:
+.IP \(bu 3
+define
+.BR book-title ,
+.BR running-title ,
+.B fm-pages
+and
+.BR body-pages ;
+.IP \(bu 3
+define
+.BI chapter( path ", " token ", " part ", " toc )
+which sets one chapter file;
+.IP \(bu 3
+define
+.BI pgan( id )
+and
+.BI pageof( id )
+for the anchors and the page references of the outline language;
+.IP \(bu 3
+import cmarker.
+.PP
+A template with front-matter
+.RB ( n )
+entries puts the line
+.B // {{FRONT-MATTER}}
+on a line of its own after the table of contents and before the body-page switch
+.RB ( "#show: body-pages" ).
+The engine replaces it with the front-matter calls; a template without front matter leaves it out.
+.PP
+The heading levels are the template's to style: level 1 is the chapter title, level 2 a section, level 3 a
+subsection, and so on for the nested sections of the outline language (see
+.BR buildabook-outline (5)).
+.
+.SH HTML
+.B buildabook html
+takes a second template,
+.I book.html.typ
+(or
+.B html-template
+in
+.IR book.conf ),
+through the same engine; the result is written to
+.IR rendered/book-html.typ
+and compiled with Typst's HTML export.  The contract is the part of the one above that applies to a page: define
+.BR book-title ,
+.BI chapter( path ", " token ", " part ", " toc ),
+.BI pgan( id )
+and
+.BI pageof( id ),
+and import cmarker.  There are no pages in HTML, so
+.B pageof
+should link to the anchor that
+.B pgan
+plants instead of printing a number.  Typst's HTML export drops
+.BR align ,
+.BR pad ,
+.BR grid ,
+.BR line ,
+.BR v ,
+.B pagebreak
+and
+.BR "set page" ,
+so the template builds the page with
+.B html.elem
+and its own CSS.  The heading of a chapter gets the id
+.B ch-
+plus the file name without
+.IR .md ,
+with anything but letters, digits,
+.B _
+and
+.B \-
+turned into
+.BR \- .
+.
+.SH SEE ALSO
+.BR buildabook (1),
+.BR buildabook-conf (5),
+.BR buildabook-outline (5),
+.BR typst (1)

@@ -1,0 +1,53 @@
+.TH BUILDABOOK-NUMBERMAP 5 "2026-11-25" "buildabook 0.1.0" "File Formats"
+.
+.SH NAME
+buildabook-numbermap \- the audit of every number of a book (number_map.csv)
+.
+.SH DESCRIPTION
+.I number_map.csv
+is written by
+.B buildabook typst
+and
+.BR "buildabook number-map" .
+It lists every entry of the outline with the designation it renders as, so that a writer who has only a UUID can
+look up what the number is, and so that a change to the outline can be checked at a glance.  It is generated:
+do not edit it.
+.PP
+The file is CSV with lines ending in CR LF.  The first line names the columns:
+.TP
+.B uuid
+the UUID of the entry
+.RB ( id00001 ).
+.TP
+.B kind
+chapter, part, appendix, division, front-matter, unlisted or section.
+.TP
+.B title
+the title.
+.TP
+.B label
+the label in force at the entry ("Chapter"), or empty.
+.TP
+.B short
+the short form of the label ("Ch"), or empty.
+.TP
+.B style
+the number style: arabic, roman, roman-lower, letter or none.
+.TP
+.B n
+the number of the entry in that style's counter, or empty if it has none.
+.TP
+.B rendered
+the designation as it is shown ("Chapter 3", "Part II", "\(sc1.2").
+.TP
+.B parent
+the UUID of the chapter, division, front-matter or unlisted entry a section belongs to.
+.TP
+.B depth
+only when the outline has nested sections: the depth of a section (1 for a plain section), empty for every other
+kind.  The column is the last one and is left out of the number map of an outline without nesting, so that its
+file is the same as it was before nesting existed.
+.
+.SH SEE ALSO
+.BR buildabook (1),
+.BR buildabook-outline (5)

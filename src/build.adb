@@ -228,7 +228,7 @@ package body Build is
          declare
             E : Outline.Row renames O.Rows (I);
          begin
-            if E.K in Outline.Section | Outline.Sub_Entry then
+            if E.K in Outline.Section then
                null;
             elsif not FM.Contains (To_String (E.Token)) then
                null;
@@ -477,12 +477,12 @@ package body Build is
          end loop;
       end;
 
-      --  matched vs missing entries (parts, sections and stacks may be fileless).
+      --  matched vs missing entries (parts and sections may be fileless).
       for I in 1 .. Natural (O.Rows.Length) loop
          declare
             E : Outline.Row renames O.Rows (I);
          begin
-            if E.K in Outline.Section | Outline.Sub_Entry | Outline.Part then
+            if E.K in Outline.Section | Outline.Part then
                null;
             elsif FM.Contains (To_String (E.Token)) then
                Res.Matched := Res.Matched + 1;

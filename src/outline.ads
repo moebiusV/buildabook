@@ -14,7 +14,7 @@ package Outline is
 
    use Ada.Strings.Unbounded;
 
-   type Kind is (Chapter, Part, Appendix, Division, Front_Matter, Unlisted, Section, Sub_Entry);
+   type Kind is (Chapter, Part, Appendix, Division, Front_Matter, Unlisted, Section);
 
    type Number_Style is (Arabic, Roman, Roman_Lower, Letter, No_Number);
 
@@ -23,8 +23,7 @@ package Outline is
    type Row is record
       Token          : Unbounded_String;   -- "c:00001"
       K              : Kind;
-      Uuid           : Unbounded_String;   -- "00001" (for a sub-entry, the parent)
-      Minor          : Unbounded_String;   -- sub-entry minor ("1"); else ""
+      Uuid           : Unbounded_String;   -- "id00001"
       Title          : Unbounded_String;
       Parent         : Unbounded_String;   -- parent uuid (sections/sub-entries); else ""
       N              : Natural := 0;       -- computed number
@@ -41,7 +40,7 @@ package Outline is
    package Row_Vectors is new Ada.Containers.Vectors (Positive, Row);
    subtype Row_List is Row_Vectors.Vector;
 
-   --  uuid (or "uuid.minor") → 1-based index into Rows.
+   --  uuid → 1-based index into Rows.
    package Uuid_Maps is new Ada.Containers.Indefinite_Ordered_Maps
      (String, Positive);
 

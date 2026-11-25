@@ -1,5 +1,5 @@
 --  token_tests.adb — the {{token}} resolver: single refs, flags, chapter
---  lists, stack refs, join_and, and the unresolvable-token error.
+--  lists, rooted section refs, join_and, and the unresolvable-token error.
 
 with AUnit; use AUnit;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -26,8 +26,9 @@ package body Token_Tests is
    begin
       Files.Write (Outline_Path,
         "c:id00001  First Chapter" & ASCII.LF &
-        "c:id00002  Second Chapter" & ASCII.LF &
-        "k:id00001.1  First Sub" & ASCII.LF);
+        "s:root:chapter" & ASCII.LF &
+        "s:id00501  First Sub" & ASCII.LF &
+        "c:id00002  Second Chapter" & ASCII.LF);
       R.O := Outline.Load (Outline_Path);
       return R;
    end Resolver;
@@ -46,8 +47,8 @@ package body Token_Tests is
               "the |s flag yields the short form");
       Assert (Tokens.Resolve (R, "cc:id00001,id00002") = "Chapters 1 and 2",
               "a chapter list pluralises and joins");
-      Assert (Tokens.Resolve (R, "k:id00001.1") = "§1.1",
-              "a stack token renders parent.minor");
+      Assert (Tokens.Resolve (R, "s:id00501") = "§1.1",
+              "a section rooted at its chapter renders chapter.section");
    end Test_Resolution;
 
    procedure Test_Join_And (T : in out Test_Case'Class) is

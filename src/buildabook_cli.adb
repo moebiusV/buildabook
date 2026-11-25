@@ -213,7 +213,7 @@ procedure Buildabook_Cli is
       Put_Line ("  cover       update the cover spine and compile cover.typ");
       Put_Line ("  check       validate outline + filemap + tokens, emit nothing");
       Put_Line ("  number-map  write number_map.csv only");
-      Put_Line ("  uuid [c|p|a|d|n|u|s|k]  print the next free UUID (optionally prefixed)");
+      Put_Line ("  uuid [c|p|a|d|n|u|s]  print the next free UUID (optionally prefixed)");
       Put_Line ("  readme      rebuild README.md from DESCRIPTION.md + .desc sidecars");
       New_Line;
       Put_Line ("Each stage reports what is missing and what it needs, and a");
@@ -491,7 +491,7 @@ procedure Buildabook_Cli is
            Build.Next_Uuid (To_String (C.Outline), To_String (C.Src));
       begin
          if Prefix'Length = 1
-           and then Prefix (Prefix'First) in 'c' | 'p' | 'a' | 'd' | 'n' | 'u' | 's' | 'k'
+           and then Prefix (Prefix'First) in 'c' | 'p' | 'a' | 'd' | 'n' | 'u' | 's'
          then
             Put_Line (Prefix & ":" & Uuid);
          else

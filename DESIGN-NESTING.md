@@ -2,9 +2,9 @@
 
 Status (2026-11-25): written at the author's request.  IMPLEMENTED: the nested sections (`s1:` to `s9:`), the
 one-layer rule, `s+` and `s-`, the numerals, labels and counts at every depth, the path display, the `depth`
-column in `number_map.csv` (nested outlines only) and the tests (`tests/nested.sh`).  NOT YET: `k` as a form of
-nested section (`root:chapter`, `number:minor`), `|f`, the heading-level checks and the template styles for
-levels 4 to 6, and the volumes.
+column in `number_map.csv` (nested outlines only), `root:chapter`, the removal of `k` (ported with `tools/k2s.py`)
+and the tests (`tests/nested.sh`).  NOT YET: `|f`, the heading-level checks and the template styles for levels 4
+to 6, and the volumes.
 
 ## Decisions (the author's own words, 2026-11-25) and what is still to work out
 
@@ -128,33 +128,24 @@ s2:label:Section                   # depth 2 gets a label       -> Section 3
 * `{{s:id01102}}` in prose uses the display above, so a moved or renumbered section updates every reference, as
   chapters do.
 
-### `k` sub-entries become a form of nested section (byte-identical for speedrun)
+### `k` is dropped: ported to nested sections (the PDF is byte for byte the same)
 
-The author asked (2026-11-25) whether `k:` can be ported to `s:` with byte-identical output.  As first written,
-this design could not: `k` differs from a nested section in three ways.
+DECIDED (the author, 2026-11-25): "if k has no functionality that s doesn't, drop it and port to s"; and "byte
+identical" means that the PDF stays the same, nothing more.  `k` had one thing `s` lacked, a path that begins
+with the number of the CHAPTER ("§3.7"), and one thing `s` already has, an explicit number (`count`).  So:
 
-1. The first number of a `k` is the number of the CHAPTER ("§3.7" is the 7th stack of chapter 3); a nested
-   section's path starts at its own counters ("§1.2").
-2. The second number is NAMED, not counted: it is the minor of the `idNNNNN.MINOR` UUID (gaps and any order are
-   fine), not a position.
-3. `k` rows say `stack` in `number_map.csv`, and the prose and the headings write `{{k:id00003.7}}`.
+* a new section directive `root`: `s:root:chapter` makes the path of the sections after it begin with their
+  chapter's number ("§3.1", and "§3.1.1" one layer down); `s:root:section` (the default) starts at the section's
+  own counter; `s:default:root` puts it back;
+* `s:count:N` without a depth numbers the next section, at whatever depth it comes (a one-shot);
+* the `k` prefix and the dotted UUID `idNNNNN.MINOR` are gone from the language;
+* `tools/k2s.py OUTLINE SRC_DIR` moves a book: it wraps each run of `k:` lines in `s:root:chapter`, `s:count:1`
+  ... `s:root:section` (and an `s:count:N` after the run so the plain sections go on from where they were),
+  gives every entry a fresh UUID, and rewrites the `{{k:...}}` tokens of the chapters.
 
-So the design gains two options and one rule (details tbd for names), and then `k` is just a spelling of a
-nested section:
-
-* A path ROOT: `s:root:chapter` makes the display path of a section begin with the chapter's number ("§3",
-  "§3.7", "§3.7.1"); `s:root:section` (the default) is the path described above.
-* A number STYLE taken from the UUID: `s:number:minor` numbers a section by the minor of its UUID instead of by
-  a counter (the counters of its children still reset as for any section).
-* `k:idNNNNN.MINOR` is defined as `s1` with `root:chapter` and `number:minor` in force, and `{{k:...}}` stays
-  a valid token; both are kept for ever as the short form, so no source file has to change.  `number_map.csv`
-  keeps `stack` in the `kind` column for a `k` entry.
-
-Acceptance test: the speedrun book, built by the engine before and after the change, gives byte-identical
-rendered chapters, `book.typ` and `number_map.csv` (it has 16 `k` entries and 46 rendered files today, which is
-the baseline recorded on 2026-11-25).  A second test writes the same outline with `s1`, `root:chapter` and
-`number:minor` spelled out and checks the same text, and a third checks that the nested paths of an ordinary
-book (no `k`) are unaffected.
+Done and checked: speedrun (16 `k` entries in 2 runs, 72 tokens in 25 files) built from the ported outline gives
+a PDF byte for byte the same as the PDF of the old Python engine on the unported book (typst with a fixed
+creation timestamp).  `number_map.csv` says `section` where it said `stack`, which is not part of the PDF.
 
 ### Headings and the table of contents
 

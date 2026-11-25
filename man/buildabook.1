@@ -84,7 +84,7 @@ Write
 .I number_map.csv
 only.
 .TP
-.BR uuid " [" c | p | a | d | n | u | s | k ]
+.BR uuid " [" c | p | a | d | n | u | s ]
 Print the next free UUID (the highest
 .B idNNNNN
 already in use, in the outline and the source files, plus one).  An optional
@@ -176,7 +176,7 @@ Cover PDF output (default
 The outline: one entry or directive per line, with
 .B #
 comments.  See
-.BR LANGUAGE.md .
+.BR buildabook-outline (5).
 .TP
 .I filemap.txt
 Optional
@@ -236,11 +236,7 @@ which is a name, not a number; the writer must look up a UUID rather than a
 number, and
 .I number_map.csv
 is the look-up aid.  A page reference to a section requires that section's
-heading to carry its token.  A
-.B k:
-sub-entry binds to the chapter whose UUID is its
-.B NNNNN
-part, which the engine does not verify at parse time.  The book is emitted as
+heading to carry its token.  The book is emitted as
 one Typst document; splitting a book across volumes is a Makefile-level
 concern, not an engine feature.
 .
@@ -259,6 +255,11 @@ buildabook number-map
 .fi
 .
 .SH SEE ALSO
+.BR buildabook-outline (5),
+.BR buildabook-conf (5),
+.BR buildabook-filemap (5),
+.BR buildabook-numbermap (5),
+.BR buildabook-template (5),
 .BR LANGUAGE.md ,
 .BR typst (1)
 .

@@ -1,0 +1,16 @@
+c:id00003  Roadmap
+s:id00320  Plain A
+s:id00321  Plain B
+s:root:chapter
+s:count:1
+s:id00330  Stack one
+s:id00331  Stack two
+s2:id00332  Sub of stack two
+s:root:section
+s:count:3
+s1:id00322 Plain C
+c:id00004  Next
+s:id00340  After
+s:root:chapter
+s:count:1
+s:id00350  Stack of four

@@ -1,0 +1,272 @@
+.TH BUILDABOOK-OUTLINE 5 "2026-11-25" "buildabook 0.1.0" "File Formats"
+.
+.SH NAME
+buildabook-outline \- the outline language of buildabook (outline.txt)
+.
+.SH DESCRIPTION
+The outline file, by default
+.IR outline.txt ,
+is the authority on the structure of a book: the entries it lists, in the order it lists them, are the book.
+Every number the book shows (Chapter 3, Part II, Appendix B, \(sc2.1) is computed from the position of an entry in
+this file, and every cross-reference in the prose is filled in from it at build time.  To insert, delete or
+reorder a part, chapter or section, edit this file; nothing else is renumbered by hand.  If an entry is not in the
+outline, it is not in the book.
+.PP
+The outline holds two kinds of line: content entries, which are the structure, and directives, which set how the
+entries after them are numbered and labelled.  A line whose first non-blank character is
+.B #
+is a comment, and blank lines are ignored.  There is no trailing-comment syntax.  On every line the last field
+runs to the end of the line, so a title or a directive value may hold spaces.
+.
+.SH CONTENT ENTRIES
+.nf
+\fIprefix\fR[\fIdepth\fR]\fB:\fIuuid\fR  \fItitle\fR
+.fi
+.PP
+The prefix is one letter, which gives the kind of the entry:
+.TP
+.B c
+chapter: "Chapter N", Arabic numbers.
+.TP
+.B p
+part: "Part III", Roman numbers.  Parts are what book projects call "Books" inside a book
+.RB ( p:label:Book ).
+.TP
+.B a
+appendix: "Appendix A", letters.
+.TP
+.B d
+division: a structural marker (prologue, coda, end papers), listed in the table of contents, with no label or number.
+.TP
+.B n
+front matter: no number, listed in the table of contents, set with roman page numbers before the body
+(prefaces, forewords).
+.TP
+.B u
+unlisted: like a division but never listed in the table of contents.
+.TP
+.B s
+section: "\(scN", and nested "\(scN.M.Y"; see
+.BR "NESTED SECTIONS" .
+.PP
+The
+.I uuid
+is the name of the entry, not a number: five digits written
+.BR idNNNNN .
+It must be unique in the outline.  Its digits mean nothing to the numbering:
+.B c:id00042
+is not "Chapter 42"; it is the chapter named id00042, and it renders as "Chapter 1" if it is the first chapter.
+.PP
+The
+.I title
+is the display text.  Do not write the computed designation into it ("Angelic Governance", not "Warrant 1 \(em
+Angelic Governance"): the label and the number are the program's work.
+.PP
+A section belongs to the nearest chapter, division, front-matter or unlisted entry before it.
+.
+.SH NESTED SECTIONS
+A section may have subsections, to nine layers.  The digit after the
+.B s
+is the depth: a bare
+.B s:
+is
+.BR s1: ,
+.B s2:
+is a subsection and
+.B s3:
+a subsubsection.
+.PP
+.nf
+c:id00001   First Chapter
+s1:id01100  Alpha                 # \(sc1
+s2:id01101  Beta                  # \(sc1.1
+s2:id01102  Gamma                 # \(sc1.2
+s3:id01103  Delta                 # \(sc1.2.1
+s1:id01105  Zeta                  # \(sc2
+.fi
+.PP
+Moving a subsection up or down a layer is changing one digit.  A section may be
+.B at most one layer deeper than the section before it
+(the first section of a chapter is on layer 1); going up any number of layers is free.  A deeper jump is an error
+that names the file and the line.  There is one counter for each depth; a new section restarts every depth
+below it, and a new chapter, division, front-matter or unlisted entry restarts them all.
+.PP
+The lines
+.B s+
+and
+.B s\-
+(on a line of their own, with no UUID) go down or up one layer
+.B without numbering anything.
+A bare
+.B s:
+entry takes the current layer, which is 1 at the start of each chapter.
+.B s+
+needs a section on the current layer just above it, so that a layer is never skipped;
+.B s\-
+is an error on layer 1.  An explicit
+.B sN:
+is checked by the same rule and sets the current layer, so the two forms mix.
+.PP
+.nf
+s1:id01100  Alpha                 # \(sc1
+s+
+s:id01101   Beta                  # \(sc1.1
+s:id01102   Gamma                 # \(sc1.2
+s\-
+s:id01105   Zeta                  # \(sc2
+.fi
+.PP
+A depth digit is accepted on
+.B s
+only.
+.
+.SH DIRECTIVES
+.nf
+\fIprefix\fR[\fIdepth\fR]\fB:\fIkeyword\fR\fB:\fIvalue\fR
+.fi
+.PP
+A directive has no title.  Directives are
+.BR positional :
+each changes how the entries of its prefix that come after it are numbered and labelled, until another directive
+changes it again.  The state in force at an entry is kept on that entry, so a cross-reference always renders with
+the numbering that was in force where its target stands.  For sections the directive takes a depth digit like an
+entry:
+.B s:
+sets every depth from there on and
+.B s2:
+only depth 2.
+.PP
+There are six keywords.
+.TP
+.B label
+Sets the display label, and after a
+.B |
+the short form:
+.B c:label:Warrant|Wt
+gives "Warrant 1", short "Wt 1".  An empty value
+.RB ( c:label: )
+means no label.  Setting a label does not restart the count.
+.TP
+.B number
+Sets the style:
+.BR arabic " (or " arab ),
+.BR roman ,
+.BR roman-lower ,
+.BR letter ,
+or
+.BR none .
+An unknown style is an error.  Every kind has a style of its own and sections have one for each depth, so
+.B s2:number:letter
+gives \(sc1.A.
+.TP
+.B count
+Sets the number of the next entry (once; counting goes on from there).  The value must be an integer.
+.TP
+.B default
+Puts a property back to the default of the kind:
+.BR label ,
+.BR number ,
+.BR count ,
+.BR title ,
+or
+.BR toc .
+.TP
+.B none
+Suppresses a property:
+.BR label ,
+.BR number ,
+.BR title
+(the designation alone is the heading), or
+.BR toc
+(the entries after it are left out of the table of contents).
+.PP
+A section with a label shows its label and its own number alone ("Article II").  A section without one shows
+\(sc and the path of the numbers of the consecutive unlabelled depths down to it, starting after the nearest
+labelled ancestor.
+.
+A section directive,
+.BR root ,
+says where the path of a section begins.
+.B s:root:chapter
+makes it begin with the number of the chapter: the sections after it read \(sc3.1, \(sc3.2 (and \(sc3.1.1 one layer down).
+.B s:root:section
+(the default) starts the path at the section's own counter.  A
+.B s:count:1
+before the first of them restarts their numbers, and a
+.B s:count:N
+after them lets the sections that follow go on from where they were.  (This replaces the old
+.B k:
+sub-entry, which
+.B tools/k2s.py
+moves to sections; the PDF of the book is the same.)
+.PP
+The directive
+.B default
+also takes
+.BR root :
+.B s:default:root
+puts it back.
+.
+.SH CROSS-REFERENCES
+Chapter files refer to the outline with
+.BI {{ token }}
+and the references are resolved at build time:
+.PP
+.nf
+{{c:id00042}}          "Chapter 42" (or "Warrant 42": the regime at the target)
+{{c:id00042|n}}        "42", the number alone
+{{c:id00042|s}}        the short form, "Ch 42" or "Wt 42"
+{{p:id00100}}          "Part I"
+{{a:id00200}}          "Appendix A"
+{{s:id00300}}          "\(sc3", "\(sc3.2", "Article II": the display of the section
+{{cc:id00001,id00002}} "Chapters 1 and 2"; add |sort to sort them
+{{d:id02000}}          the title of the division
+{{toc}}                the table of contents
+.fi
+.PP
+The prefix of a token repeats the kind of the UUID, on purpose: a mismatch is a build error, so the prefix is a
+check against a mistyped UUID.  A reference never renders as nothing; a target without label or number falls back
+to its title.  Page numbers are never written by hand:
+.B {{c:id10042|page}}
+or
+.B {{page:id10042}}
+gives the page where an entry begins, and
+.B {{anchor:id90001}}
+plants an invisible anchor in the prose that
+.B {{page:id90001}}
+finds.
+.
+.SH ERRORS
+The build stops, before it writes anything, for a malformed line (a line that is neither an entry nor a
+directive), an unknown prefix or directive value, a duplicate UUID, a count that is not an integer, a section
+before any chapter, a depth digit on any prefix but
+.BR s ,
+a section more than one layer deeper than the one before it, an
+.B s+
+with no section to go under, an
+.B s\-
+on layer 1, a source file whose heading matches no outline token, a heading that matches two tokens, two files
+that claim one token, and a token in the prose that does not resolve.  An outline entry with no source file is
+only a warning: it makes no pages yet.
+.
+.SH EXAMPLE
+.nf
+# a book in two parts, with a preface
+n:id00001   Preface
+p:label:Book
+p:id00100   The Premise
+c:id01001   The First Chapter
+s1:id01100  A section              # \(sc1
+s2:id01101  A subsection           # \(sc1.1
+c:id01002   The Second Chapter
+p:id00200   The Plan
+c:id01003   The Third Chapter
+a:id09001   Notes on the sources
+.fi
+.
+.SH SEE ALSO
+.BR buildabook (1),
+.BR buildabook-conf (5),
+.BR buildabook-filemap (5),
+.BR buildabook-numbermap (5),
+.BR buildabook-template (5)

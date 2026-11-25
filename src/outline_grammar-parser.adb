@@ -220,134 +220,45 @@ package body Outline_Grammar.Parser is
          if Ok then Off := Off + N; end if;
       end if;
       if Ok and then Off > Best then Best := Off; end if;
-      Off := 0;
-      Ok := True;
-      if Ok then
-         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 107 and then Cp <= 107);
-         if Ok then Off := Off + N; end if;
-      end if;
-      if Ok and then Off > Best then Best := Off; end if;
       return Best;
    end Scan_Bnf_prefix;
 
    function Scan_Bnf_uuid (S : String; Pos, Len : Natural) return Natural is
-      Cp   : Natural;
-      N    : Natural;
-      Best : Natural := 0;
-      Off  : Natural;
-      Ok   : Boolean;
+      Cp  : Natural;
+      N   : Natural;
+      Off : Natural := 0;
    begin
-      Off := 0;
-      Ok := True;
-      if Ok then
-         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 105 and then Cp <= 105);
-         if Ok then Off := Off + N; end if;
-      end if;
-      if Ok then
-         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 100 and then Cp <= 100);
-         if Ok then Off := Off + N; end if;
-      end if;
-      if Ok then
-         declare
-            Cnt : Natural := 0;
-         begin
-            loop
-               declare
-                  Br    : Natural := 0;
-                  O     : Natural;
-                  Match : Boolean;
-               begin
-                  O := 0;
-                  Match := True;
-                  if Match then
-                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
-                     Match := N > 0 and then (Cp >= 48 and then Cp <= 57);
-                     if Match then O := O + N; end if;
-                  end if;
-                  if Match and then O > Br then Br := O; end if;
-                  exit when Br = 0;
-                  Off := Off + Br;
-                  Cnt := Cnt + 1;
-               end;
-            end loop;
-            if Cnt < 1 then Ok := False; end if;
-         end;
-      end if;
-      if Ok then
-         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 46 and then Cp <= 46);
-         if Ok then Off := Off + N; end if;
-      end if;
-      if Ok then
-         declare
-            Cnt : Natural := 0;
-         begin
-            loop
-               declare
-                  Br    : Natural := 0;
-                  O     : Natural;
-                  Match : Boolean;
-               begin
-                  O := 0;
-                  Match := True;
-                  if Match then
-                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
-                     Match := N > 0 and then (Cp >= 48 and then Cp <= 57);
-                     if Match then O := O + N; end if;
-                  end if;
-                  if Match and then O > Br then Br := O; end if;
-                  exit when Br = 0;
-                  Off := Off + Br;
-                  Cnt := Cnt + 1;
-               end;
-            end loop;
-            if Cnt < 1 then Ok := False; end if;
-         end;
-      end if;
-      if Ok and then Off > Best then Best := Off; end if;
-      Off := 0;
-      Ok := True;
-      if Ok then
-         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 105 and then Cp <= 105);
-         if Ok then Off := Off + N; end if;
-      end if;
-      if Ok then
-         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 100 and then Cp <= 100);
-         if Ok then Off := Off + N; end if;
-      end if;
-      if Ok then
-         declare
-            Cnt : Natural := 0;
-         begin
-            loop
-               declare
-                  Br    : Natural := 0;
-                  O     : Natural;
-                  Match : Boolean;
-               begin
-                  O := 0;
-                  Match := True;
-                  if Match then
-                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
-                     Match := N > 0 and then (Cp >= 48 and then Cp <= 57);
-                     if Match then O := O + N; end if;
-                  end if;
-                  if Match and then O > Br then Br := O; end if;
-                  exit when Br = 0;
-                  Off := Off + Br;
-                  Cnt := Cnt + 1;
-               end;
-            end loop;
-            if Cnt < 1 then Ok := False; end if;
-         end;
-      end if;
-      if Ok and then Off > Best then Best := Off; end if;
-      return Best;
+      N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+      if N = 0 or else not (Cp >= 105 and then Cp <= 105) then return 0; end if;
+      Off := Off + N;
+      N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+      if N = 0 or else not (Cp >= 100 and then Cp <= 100) then return 0; end if;
+      Off := Off + N;
+      declare
+         Cnt : Natural := 0;
+      begin
+         loop
+            declare
+               Br    : Natural := 0;
+               O     : Natural;
+               Match : Boolean;
+            begin
+               O := 0;
+               Match := True;
+               if Match then
+                  N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                  Match := N > 0 and then (Cp >= 48 and then Cp <= 57);
+                  if Match then O := O + N; end if;
+               end if;
+               if Match and then O > Br then Br := O; end if;
+               exit when Br = 0;
+               Off := Off + Br;
+               Cnt := Cnt + 1;
+            end;
+         end loop;
+         if Cnt < 1 then return 0; end if;
+      end;
+      return Off;
    end Scan_Bnf_uuid;
 
    function Scan_Ws (S : String; Pos, Len : Natural) return Natural is
@@ -1140,7 +1051,9 @@ package body Outline_Grammar.Parser is
          R := Bnf_name_Default; P.Pos := P.Pos + 7;
       elsif P.Pos + 4 - 1 <= Limit (P) and then P.Text (P.Pos .. P.Pos + 4 - 1) = "none" then
          R := Bnf_name_None; P.Pos := P.Pos + 4;
-      else Fail (P, "`label` or `number` or `count` or `default` or `none`"); end if;
+      elsif P.Pos + 4 - 1 <= Limit (P) and then P.Text (P.Pos .. P.Pos + 4 - 1) = "root" then
+         R := Bnf_name_Root; P.Pos := P.Pos + 4;
+      else Fail (P, "`label` or `number` or `count` or `default` or `none` or `root`"); end if;
       return R;
    end Body_Of_Bnf_name;
 
@@ -1230,7 +1143,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Bnf_COLON (P : in out Parser) return Bnf_COLON_Type is
    begin
-      Enter (P, 27);
+      Enter (P, 26);
       declare
          R : constant Bnf_COLON_Type := Body_Of_Bnf_COLON (P);
       begin
@@ -1258,7 +1171,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Word (P : in out Parser) return Word_Type is
    begin
-      Enter (P, 28);
+      Enter (P, 27);
       declare
          R : constant Word_Type := Body_Of_Word (P);
       begin
@@ -1286,7 +1199,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Int (P : in out Parser) return Int_Type is
    begin
-      Enter (P, 29);
+      Enter (P, 28);
       declare
          R : constant Int_Type := Body_Of_Int (P);
       begin
@@ -1314,7 +1227,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Str (P : in out Parser) return Str_Type is
    begin
-      Enter (P, 30);
+      Enter (P, 29);
       declare
          R : constant Str_Type := Body_Of_Str (P);
       begin
@@ -1348,7 +1261,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Bnf_line_1 (P : in out Parser) return Bnf_line_1_Type is
    begin
-      Enter (P, 31);
+      Enter (P, 30);
       declare
          R : constant Bnf_line_1_Type := Body_Of_Bnf_line_1 (P);
       begin
@@ -1376,7 +1289,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Bnf_content_1 (P : in out Parser) return Bnf_content_1_Type is
    begin
-      Enter (P, 32);
+      Enter (P, 31);
       declare
          R : constant Bnf_content_1_Type := Body_Of_Bnf_content_1 (P);
       begin
@@ -1404,7 +1317,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Bnf_content_2 (P : in out Parser) return Bnf_content_2_Type is
    begin
-      Enter (P, 33);
+      Enter (P, 32);
       declare
          R : constant Bnf_content_2_Type := Body_Of_Bnf_content_2 (P);
       begin
@@ -1432,7 +1345,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Bnf_directive_1 (P : in out Parser) return Bnf_directive_1_Type is
    begin
-      Enter (P, 34);
+      Enter (P, 33);
       declare
          R : constant Bnf_directive_1_Type := Body_Of_Bnf_directive_1 (P);
       begin
@@ -1472,15 +1385,14 @@ package body Outline_Grammar.Parser is
         when 23 => "CR",
         when 24 => "SP",
         when 25 => "HTAB",
-        when 26 => "PERIOD",
-        when 27 => "COLON",
-        when 28 => "word",
-        when 29 => "int",
-        when 30 => "str",
+        when 26 => "COLON",
+        when 27 => "word",
+        when 28 => "int",
+        when 29 => "str",
+        when 30 => "",
         when 31 => "",
         when 32 => "",
         when 33 => "",
-        when 34 => "",
         when others => "");
    
    function Render (P : Parser) return String is

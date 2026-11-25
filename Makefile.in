@@ -33,11 +33,13 @@ bindir      = @bindir@
 datarootdir = @datarootdir@
 mandir      = @mandir@
 man1dir     = @mandir@/man1
+man5dir     = @mandir@/man5
 DESTDIR     =
 
 PROJECT    = buildabook.gpr
 BIN        = buildabook
 MANPAGE    = man/buildabook.1
+MAN5PAGES  = $(wildcard man/buildabook-*.5)
 HOOKS_DIR  = githooks
 HOOKS      = commit-msg applypatch-msg pre-push
 
@@ -60,10 +62,13 @@ install: all
 	$(INSTALL) -m 0755 $(BIN) "$(DESTDIR)$(bindir)/$(BIN)"
 	$(INSTALL) -d "$(DESTDIR)$(man1dir)"
 	$(INSTALL) -m 0644 $(MANPAGE) "$(DESTDIR)$(man1dir)/$(BIN).1"
+	$(INSTALL) -d "$(DESTDIR)$(man5dir)"
+	for f in $(MAN5PAGES); do $(INSTALL) -m 0644 $$f "$(DESTDIR)$(man5dir)/$$(basename $$f)"; done
 
 uninstall:
 	rm -f "$(DESTDIR)$(bindir)/$(BIN)"
 	rm -f "$(DESTDIR)$(man1dir)/$(BIN).1"
+	for f in $(MAN5PAGES); do rm -f "$(DESTDIR)$(man5dir)/$$(basename $$f)"; done
 
 # Copy the three de-claude git hooks into .git/hooks (and enable nothing else).
 install-hooks:

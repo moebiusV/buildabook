@@ -140,44 +140,6 @@ package body Tokens is
       end;
    end Generate_Toc;
 
-   -- ── k: sub-entry ────────────────────────────────────────────────────────
-
-   function Resolve_Stack (R : Resolver; Uuid_Part : String) return String is
-      Dot    : constant Natural := Ada.Strings.Fixed.Index (Uuid_Part, ".");
-      Uuid   : Unbounded_String;
-      Minor  : Unbounded_String;
-      Dbkey  : Unbounded_String;
-      Parent_N : Unbounded_String;
-   begin
-      if Dot = 0 then
-         raise Tokens_Error with "Stack token missing minor index: " & Uuid_Part;
-      end if;
-      Uuid := To_Unbounded_String (Strip_WS (Uuid_Part (Uuid_Part'First .. Dot - 1)));
-      Minor := To_Unbounded_String (Strip_WS (Uuid_Part (Dot + 1 .. Uuid_Part'Last)));
-      Dbkey := To_Unbounded_String (To_String (Uuid) & "." & To_String (Minor));
-
-      if not R.O.By_Uuid.Contains (To_String (Dbkey)) then
-         raise Tokens_Error with "Stack not in outline: " & To_String (Dbkey);
-      end if;
-
-      if R.O.By_Uuid.Contains (To_String (Uuid)) then
-         declare
-            Parent : Outline.Row renames
-              R.O.Rows (R.O.By_Uuid.Element (To_String (Uuid)));
-         begin
-            if Parent.K = Outline.Chapter and then Parent.Has_N then
-               Parent_N := To_Unbounded_String (Dec (Parent.N));
-            else
-               Parent_N := To_Unbounded_String ("?");
-            end if;
-         end;
-      else
-         Parent_N := To_Unbounded_String ("?");
-      end if;
-
-      return Section_Sign & To_String (Parent_N) & "." & To_String (Minor);
-   end Resolve_Stack;
-
    -- ── cc: chapter list ─────────────────────────────────────────────────────
 
    function Resolve_Chapter_List
@@ -369,10 +331,6 @@ package body Tokens is
 
       if To_String (Prefix) = "cc" then
          return Resolve_Chapter_List (R, To_String (Uuid), Has_Flag (Flags, "sort"));
-      end if;
-
-      if To_String (Prefix) = "k" then
-         return Resolve_Stack (R, To_String (Uuid));
       end if;
 
       declare

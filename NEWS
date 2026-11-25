@@ -1,6 +1,10 @@
 buildabook NEWS — user-visible changes
 
 0.1.0  (unreleased)
+  * The k: sub-entry is gone: a section with s:root:chapter (the path begins with the chapter's number, "§3.7")
+    does the same; tools/k2s.py moves a book and its PDF is byte for byte the same.
+  * Manual pages for the file formats: buildabook-outline(5), buildabook-conf(5), buildabook-filemap(5),
+    buildabook-numbermap(5), buildabook-template(5).
   * Nested sections: s1: to s9: (s: is s1:), numbered §N.M.Y, one layer deeper at a time, with s+ and s- to
     go down or up a layer without numbering anything; the number and label directives work at every depth
     (s2:number:letter, s1:label:Article). See LANGUAGE.md and DESIGN-NESTING.md.

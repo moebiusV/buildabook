@@ -13,7 +13,7 @@ package Outline_Grammar is
    subtype Bnf_value_Type is Unbounded_String;
 
    -- -- the directive keyword set ---------------------------------------------
-   type Bnf_name_Type is (Bnf_name_Label, Bnf_name_Number, Bnf_name_Count, Bnf_name_Default, Bnf_name_None);
+   type Bnf_name_Type is (Bnf_name_Label, Bnf_name_Number, Bnf_name_Count, Bnf_name_Default, Bnf_name_None, Bnf_name_Root);
 
    -- -- tokens ------------------------------------------------------------------
    subtype Bnf_prefix_Type is Unbounded_String;
@@ -24,9 +24,7 @@ package Outline_Grammar is
 
    subtype Bnf_shift_dir_Type is Unbounded_String;
 
-   -- a uuid is one token: "id" + digits, or "id" + digits.digits (the k-stack
-   -- minor).  The "id" prefix marks it as a name, not a number.  Flat alternation
-   -- so hbnf emits a single scanner, not a colliding [ PERIOD 1*DIGIT ] pair.
+   -- a uuid is one token: "id" + digits.  The "id" prefix marks it as a name, not a number.
    subtype Bnf_uuid_Type is Unbounded_String;
 
    -- free text to end of line: it starts at a visible character (the blanks
@@ -62,9 +60,6 @@ package Outline_Grammar is
    subtype Bnf_SP_Type is Unbounded_String;
 
    subtype Bnf_HTAB_Type is Unbounded_String;
-
-   subtype Bnf_PERIOD_Type is Unbounded_String;
- -- .
 
    subtype Bnf_COLON_Type is Unbounded_String;
  -- :

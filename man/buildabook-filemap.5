@@ -1,0 +1,44 @@
+.TH BUILDABOOK-FILEMAP 5 "2026-11-25" "buildabook 0.1.0" "File Formats"
+.
+.SH NAME
+buildabook-filemap \- the map from outline entries to source files (filemap.txt)
+.
+.SH DESCRIPTION
+.I filemap.txt
+says which source file holds the text of each outline entry.  It is optional.  When it is present it is
+authoritative; when it is absent
+.B buildabook
+reads the first
+.B #
+heading of every
+.I .md
+file in the source directory and matches the full token of an outline entry
+.RB ( c:id00001 )
+against it.
+.PP
+The file has one line for each entry:
+.PP
+.nf
+\fIuuid\fB:\fIfilename\fR
+.fi
+.PP
+The file name is relative to the source directory, or, if it names a path that exists, a path of its own.  Lines
+that start with
+.B #
+and blank lines are ignored.
+.PP
+An entry that is in the map but has no file is a warning: it makes no pages yet.  A source file that no entry
+maps to is excluded from the book, with a warning when there is a map and an error when headings are being
+matched.  Two files that claim one entry are an error.
+.
+.SH EXAMPLE
+.nf
+# UUID:filename
+id00001:00_introduction_the_wrong_question.md
+id00101:01_chapter_1_intelligence_needs_bodies.md
+id00201:09_appendix_the_recovered_word.md
+.fi
+.
+.SH SEE ALSO
+.BR buildabook (1),
+.BR buildabook-outline (5)

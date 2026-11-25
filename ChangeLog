@@ -7,5 +7,10 @@
 	  column in number_map.csv only when the outline is nested, so every other book is byte for byte as before.
 	  tests/nested.sh and tests/nested/ (run by make check).
 
+	* k: removed.  The directive root (s:root:chapter, s:root:section, s:default:root) makes the path of a section
+	  begin with its chapter's number; s:count:N with no depth numbers the next section at any depth.  The grammar loses
+	  the k prefix and the dotted UUID; Outline.Sub_Entry, Row.Minor and Tokens.Resolve_Stack are gone.  tools/k2s.py
+	  ports a book; speedrun's PDF is byte for byte the same.  The five file formats have manual pages in section 5.
+
 See the git history for the authoritative change log.  NEWS holds the
 user-visible summary; this file exists for GNU packaging conventions.

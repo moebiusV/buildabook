@@ -29,19 +29,16 @@ value     = [ title ]
 eol       = LF
 
 ; -- the directive keyword set ---------------------------------------------
-name      = "label" | "number" | "count" | "default" | "none"
+name      = "label" | "number" | "count" | "default" | "none" | "root"
 
 ; -- tokens ------------------------------------------------------------------
-prefix     = 'c' | 'p' | 'a' | 'd' | 'n' | 'u' | 's' | 'k'
+prefix     = 'c' | 'p' | 'a' | 'd' | 'n' | 'u' | 's'
 ; the depth of a section, one digit: s1 (= s), s2, s3 ... s9.  The grammar lets any prefix
 ; carry one; the engine refuses it on any prefix but s.
 depth      = %x31-39
 shift_dir  = '+' | '-'
-; a uuid is one token: "id" + digits, or "id" + digits.digits (the k-stack
-; minor).  The "id" prefix marks it as a name, not a number.  Flat alternation
-; so hbnf emits a single scanner, not a colliding [ PERIOD 1*DIGIT ] pair.
-uuid       = 'i' 'd' 1*DIGIT PERIOD 1*DIGIT
-           | 'i' 'd' 1*DIGIT
+; a uuid is one token: "id" + digits.  The "id" prefix marks it as a name, not a number.
+uuid       = 'i' 'd' 1*DIGIT
 ; free text to end of line: it starts at a visible character (the blanks
 ; before it are white space) and holds anything but LF and CR.
 title      = title_start *title_char

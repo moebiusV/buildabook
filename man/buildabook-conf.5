@@ -1,0 +1,140 @@
+.TH BUILDABOOK-CONF 5 "2026-11-25" "buildabook 0.1.0" "File Formats"
+.
+.SH NAME
+buildabook-conf \- the book configuration of buildabook (book.conf)
+.
+.SH DESCRIPTION
+.I book.conf
+holds the metadata of a book and the paths of a build.  It is read from the current directory (or from the file
+named by
+.BR "\-\-config" ).
+Every field is optional; a field that is left out takes the built-in default, and a command-line flag overrides
+the file.
+.PP
+The syntax is the one of the OpenBSD-style configuration files: a directive is a bareword
+.I key
+followed by a value, which is a bareword or a
+.BR "\(dqquoted string\(dq" ,
+or by a block in braces holding more directives.  A
+.B #
+starts a comment that runs to the end of the line.  An entry may end with a
+.BR ; ;
+a newline is white space.  A bareword is any run of letters, digits and
+.BR _ ,
+.B \-
+and
+.BR . ,
+so
+.I 2026
+and
+.I outline.txt
+need no quotes.  A malformed file is reported as
+.IR file:line:col: " message"
+and stops the run.
+.
+.SH DIRECTIVES
+.TP
+.B title
+The title of the book.
+.TP
+.B subtitle
+The subtitle.
+.TP
+.B tagline
+The tagline.
+.TP
+.B author
+The author.
+.TP
+.B year
+The year of the book.
+.TP
+.B publisher
+The publisher.
+.TP
+.B city
+The city of the publisher.
+.TP
+.B isbn
+The ISBN.
+.TP
+.B slug
+The short name of the book, from which the names of the output files are made
+.RI ( slug .pdf,
+.IR slug .html,
+.IR slug -cover.pdf).
+The default is the name of the directory.
+.TP
+.B build
+A block with the paths of the build:
+.RS
+.TP
+.B outline
+the outline file (default
+.IR outline.txt );
+.TP
+.B src
+the directory of the chapter sources (default
+.IR chapters );
+.TP
+.B out
+the directory of the rendered output (default
+.IR rendered );
+.TP
+.B template
+the Typst template of the PDF (default
+.IR book.header.typ ,
+else
+.IR book.prefix.typ ,
+else the shared template);
+.TP
+.B html-template
+the Typst template of the HTML (default
+.IR book.html.typ ,
+if present);
+.TP
+.B number-map
+where to write the number map (default
+.IR number_map.csv ).
+.RE
+.TP
+.B cover
+A block for the cover:
+.RS
+.TP
+.B source
+the cover's Typst source (default
+.IR cover.typ );
+.TP
+.B output
+the cover PDF (default
+.IR slug -cover.pdf).
+.RE
+.
+.SH EXAMPLE
+.nf
+# book.conf
+title    "What the Viking Poets Knew"
+subtitle "That AI Researchers Need To"
+author   "David Walther"
+year     "2026"
+slug     viking-poets
+
+build {
+    outline    outline.txt
+    src        chapters
+    out        rendered
+    template   book.header.typ
+    number-map number_map.csv
+}
+
+cover {
+    source cover.typ
+    output viking-poets-cover.pdf
+}
+.fi
+.
+.SH SEE ALSO
+.BR buildabook (1),
+.BR buildabook-outline (5),
+.BR buildabook-template (5)

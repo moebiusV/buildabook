@@ -63,13 +63,12 @@ package body Emit is
          when Outline.Front_Matter => return "front-matter";
          when Outline.Unlisted  => return "unlisted";
          when Outline.Section   => return "section";
-         when Outline.Sub_Entry => return "stack";
       end case;
    end Kind_Name;
 
    function Style_Name (E : Outline.Row) return String is
    begin
-      if E.K in Outline.Division | Outline.Front_Matter | Outline.Unlisted | Outline.Sub_Entry then
+      if E.K in Outline.Division | Outline.Front_Matter | Outline.Unlisted then
          return "";
       end if;
       case E.Style is
@@ -98,10 +97,7 @@ package body Emit is
       for I in 1 .. Natural (O.Rows.Length) loop
          declare
             E : Outline.Row renames O.Rows (I);
-            Uuid_Key : constant String :=
-              (if E.K = Outline.Sub_Entry
-               then To_String (E.Uuid) & "." & To_String (E.Minor)
-               else To_String (E.Uuid));
+            Uuid_Key : constant String := To_String (E.Uuid);
          begin
             Emit (Csv_Field (Uuid_Key) & ",");
             Emit (Csv_Field (Kind_Name (E.K)) & ",");
@@ -186,7 +182,7 @@ package body Emit is
          declare
             E : Outline.Row renames O.Rows (I);
          begin
-            if E.K in Outline.Section | Outline.Sub_Entry then
+            if E.K = Outline.Section then
                null;
             elsif not File_Map.Contains (To_String (E.Token)) then
                null;
