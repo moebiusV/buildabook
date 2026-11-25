@@ -1,8 +1,13 @@
 --  build.adb — the render orchestration.
 
+with Ada.Calendar; use type Ada.Calendar.Time;
+with Ada.Environment_Variables;
+with Ada.Text_IO;
 with Ada.Containers;
+with Ada.Containers.Indefinite_Ordered_Maps;
 with Ada.Containers.Vectors;
 with Ada.Directories;
+with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 
@@ -16,6 +21,21 @@ package body Build is
 
    use Ada.Strings.Unbounded;
    use type Outline.Kind;
+   use type Tokens.Occ_Kind;
+
+   --  BUILDABOOK_TRACE=1 prints the time of each phase on standard error (for finding where a build spends it)
+   Trace_On : constant Boolean := Ada.Environment_Variables.Exists ("BUILDABOOK_TRACE");
+   T_Last   : Ada.Calendar.Time := Ada.Calendar.Clock;
+
+   procedure Trace (Label : String) is
+      Now : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+   begin
+      if Trace_On then
+         Ada.Text_IO.Put_Line
+           (Ada.Text_IO.Standard_Error, "trace: " & Label & ":" & Duration'Image (Now - T_Last) & " s");
+      end if;
+      T_Last := Now;
+   end Trace;
 
    package Str_Vectors is new Ada.Containers.Vectors (Positive, Unbounded_String);
 
@@ -135,19 +155,18 @@ package body Build is
       end loop;
       End_Search (Search);
 
-      --  insertion sort
-      for I in 2 .. Natural (V.Length) loop
-         declare
-            Key : constant Unbounded_String := V (I);
-            K   : Natural := I;
-         begin
-            while K > 1 and then To_String (V (K - 1)) > To_String (Key) loop
-               V (K) := V (K - 1);
-               K := K - 1;
-            end loop;
-            V (K) := Key;
-         end;
-      end loop;
+      --  sorted by name (an ordered set: the names of tens of thousands of files are not insertion-sorted)
+      declare
+         Sorted : Materialize.Str_Sets.Set;
+      begin
+         for N of V loop
+            Sorted.Include (To_String (N));
+         end loop;
+         V.Clear;
+         for N of Sorted loop
+            V.Append (To_Unbounded_String (N));
+         end loop;
+      end;
       return V;
    end List_Md;
 
@@ -179,19 +198,35 @@ package body Build is
                  First_Heading (Files.Read (Ada.Directories.Compose (Src_Dir, To_String (Fname))));
                Matched : Unbounded_String := Null_Unbounded_String;
             begin
-               for I in 1 .. Natural (O.Rows.Length) loop
-                  declare
-                     E : Outline.Row renames O.Rows (I);
-                  begin
-                     if Ada.Strings.Fixed.Index (Heading, To_String (E.Token)) /= 0 then
-                        if Length (Matched) /= 0 then
-                           raise Build_Error with
-                             "file '" & To_String (Fname) & "': heading matches both "
-                             & To_String (Matched) & " and " & To_String (E.Token);
-                        end if;
-                        Matched := E.Token;
-                     end if;
-                  end;
+               --  the tokens written in the heading (x:idNNNNN, the id read to its last digit), each looked up in the
+               --  outline: one lookup per token, not a pass over the outline per file
+               for I in Heading'First + 1 .. Heading'Last loop
+                  if Heading (I) = ':' and then I + 6 <= Heading'Last and then Heading (I + 1 .. I + 2) = "id"
+                    and then Heading (I + 3) in '0' .. '9'
+                  then
+                     declare
+                        J : Natural := I + 3;
+                     begin
+                        while J <= Heading'Last and then Heading (J) in '0' .. '9' loop
+                           J := J + 1;
+                        end loop;
+                        declare
+                           Id  : constant String := Heading (I + 1 .. J - 1);
+                           Tok : constant String := Heading (I - 1) & ":" & Id;
+                        begin
+                           if O.By_Uuid.Contains (Id)
+                             and then To_String (O.Rows (O.By_Uuid.Element (Id)).Token) = Tok
+                           then
+                              if Length (Matched) /= 0 and then To_String (Matched) /= Tok then
+                                 raise Build_Error with
+                                   "file '" & To_String (Fname) & "': heading matches both "
+                                   & To_String (Matched) & " and " & Tok;
+                              end if;
+                              Matched := To_Unbounded_String (Tok);
+                           end if;
+                        end;
+                     end;
+                  end if;
                end loop;
                if Length (Matched) /= 0 then
                   if Token_To_File.Contains (To_String (Matched)) then
@@ -253,24 +288,40 @@ package body Build is
       return Result;
    end Ordered_Files;
 
-   --  The uuids of the outline entries (of one volume) that a file is the text of: the parents of its sections.
-   function Units_Of
-     (O : Outline.Outline_Type; FM : Emit.File_Maps.Map; Fname : String) return Materialize.Str_Sets.Set is
-      U : Materialize.Str_Sets.Set;
+   --  The uuids of the outline entries that a file is the text of (the parents of its sections), for every file
+   --  of the filemap at once: one pass over the outline (a lookup for each of tens of thousands of files would
+   --  be a pass each).
+   package Unit_Maps is new Ada.Containers.Indefinite_Ordered_Maps (String, Materialize.Str_Sets.Set, "<", Materialize.Str_Sets."=");
+
+   function Unit_Map_Of (O : Outline.Outline_Type; FM : Emit.File_Maps.Map) return Unit_Maps.Map is
+      M : Unit_Maps.Map;
    begin
-      for I in 1 .. Natural (O.Rows.Length) loop
-         declare
-            E : Outline.Row renames O.Rows (I);
-         begin
-            if E.K not in Outline.Section | Outline.Figure
-              and then FM.Contains (To_String (E.Token))
-              and then FM.Element (To_String (E.Token)) = Fname
-            then
-               U.Include (To_String (E.Uuid));
-            end if;
-         end;
+      for E of O.Rows loop
+         if E.K not in Outline.Section | Outline.Figure and then FM.Contains (To_String (E.Token)) then
+            declare
+               F   : constant String := FM.Element (To_String (E.Token));
+               Cur : constant Unit_Maps.Cursor := M.Find (F);
+            begin
+               if Unit_Maps.Has_Element (Cur) then
+                  M.Reference (Cur).Include (To_String (E.Uuid));
+               else
+                  declare
+                     S : Materialize.Str_Sets.Set;
+                  begin
+                     S.Include (To_String (E.Uuid));
+                     M.Insert (F, S);
+                  end;
+               end if;
+            end;
+         end if;
       end loop;
-      return U;
+      return M;
+   end Unit_Map_Of;
+
+   function Units_Of (UM : Unit_Maps.Map; Fname : String) return Materialize.Str_Sets.Set is
+      Empty : Materialize.Str_Sets.Set;
+   begin
+      return (if UM.Contains (Fname) then UM.Element (Fname) else Empty);
    end Units_Of;
 
    --  .md files in Src_Dir that no outline token maps to.
@@ -303,7 +354,7 @@ package body Build is
    --  True when S is a bare UUID: "id" followed by exactly five digits.
    function Is_Id_Uuid (S : String) return Boolean is
    begin
-      return S'Length = 7
+      return S'Length in 7 .. 11
         and then S (S'First) = 'i'
         and then S (S'First + 1) = 'd'
         and then (for all K in S'First + 2 .. S'Last => S (K) in '0' .. '9');
@@ -316,7 +367,7 @@ package body Build is
      (R : in out Tokens.Resolver; Src_Path : String; Text : String;
       Literal_Code : Boolean := False; Volume : String := "") is
    begin
-      for Sg of Materialize.Scan (Text, Literal_Code) loop
+      for Sg of Materialize.Scan (Text, Literal_Code, Want_Text => False) loop
          if Sg.Is_Token then
             declare
                B : constant String :=
@@ -411,6 +462,290 @@ package body Build is
       return To_String (Result);
    end Page_Map_Csv;
 
+   --  The pre-scan of a set: every volume's files, in the order of the outline, read as they will be rendered;
+   --  the index markers, footnotes, citations and bibliography entries are registered in document order (their
+   --  places and numbers are what the tokens that print them need, whatever volume they are in).
+   procedure Pre_Scan
+     (R : in out Tokens.Resolver; O : Outline.Outline_Type; FM : Emit.File_Maps.Map; UM : Unit_Maps.Map;
+      Q : Request; Errors : in out Materialize.Error_List; Warnings : in out Materialize.Error_List) is
+      Notes : Natural := 0;
+   begin
+      R.Notes_Per_Volume := Q.Notes_Per_Volume;
+      R.Cite_Numbered := Q.Cite_Numbered;
+      for V of Q.Volumes loop
+         for Fname of Ordered_Files (O, FM, To_String (V.Uuid)) loop
+            declare
+               Path  : constant String := Resolve_Path (To_String (V.Src_Dir), To_String (Fname));
+               Units : constant Materialize.Str_Sets.Set := Units_Of (UM, To_String (Fname));
+               Unit  : Unbounded_String;
+               Best  : Natural := Natural'Last;
+               Section : Unbounded_String;
+            begin
+               if Ada.Directories.Exists (Path) then
+                  for U of Units loop
+                     if O.By_Uuid.Contains (U) and then Natural (O.By_Uuid.Element (U)) < Best then
+                        Best := Natural (O.By_Uuid.Element (U));
+                        Unit := To_Unbounded_String (U);
+                     end if;
+                  end loop;
+                  declare
+                     Dummy_E, Dummy_W : Materialize.Error_List;
+                     Text : constant String := Materialize.Source_Text (R, Path, Units, Q.Opts, Dummy_E, Dummy_W);
+                  begin
+                     for Sg of Materialize.Scan (Text, Q.Opts.Literal_Code, Want_Text => False) loop
+                        if Sg.Is_Token then
+                           declare
+                              B : constant String := Ada.Strings.Fixed.Trim (To_String (Sg.Text), Ada.Strings.Both);
+                           begin
+                              if Sg.Heading and then B'Length > 2 and then B (B'First .. B'First + 1) = "s:" then
+                                 declare
+                                    Rest : constant String := B (B'First + 2 .. B'Last);
+                                    Pipe : constant Natural := Ada.Strings.Fixed.Index (Rest, "|");
+                                    U    : constant String := Ada.Strings.Fixed.Trim
+                                      ((if Pipe = 0 then Rest else Rest (Rest'First .. Pipe - 1)), Ada.Strings.Both);
+                                 begin
+                                    if O.By_Uuid.Contains (U) then
+                                       Section := To_Unbounded_String (U);
+                                    end if;
+                                 end;
+                              end if;
+                              begin
+                                 Tokens.Register_Token
+                                   (R, B, To_String (V.Uuid), To_String (Unit), To_String (Section), Path,
+                                    Sg.Line, Sg.Col);
+                              exception
+                                 when E : Tokens.Tokens_Error =>
+                                    Errors.Append
+                                      (To_Unbounded_String
+                                         (Path & ":" & Ada.Strings.Fixed.Trim (Natural'Image (Sg.Line), Ada.Strings.Left)
+                                          & ": " & Ada.Exceptions.Exception_Message (E)));
+                              end;
+                           end;
+                        end if;
+                     end loop;
+                  end;
+               end if;
+            end;
+         end loop;
+      end loop;
+      Tokens.Finish_Pre_Scan (R);
+      for Oc of R.Occs loop
+         if Oc.Kind = Tokens.Occ_Note then
+            Notes := Notes + 1;
+         end if;
+      end loop;
+      if Notes > 0 and then not R.Seen_Notes_Token then
+         Warnings.Append (To_Unbounded_String
+           ("there are footnotes but no {{notes}} token anywhere: the notes are not printed (put {{notes}} in the notes volume)"));
+      end if;
+      if not R.Bib.Is_Empty and then not R.Seen_Refs_Token then
+         Warnings.Append (To_Unbounded_String
+           ("there is a bibliography but no {{references}} token anywhere: it is not printed"));
+      end if;
+   end Pre_Scan;
+
+   procedure Prepare
+     (Q : Request; O : out Outline.Outline_Type; R : out Tokens.Resolver; FM : out Emit.File_Maps.Map);
+
+   -- ── the registry: the pre-scan of a set, written once and read by every volume's run ─────────────
+
+   function Esc (S : String) return String is
+      B : Unbounded_String;
+   begin
+      for C of S loop
+         if C = '\' then Append (B, "\\");
+         elsif C = ASCII.HT then Append (B, "\t");
+         elsif C = ASCII.LF then Append (B, "\n");
+         elsif C = ASCII.CR then Append (B, "\r");
+         else Append (B, C);
+         end if;
+      end loop;
+      return To_String (B);
+   end Esc;
+
+   function Unesc (S : String) return String is
+      B : Unbounded_String;
+      I : Natural := S'First;
+   begin
+      while I <= S'Last loop
+         if S (I) = '\' and then I < S'Last then
+            I := I + 1;
+            Append (B, (case S (I) is when 't' => ASCII.HT, when 'n' => ASCII.LF, when 'r' => ASCII.CR, when others => S (I)));
+         else
+            Append (B, S (I));
+         end if;
+         I := I + 1;
+      end loop;
+      return To_String (B);
+   end Unesc;
+
+   procedure Write_Registry (R : Tokens.Resolver; Path : String) is
+      B : Unbounded_String;
+      HT : constant Character := ASCII.HT;
+   begin
+      for Cur in R.Anchor_Vol.Iterate loop
+         Append (B, "A" & HT & Tokens.Str_Maps.Key (Cur) & HT & Tokens.Str_Maps.Element (Cur) & ASCII.LF);
+      end loop;
+      for O of R.Occs loop
+         Append (B, "O" & HT & Tokens.Occ_Kind'Image (O.Kind) & HT & To_String (O.Id) & HT & To_String (O.Volume) & HT
+                 & To_String (O.Unit) & HT & To_String (O.Section) & HT & Natural'Image (O.Number) & HT
+                 & Esc (To_String (O.Text)) & HT & Esc (To_String (O.Flags)) & ASCII.LF);
+      end loop;
+      for Cur in R.Bib.Iterate loop
+         declare
+            E : constant Tokens.Bib_Entry := Tokens.Bib_Maps.Element (Cur);
+         begin
+            Append (B, "B" & HT & Esc (To_String (E.Key)) & HT & Esc (To_String (E.Author)) & HT & Esc (To_String (E.Title))
+                    & HT & Esc (To_String (E.Year)) & HT & Esc (To_String (E.Place)) & HT & Esc (To_String (E.Publisher))
+                    & HT & Esc (To_String (E.Address)) & HT & Esc (To_String (E.Note)) & ASCII.LF);
+         end;
+      end loop;
+      for E of R.O.Rows loop
+         if E.K = Outline.Volume then
+            Append (B, "V" & HT & Esc (To_String (E.Uuid)) & HT & Esc (To_String (E.Title)) & HT & Esc (Outline.Display (E)) & ASCII.LF);
+         end if;
+      end loop;
+      Append (B, "S" & HT & Boolean'Image (R.Seen_Notes_Token) & HT & Boolean'Image (R.Seen_Refs_Token) & ASCII.LF);
+      Files.Write (Path, To_String (B));
+   end Write_Registry;
+
+   procedure Load_Registry (R : in out Tokens.Resolver; Path : String) is
+      Text  : constant String := Files.Read (Path);
+      Start : Natural := Text'First;
+   begin
+      while Start <= Text'Last loop
+         declare
+            E : constant Natural := Ada.Strings.Fixed.Index (Text (Start .. Text'Last), String'(1 => ASCII.LF));
+            Last : constant Natural := (if E = 0 then Text'Last else E - 1);
+            Fields : Str_Vectors.Vector;
+            F0 : Natural := Start;
+         begin
+            for I in Start .. Last loop
+               if Text (I) = ASCII.HT then
+                  Fields.Append (To_Unbounded_String (Text (F0 .. I - 1)));
+                  F0 := I + 1;
+               end if;
+            end loop;
+            Fields.Append (To_Unbounded_String (Text (F0 .. Last)));
+            declare
+               function F (K : Positive) return String is (To_String (Fields (K)));
+            begin
+               if F (1) = "A" then
+                  R.Anchor_Ids.Include (F (2));
+                  R.Anchor_Vol.Include (F (2), F (3));
+               elsif F (1) = "O" then
+                  declare
+                     Oc : constant Tokens.Occurrence :=
+                       (Kind => Tokens.Occ_Kind'Value (F (2)), Id => Fields (3), Volume => Fields (4), Unit => Fields (5),
+                        Section => Fields (6), Number => Natural'Value (F (7)),
+                        Text => To_Unbounded_String (Unesc (F (8))), Flags => To_Unbounded_String (Unesc (F (9))));
+                  begin
+                     R.Occs.Append (Oc);
+                     R.Occ_By_Id.Include (To_String (Oc.Id), Positive (R.Occs.Length));
+                  end;
+               elsif F (1) = "B" then
+                  declare
+                     En : Tokens.Bib_Entry;
+                  begin
+                     En.Key := To_Unbounded_String (Unesc (F (2)));
+                     En.Author := To_Unbounded_String (Unesc (F (3)));
+                     En.Title := To_Unbounded_String (Unesc (F (4)));
+                     En.Year := To_Unbounded_String (Unesc (F (5)));
+                     En.Place := To_Unbounded_String (Unesc (F (6)));
+                     En.Publisher := To_Unbounded_String (Unesc (F (7)));
+                     En.Address := To_Unbounded_String (Unesc (F (8)));
+                     En.Note := To_Unbounded_String (Unesc (F (9)));
+                     R.Bib.Insert (To_String (En.Key), En);
+                  end;
+               elsif F (1) = "S" then
+                  R.Seen_Notes_Token := Boolean'Value (F (2));
+                  R.Seen_Refs_Token := Boolean'Value (F (3));
+               end if;
+            end;
+            exit when E = 0;
+            Start := E + 1;
+         end;
+      end loop;
+      Tokens.Finish_Pre_Scan (R);
+   end Load_Registry;
+
+   --  every volume's anchors ({{anchor:id}}), for the references from other volumes
+   procedure Register_All_Anchors
+     (R : in out Tokens.Resolver; O : Outline.Outline_Type; FM : Emit.File_Maps.Map; Q : Request) is
+   begin
+      for V of Q.Volumes loop
+         for Fname of Ordered_Files (O, FM, To_String (V.Uuid)) loop
+            declare
+               Path : constant String := Resolve_Path (To_String (V.Src_Dir), To_String (Fname));
+            begin
+               if Ada.Directories.Exists (Path) then
+                  Register_Anchors (R, Path, Files.Read (Path), Q.Opts.Literal_Code, To_String (V.Uuid));
+               end if;
+            end;
+         end loop;
+      end loop;
+   end Register_All_Anchors;
+
+   function Registry_Volumes (Path : String) return Volume_Vectors.Vector is
+      V     : Volume_Vectors.Vector;
+      Text  : constant String := Files.Read (Path);
+      Start : Natural := Text'First;
+   begin
+      while Start <= Text'Last loop
+         declare
+            E    : constant Natural := Ada.Strings.Fixed.Index (Text (Start .. Text'Last), String'(1 => ASCII.LF));
+            Last : constant Natural := (if E = 0 then Text'Last else E - 1);
+         begin
+            if Last > Start and then Text (Start) = 'V' and then Text (Start + 1) = ASCII.HT then
+               declare
+                  F : Str_Vectors.Vector;
+                  F0 : Natural := Start + 2;
+               begin
+                  for I in Start + 2 .. Last loop
+                     if Text (I) = ASCII.HT then
+                        F.Append (To_Unbounded_String (Text (F0 .. I - 1)));
+                        F0 := I + 1;
+                     end if;
+                  end loop;
+                  F.Append (To_Unbounded_String (Text (F0 .. Last)));
+                  if Natural (F.Length) = 3 then
+                     V.Append (Volume_Source'(Uuid => To_Unbounded_String (Unesc (To_String (F (1)))),
+                                              Src_Dir => Null_Unbounded_String, Slug => Null_Unbounded_String,
+                                              Title => To_Unbounded_String (Unesc (To_String (F (2)))),
+                                              Label => To_Unbounded_String (Unesc (To_String (F (3))))));
+                  end if;
+               end;
+            end if;
+            exit when E = 0;
+            Start := E + 1;
+         end;
+      end loop;
+      return V;
+   end Registry_Volumes;
+
+   function Has_Registry (Q : Request) return Boolean is
+   begin
+      return Length (Q.Registry_Path) > 0 and then Ada.Directories.Exists (To_String (Q.Registry_Path));
+   end Has_Registry;
+
+   procedure Make_Registry
+     (Q : Request; Path : String;
+      Errors : in out Materialize.Error_List; Warnings : in out Materialize.Error_List) is
+      O  : Outline.Outline_Type;
+      R  : Tokens.Resolver;
+      FM : Emit.File_Maps.Map;
+      UM : Unit_Maps.Map;
+      Q2 : Request := Q;
+   begin
+      Q2.Registry_Path := Null_Unbounded_String;
+      Prepare (Q2, O, R, FM);
+      UM := Unit_Map_Of (O, FM);
+      Register_All_Anchors (R, O, FM, Q2);
+      Pre_Scan (R, O, FM, UM, Q2, Errors, Warnings);
+      Ada.Directories.Create_Path (Ada.Directories.Containing_Directory (Path));
+      Write_Registry (R, Path);
+   end Make_Registry;
+
    -- ── Render ───────────────────────────────────────────────────────────────
 
    function Src_Of (Q : Request; Volume : String) return String is
@@ -469,7 +804,8 @@ package body Build is
             One : Volume_Vectors.Vector;
          begin
             One.Append (Volume_Source'(Uuid => Null_Unbounded_String, Src_Dir => Q.Src_Dir,
-                                       Slug => Null_Unbounded_String));
+                                       Slug => Null_Unbounded_String, Title => Null_Unbounded_String,
+                                       Label => Null_Unbounded_String));
             Load_Page_Maps (R, To_String (Q.Pages_Dir), One);
          end;
       end if;
@@ -484,10 +820,12 @@ package body Build is
       O  : Outline.Outline_Type;
       R  : Tokens.Resolver;
       FM : Emit.File_Maps.Map;
+      UM : Unit_Maps.Map;
       Out_Dir : constant String := To_String (Q.Out_Dir);
       Vol : constant String := To_String (Q.Volume);
    begin
       Prepare (Q, O, R, FM);
+      UM := Unit_Map_Of (O, FM);
       if O.Has_Volumes and then Vol = "" then
          raise Build_Error with "the outline has volumes: name the volume to render";
       end if;
@@ -518,19 +856,14 @@ package body Build is
          Page_Ids   : Emit.Id_Vectors.Vector;
       begin
          --  Pass A: register anchors across all source files (of every volume: a page reference may point
-         --  into another volume).
+         --  into another volume), and pre-scan the set (or read what a run before it found).
          if O.Has_Volumes then
-            for V of Q.Volumes loop
-               for Fname of Ordered_Files (O, FM, To_String (V.Uuid)) loop
-                  declare
-                     Path : constant String := Resolve_Path (To_String (V.Src_Dir), To_String (Fname));
-                  begin
-                     if Ada.Directories.Exists (Path) then
-                        Register_Anchors (R, Path, Files.Read (Path), Q.Opts.Literal_Code, To_String (V.Uuid));
-                     end if;
-                  end;
-               end loop;
-            end loop;
+            if Has_Registry (Q) then
+               Load_Registry (R, To_String (Q.Registry_Path));
+            else
+               Register_All_Anchors (R, O, FM, Q);
+               Pre_Scan (R, O, FM, UM, Q, Errors, Warnings);
+            end if;
          else
             for Fname of Files_List loop
                declare
@@ -552,7 +885,7 @@ package body Build is
                   Materialize.Materialize_File
                     (R, Path,
                      Ada.Directories.Compose (Out_Dir, Ada.Directories.Simple_Name (To_String (Fname))),
-                     Units_Of (O, FM, To_String (Fname)), Q.Opts, Errors, Warnings);
+                     Units_Of (UM, To_String (Fname)), Q.Opts, Errors, Warnings);
                end if;
             end;
          end loop;
@@ -577,10 +910,16 @@ package body Build is
                      Page_Ids.Append (Tokens.Str_Maps.Key (Cur));
                   end if;
                end loop;
+               for Oc of R.Occs loop
+                  if To_String (Oc.Volume) = Vol then
+                     Page_Ids.Append (To_String (Oc.Id));
+                  end if;
+               end loop;
             end if;
             Emit.Write_Book_Typ
               (O, FM, To_String (Q.Template_Path),
-               Ada.Directories.Compose (Out_Dir, To_String (Q.Book_Name)), Vol, Page_Ids);
+               Ada.Directories.Compose (Out_Dir, To_String (Q.Book_Name)), Vol, Page_Ids,
+               To_String (Q.Half_Title));
          end if;
       end;
    end Render_Book;
@@ -624,6 +963,20 @@ package body Build is
       Emit.Write_Number_Map (Outline.Load (Outline_Path), Number_Map, Volume);
    end Write_Number_Map_Volume;
 
+   procedure Write_Number_Maps
+     (Outline_Path : String; Whole : String; Volumes : Volume_Vectors.Vector; Paths : Path_Vectors.Vector) is
+      O : Outline.Outline_Type;
+   begin
+      if not Ada.Directories.Exists (Outline_Path) then
+         raise Build_Error with "missing " & Outline_Path & " (needed to write " & Whole & ")";
+      end if;
+      O := Outline.Load (Outline_Path);
+      Emit.Write_Number_Map (O, Whole);
+      for I in 1 .. Natural (Volumes.Length) loop
+         Emit.Write_Number_Map (O, To_String (Paths (I)), To_String (Volumes (I).Uuid));
+      end loop;
+   end Write_Number_Maps;
+
    function Parse_Outline (Outline_Path : String) return Outline.Outline_Type is
    begin
       if not Ada.Directories.Exists (Outline_Path) then
@@ -642,6 +995,7 @@ package body Build is
       O     : Outline.Outline_Type;
       R     : Tokens.Resolver;
       FM    : Emit.File_Maps.Map;
+      UM    : Unit_Maps.Map;
       Fmap  : constant Emit.File_Maps.Map := Read_Filemap (To_String (Q.Filemap_Path));
       Res   : Check_Result := (others => 0);
 
@@ -702,30 +1056,28 @@ package body Build is
                Path : constant String := Resolve_Path (Src_Dir, To_String (Fname));
             begin
                if Ada.Directories.Exists (Path) then
-                  Materialize.Check_File (R, Path, Units_Of (O, FM, To_String (Fname)), Q.Opts, Errors, Warnings);
+                  Materialize.Check_File (R, Path, Units_Of (UM, To_String (Fname)), Q.Opts, Errors, Warnings);
                end if;
             end;
          end loop;
       end Check_One;
    begin
+      Trace ("before check");
       Prepare (Q, O, R, FM);
+      Trace ("load outline and filemap");
+      UM := Unit_Map_Of (O, FM);
+      Trace ("unit map");
       Res.Rows := Natural (O.Rows.Length);
 
       --  anchors first, across every volume
       if O.Has_Volumes then
-         for V of Q.Volumes loop
-            for Fname of Ordered_Files (O, FM, To_String (V.Uuid)) loop
-               declare
-                  Path : constant String := Resolve_Path (To_String (V.Src_Dir), To_String (Fname));
-               begin
-                  if Ada.Directories.Exists (Path) then
-                     Register_Anchors (R, Path, Files.Read (Path), Q.Opts.Literal_Code, To_String (V.Uuid));
-                  end if;
-               end;
-            end loop;
-         end loop;
+         Register_All_Anchors (R, O, FM, Q);
+         Trace ("anchors");
+         Pre_Scan (R, O, FM, UM, Q, Errors, Warnings);
+         Trace ("pre-scan");
          for V of Q.Volumes loop
             Check_One (To_String (V.Uuid));
+            Trace ("check volume " & To_String (V.Uuid));
          end loop;
       else
          for Fname of Ordered_Files (O, FM) loop
@@ -775,15 +1127,18 @@ package body Build is
          then
             declare
                N : Natural := 0;
+               Q : Natural := P + 2;
             begin
-               for K in P + 2 .. P + 6 loop
-                  N := N * 10 + (Character'Pos (Text (K)) - Character'Pos ('0'));
+               --  the whole run of digits: an id has five to nine
+               while Q <= Text'Last and then Q < P + 11 and then Text (Q) in '0' .. '9' loop
+                  N := N * 10 + (Character'Pos (Text (Q)) - Character'Pos ('0'));
+                  Q := Q + 1;
                end loop;
                if N > Max then
                   Max := N;
                end if;
+               P := Q;
             end;
-            P := P + 7;
          else
             P := P + 1;
          end if;

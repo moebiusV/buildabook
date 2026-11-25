@@ -28,6 +28,8 @@ with Materialize;
 with Outline;
 with Readme;
 with Tokens;
+with Set_Templates;
+with GNAT.OS_Lib;
 with Shell;
 with Spine;
 
@@ -61,6 +63,9 @@ procedure Buildabook_Cli is
       Volume     : Unbounded_String;
       Base_Out   : Unbounded_String;   -- the out directory of the whole book (the volumes have subdirectories)
       Vols       : Build.Volume_Vectors.Vector;
+      Cfg_All    : Config.Book_Config;   -- everything book.conf says (the set block, the volumes)
+      Jobs       : Positive := 1;        -- volumes built at the same time
+      Registry   : Unbounded_String;     -- the pre-scan of the set, written once by Make_Registry (--registry for a child run)
    end record;
 
    Usage_Error : exception;
@@ -113,7 +118,7 @@ procedure Buildabook_Cli is
       return False;
    end Has_Flag;
 
-   type Stage is (S_Typst, S_Pdf, S_Html, S_Cover, S_Check, S_Number_Map, S_Uuid, S_Readme, S_Markdown, S_All);
+   type Stage is (S_Typst, S_Pdf, S_Html, S_Cover, S_Check, S_Number_Map, S_Uuid, S_Readme, S_Markdown, S_Set, S_All);
 
    function Subcommand return Stage is
    begin
@@ -139,6 +144,8 @@ procedure Buildabook_Cli is
                return S_Readme;
             elsif A = "markdown" then
                return S_Markdown;
+            elsif A = "set" then
+               return S_Set;
             elsif A'Length > 0 and then A (A'First) /= '-' then
                raise Usage_Error with "unknown subcommand '" & A & "'";
             end if;
@@ -155,7 +162,7 @@ procedure Buildabook_Cli is
          new String'("filemap"), new String'("template"), new String'("html-template"),
          new String'("number-map"), new String'("slug"), new String'("pdf"), new String'("html"),
          new String'("cover-src"), new String'("cover"), new String'("description"),
-         new String'("readme"), new String'("md-out"), new String'("volume")];
+         new String'("readme"), new String'("md-out"), new String'("volume"), new String'("jobs"), new String'("registry")];
       I : Positive := 1;
       Positionals : Natural := 0;
       Sub_Seen : Boolean := False;
@@ -170,7 +177,9 @@ procedure Buildabook_Cli is
                   Name : constant String := (if Eq = 0 then A (A'First + 2 .. A'Last) else A (A'First + 2 .. Eq - 1));
                   Known : Boolean := False;
                begin
-                  if Name = "help" or else Name = "literal-code" then
+                  if Name = "help" or else Name = "literal-code" or else Name = "print-set-template"
+                    or else Name = "print-set-html-template" or else Name = "quiet-pages" or else Name = "with-html"
+                  then
                      if Eq /= 0 then
                         raise Usage_Error with "option --" & Name & " takes no value";
                      end if;
@@ -279,7 +288,13 @@ procedure Buildabook_Cli is
          Is_Set     => False,
          Volume     => Null_Unbounded_String,
          Base_Out   => To_Unbounded_String (V ("out", To_String (Cfg.Out_Dir), "rendered")),
-         Vols       => <>);
+         Vols       => <>,
+         Cfg_All    => Cfg,
+         Jobs       => Positive'Max (1, Positive'Value (Argument_Value ("jobs", "4"))),
+         Registry   => To_Unbounded_String (Argument_Value ("registry", "")));
+   exception
+      when Constraint_Error =>
+         raise Usage_Error with "--jobs takes a number";
    end Load_Config;
 
    function Load_Volume_Config return Config.Volume_Vectors.Vector is
@@ -308,35 +323,48 @@ procedure Buildabook_Cli is
    procedure Detect_Set (C : in out Run_Config) is
       Vcfg : constant Config.Volume_Vectors.Vector := Load_Volume_Config;
    begin
-      if not Ada.Directories.Exists (To_String (C.Outline)) then
-         return;
-      end if;
+      --  the volumes: from the registry a run was given (a child run: no need to parse the outline again), else from the outline
       declare
-         O : constant Outline.Outline_Type := Build.Parse_Outline (To_String (C.Outline));
+         Found : Build.Volume_Vectors.Vector;
       begin
-         if not O.Has_Volumes then
+         if Length (C.Registry) > 0 and then Ada.Directories.Exists (To_String (C.Registry)) then
+            Found := Build.Registry_Volumes (To_String (C.Registry));
+         elsif Ada.Directories.Exists (To_String (C.Outline)) then
+            declare
+               O : constant Outline.Outline_Type := Build.Parse_Outline (To_String (C.Outline));
+            begin
+               if O.Has_Volumes then
+                  for E of O.Rows loop
+                     if E.K = Outline.Volume then
+                        Found.Append (Build.Volume_Source'
+                          (Uuid => E.Uuid, Src_Dir => Null_Unbounded_String, Slug => Null_Unbounded_String,
+                           Title => E.Title, Label => To_Unbounded_String (Outline.Display (E))));
+                     end if;
+                  end loop;
+               end if;
+            end;
+         end if;
+         if Found.Is_Empty then
             return;
          end if;
          C.Is_Set := True;
-         for E of O.Rows loop
-            if E.K = Outline.Volume then
-               declare
-                  Src  : Unbounded_String := C.Src;
-                  Slug : Unbounded_String := C.Slug & "-" & E.Uuid;
-               begin
-                  for Vc of Vcfg loop
-                     if Vc.Uuid = E.Uuid then
-                        if Length (Vc.Src) > 0 then
-                           Src := Vc.Src;
-                        end if;
-                        if Length (Vc.Slug) > 0 then
-                           Slug := Vc.Slug;
-                        end if;
+         for V of Found loop
+            declare
+               Src  : Unbounded_String := C.Src;
+               Slug : Unbounded_String := C.Slug & "-" & V.Uuid;
+            begin
+               for Vc of Vcfg loop
+                  if Vc.Uuid = V.Uuid then
+                     if Length (Vc.Src) > 0 then
+                        Src := Vc.Src;
                      end if;
-                  end loop;
-                  C.Vols.Append (Build.Volume_Source'(Uuid => E.Uuid, Src_Dir => Src, Slug => Slug));
-               end;
-            end if;
+                     if Length (Vc.Slug) > 0 then
+                        Slug := Vc.Slug;
+                     end if;
+                  end if;
+               end loop;
+               C.Vols.Append (Build.Volume_Source'(Uuid => V.Uuid, Src_Dir => Src, Slug => Slug, Title => V.Title, Label => V.Label));
+            end;
          end loop;
       end;
    end Detect_Set;
@@ -378,6 +406,48 @@ procedure Buildabook_Cli is
       return R;
    end For_Volume;
 
+   --  text for a Typst string literal or a content block: no markup characters
+   function Typst_Text (S : String) return String is
+      B : Unbounded_String;
+   begin
+      for Ch of S loop
+         if Ch in '\' | '#' | '$' | '*' | '_' | '`' | '@' | '<' | '[' | ']' | '"' | '~' | '=' | '-' | '+' | '/' then
+            Append (B, '\');
+         end if;
+         Append (B, Ch);
+      end loop;
+      return To_String (B);
+   end Typst_Text;
+
+   function Typst_Str (S : String) return String is
+      B : Unbounded_String := To_Unbounded_String ("""");
+   begin
+      for Ch of S loop
+         if Ch = '\' or else Ch = '"' then
+            Append (B, '\');
+         end if;
+         Append (B, Ch);
+      end loop;
+      Append (B, '"');
+      return To_String (B);
+   end Typst_Str;
+
+   function Set_Title_Of (C : Run_Config) return String is
+   begin
+      return (if Length (C.Cfg_All.Set_Title) > 0 then To_String (C.Cfg_All.Set_Title)
+              elsif Length (C.Cfg_All.Title) > 0 then To_String (C.Cfg_All.Title) else To_String (C.Slug));
+   end Set_Title_Of;
+
+   function Volume_Display (C : Run_Config; Uuid : String) return String is
+   begin
+      for V of C.Vols loop
+         if To_String (V.Uuid) = Uuid then
+            return To_String (V.Label);
+         end if;
+      end loop;
+      return "";
+   end Volume_Display;
+
    function Request_Of (C : Run_Config; Template : String; Book_Name : String; Plain : Boolean) return Build.Request is
       Q : Build.Request;
    begin
@@ -392,6 +462,19 @@ procedure Buildabook_Cli is
       Q.Volumes := C.Vols;
       Q.Pages_Dir := C.Base_Out;
       Q.Opts := (Markdown_Only => Plain, Literal_Code => C.Literal_Code);
+      Q.Registry_Path := C.Registry;
+      Q.Notes_Per_Volume := To_String (C.Cfg_All.Notes_Numbering) = "volume";
+      Q.Cite_Numbered := To_String (C.Cfg_All.Cite_Style) = "numbered";
+      if C.Is_Set and then not Plain and then To_String (C.Cfg_All.Set_Half_Title) in "yes" | "true" | "on" then
+         for V of C.Vols loop
+            if V.Uuid = C.Volume then
+               Q.Half_Title := To_Unbounded_String
+                 ("#page(numbering: none)[#align(center + horizon)[#text(size: 1.5em)[" & Typst_Text (Set_Title_Of (C))
+                  & "] #v(1.2em) #text(size: 1.2em)[" & Typst_Text (Volume_Display (C, To_String (V.Uuid)))
+                  & "] #linebreak() #text(size: 1.2em, style: ""italic"")[" & Typst_Text (To_String (V.Title)) & "]]]");
+            end if;
+         end loop;
+      end if;
       return Q;
    end Request_Of;
 
@@ -469,16 +552,25 @@ procedure Buildabook_Cli is
    Quiet_Pending : Boolean := False;       -- do not warn about pages of other volumes that are not known yet
 
    procedure Print_Problems (Errors, Warnings : Materialize.Error_List) is
+      Pending : Natural := 0;       -- warnings about page numbers that are not known yet: there can be tens of thousands
    begin
       for I in 1 .. Natural (Warnings.Length) loop
          declare
             W : constant String := To_String (Warnings (I));
          begin
-            if not (Quiet_Pending and then Ada.Strings.Fixed.Index (W, "is not known yet") /= 0) then
+            if Ada.Strings.Fixed.Index (W, "not known yet") /= 0 then
+               Pending := Pending + 1;
+               if not (Quiet_Pending or else Has_Flag ("quiet-pages")) and then Pending <= 3 then
+                  Warn (W);
+               end if;
+            else
                Warn (W);
             end if;
          end;
       end loop;
+      if Pending > 3 and then not (Quiet_Pending or else Has_Flag ("quiet-pages")) then
+         Warn (Natural'Image (Pending - 3) & " more page numbers not known yet (the PDFs have not been built)");
+      end if;
       for I in 1 .. Natural (Errors.Length) loop
          Err (To_String (Errors (I)));
       end loop;
@@ -520,6 +612,12 @@ procedure Buildabook_Cli is
       end;
 
       Print_Problems (Errors, Warnings);
+      if C.Is_Set then
+         --  how many references of this volume depend on page maps (the set build repeats while they move)
+         Files.Write (To_String (C.Base_Out) & "/" & To_String (C.Slug) & ".foreign",
+                      Ada.Strings.Fixed.Trim (Natural'Image (Tokens.Foreign_Page_Refs), Ada.Strings.Left));
+         Tokens.Reset_Foreign_Page_Refs;
+      end if;
       if Natural (Errors.Length) /= 0 then
          --  the book was written, with {{ERROR:...}} where a token did not resolve, but it is not a book
          Err (Ada.Strings.Fixed.Trim (Natural'Image (Natural (Errors.Length)), Ada.Strings.Left)
@@ -706,18 +804,19 @@ procedure Buildabook_Cli is
    begin
       begin
          if C.Is_Set then
-            --  the whole set in one map, and each volume's own
-            Build.Write_Number_Map_Only (To_String (C.Outline), To_String (C.Number_Map));
-            Msg ("wrote " & To_String (C.Number_Map));
-            for V of C.Vols loop
-               declare
-                  Vc : constant Run_Config := For_Volume (C, To_String (V.Uuid));
-               begin
-                  Build.Write_Number_Map_Volume
-                    (To_String (C.Outline), To_String (Vc.Number_Map), To_String (V.Uuid));
-                  Msg ("wrote " & To_String (Vc.Number_Map));
-               end;
-            end loop;
+            --  the whole set in one map, and each volume's own, from one parse of the outline
+            declare
+               Paths : Build.Path_Vectors.Vector;
+            begin
+               for V of C.Vols loop
+                  Paths.Append (For_Volume (C, To_String (V.Uuid)).Number_Map);
+               end loop;
+               Build.Write_Number_Maps (To_String (C.Outline), To_String (C.Number_Map), C.Vols, Paths);
+               Msg ("wrote " & To_String (C.Number_Map));
+               for P of Paths loop
+                  Msg ("wrote " & To_String (P));
+               end loop;
+            end;
             Ok := True;
             return;
          end if;
@@ -862,15 +961,155 @@ procedure Buildabook_Cli is
       Ok := True;
    end Run_Markdown;
 
+   --  ── the title page of a set ───────────────────────────────────────────────────────────────────────
+
+   --  the bindings of the template: the set block of book.conf and the volumes of the outline
+   function Set_Bindings (C : Run_Config) return String is
+      Cf : Config.Book_Config renames C.Cfg_All;
+      O  : constant Outline.Outline_Type := Build.Parse_Outline (To_String (C.Outline));
+      B  : Unbounded_String;
+      First_Vol : Boolean := True;
+   begin
+      Append (B, "#let set-title = " & Typst_Str (Set_Title_Of (C)) & ASCII.LF);
+      Append (B, "#let set-subtitle = " & Typst_Str (To_String (Cf.Set_Subtitle)) & ASCII.LF);
+      Append (B, "#let set-author = " & Typst_Str
+              (if Length (Cf.Set_Author) > 0 then To_String (Cf.Set_Author) else To_String (Cf.Author)) & ASCII.LF);
+      Append (B, "#let set-year = " & Typst_Str
+              (if Length (Cf.Set_Year) > 0 then To_String (Cf.Set_Year) else To_String (Cf.Year)) & ASCII.LF);
+      Append (B, "#let set-contents = " & Typst_Str
+              (if To_String (Cf.Set_Contents) = "chapters" then "chapters" else "volumes") & ASCII.LF);
+      Append (B, "#let set-volumes = (" & ASCII.LF);
+      for V of O.Rows loop
+         if V.K = Outline.Volume then
+            if not First_Vol then
+               null;
+            end if;
+            First_Vol := False;
+            declare
+               Slug : Unbounded_String := To_Unbounded_String (To_String (C.Slug) & "-" & To_String (V.Uuid));
+            begin
+               for Vs of C.Vols loop
+                  if Vs.Uuid = V.Uuid then
+                     Slug := Vs.Slug;
+                  end if;
+               end loop;
+               Append (B, "  (number: " & Natural'Image (V.N) & ", label: " & Typst_Str (Outline.Display (V))
+                       & ", title: " & Typst_Str (To_String (V.Title)) & ", pdf: " & Typst_Str (To_String (Slug) & ".pdf")
+                       & ", chapters: (");
+            end;
+            for E of O.Rows loop
+               if E.Volume = V.Uuid and then E.K in Outline.Chapter | Outline.Part | Outline.Division | Outline.Front_Matter
+                 and then E.Toc
+               then
+                  Append (B, "(" & Typst_Str (Outline.Display (E)) & ", " & Typst_Str (To_String (E.Title)) & "), ");
+               end if;
+            end loop;
+            Append (B, ")),");
+            Append (B, ASCII.LF);
+         end if;
+      end loop;
+      Append (B, ")" & ASCII.LF);
+      return To_String (B);
+   end Set_Bindings;
+
+   procedure Run_Set (C : Run_Config; Html : Boolean; Ok : out Boolean) is
+      Cf   : Config.Book_Config renames C.Cfg_All;
+      Slug : constant String := (if Length (Cf.Set_Slug) > 0 then To_String (Cf.Set_Slug) else To_String (C.Slug));
+      Dir  : constant String := To_String (C.Base_Out) & "/set";
+      Tmpl_Path : constant String :=
+        (if Html then (if Length (Cf.Set_Html_Template) > 0 then To_String (Cf.Set_Html_Template)
+                       elsif Ada.Directories.Exists ("book.set.html.typ") then "book.set.html.typ" else "")
+         else (if Length (Cf.Set_Template) > 0 then To_String (Cf.Set_Template)
+               elsif Ada.Directories.Exists ("book.set.typ") then "book.set.typ" else ""));
+      Out_File : constant String := Slug & (if Html then ".html" else ".pdf");
+   begin
+      if not C.Is_Set then
+         Err ("the set title page needs an outline with volumes (v: rows)");
+         Ok := False;
+         return;
+      end if;
+      if not Cf.Set_Present then
+         Err ("no set block in book.conf (title, subtitle, author, year of the set): nothing to build");
+         Ok := False;
+         return;
+      end if;
+      if Tmpl_Path /= "" and then not Ada.Directories.Exists (Tmpl_Path) then
+         Err ("missing " & Tmpl_Path & " (the template of the set title page)");
+         Ok := False;
+         return;
+      end if;
+      Ada.Directories.Create_Path (Dir);
+      declare
+         Book : constant String := Dir & (if Html then "/book-html.typ" else "/book.typ");
+      begin
+         Files.Write
+           (Book, Set_Bindings (C)
+            & (if Tmpl_Path /= "" then Files.Read (Tmpl_Path)
+               elsif Html then Set_Templates.Html_Template else Set_Templates.Pdf_Template));
+         if Shell.Run ("command -v typst >/dev/null 2>&1") /= 0 then
+            Err ("missing typst (needed to compile the set title page)");
+            Ok := False;
+            return;
+         end if;
+         if Shell.Run ("typst compile " & (if Html then "--features html --format html " else "")
+                       & Sh_Quote (Book) & " " & Sh_Quote (Out_File)) /= 0
+         then
+            Err ("typst failed to compile " & Book);
+            Ok := False;
+            return;
+         end if;
+      end;
+      Msg ("built " & Out_File);
+      Ok := True;
+   end Run_Set;
+
+   procedure Run_Set_Pdf (C : Run_Config; Ok : out Boolean) is
+   begin
+      Run_Set (C, False, Ok);
+   end Run_Set_Pdf;
+
    -- ── main ────────────────────────────────────────────────────────────────
 
    type Stage_Proc is access procedure (C : Run_Config; Ok : out Boolean);
 
+   --  The command line of the volume's own run: this program, the stage, the arguments as given without
+   --  --volume and --jobs, then --volume and --jobs 1.
+   function Child_Command (Stage_Name : String; Volume : String; Registry : String) return String is
+      Cmd : Unbounded_String := To_Unbounded_String (Sh_Quote (Ada.Command_Line.Command_Name) & " " & Stage_Name);
+      I   : Positive := 1;
+      First_Is_Sub : constant Boolean :=
+        Ada.Command_Line.Argument_Count >= 1 and then Ada.Command_Line.Argument (1) (1) /= '-';
+   begin
+      if First_Is_Sub then
+         I := 2;
+      end if;
+      while I <= Ada.Command_Line.Argument_Count loop
+         declare
+            A : constant String := Ada.Command_Line.Argument (I);
+         begin
+            if A = "--volume" or else A = "--jobs" then
+               I := I + 1;
+            elsif A'Length > 9 and then (A (A'First .. A'First + 8) = "--volume=" or else A (A'First .. A'First + 6) = "--jobs=") then
+               null;
+            else
+               Append (Cmd, " " & Sh_Quote (A));
+            end if;
+         end;
+         I := I + 1;
+      end loop;
+      Append (Cmd, " --volume " & Sh_Quote (Volume) & " --jobs 1" & (if Registry /= "" then " --registry " & Sh_Quote (Registry) else "") & (if Quiet_Pending then " --quiet-pages" else ""));
+      return To_String (Cmd);
+   end Child_Command;
+
    --  Run a stage for the book, or for each volume of a set in turn (--volume ID-or-SLUG for one); all of them
-   --  are run even when one fails, and the result is Ok only when every one is.
-   procedure For_Each (Proc : Stage_Proc; C : Run_Config; Ok : out Boolean) is
+   --  are run even when one fails, and the result is Ok only when every one is.  With --jobs N (default 4) the
+   --  volumes are built N at a time, each by a run of this program of its own (the volumes are independent
+   --  of each other given the page maps, which every run reads).
+   procedure For_Each (Proc : Stage_Proc; Stage_Name : String; C_In : Run_Config; Ok : out Boolean) is
+      C : Run_Config := C_In;
       One : constant String := Argument_Value ("volume", "");
       Found : Boolean := False;
+      Chosen : Natural := 0;
    begin
       Ok := True;
       if not C.Is_Set then
@@ -878,6 +1117,81 @@ procedure Buildabook_Cli is
             raise Usage_Error with "--volume: the outline has no volumes";
          end if;
          Proc (C, Ok);
+         return;
+      end if;
+      for V of C.Vols loop
+         if One = "" or else One = To_String (V.Uuid) or else One = To_String (V.Slug) then
+            Chosen := Chosen + 1;
+         end if;
+      end loop;
+      if Chosen = 0 then
+         raise Usage_Error with "--volume " & One & ": no such volume";
+      end if;
+      --  the stages that render text read the pre-scan of the set; it is made once, here, and every volume's run
+      --  (in this process or its own) reads it
+      if Length (C.Registry) = 0 and then Stage_Name in "typst" | "html" | "markdown" then
+         declare
+            Errs, Warns : Materialize.Error_List;
+            Reg : constant String := To_String (C.Base_Out) & "/set.registry";
+         begin
+            begin
+               Build.Make_Registry (Request_Of (C, "", "book.typ", Stage_Name = "markdown"), Reg, Errs, Warns);
+            exception
+               when E : others =>
+                  Err (Ada.Exceptions.Exception_Message (E));
+                  Ok := False;
+                  return;
+            end;
+            Print_Problems (Errs, Warns);
+            if Natural (Errs.Length) /= 0 then
+               Err ("the set has errors in its index markers, notes or citations");
+               Ok := False;
+               return;
+            end if;
+            C.Registry := To_Unbounded_String (Reg);
+         end;
+      end if;
+      if C.Jobs > 1 and then Chosen > 1 and then Stage_Name /= "" then
+         declare
+            use GNAT.OS_Lib;
+            Running : Natural := 0;
+            Pid, Done : Process_Id;
+            Success : Boolean;
+            type Pid_List is array (Positive range 1 .. 4096) of Process_Id;
+            Pids : Pid_List := [others => Invalid_Pid];
+
+            procedure Reap is
+            begin
+               Wait_Process (Done, Success);
+               if Done = Invalid_Pid then
+                  Running := 0;
+                  return;
+               end if;
+               Running := Running - 1;
+               Ok := Ok and then Success;
+            end Reap;
+         begin
+            Put_Line ("building " & Natural'Image (Chosen) & " volumes," & Positive'Image (C.Jobs) & " at a time");
+            for V of C.Vols loop
+               if One = "" or else One = To_String (V.Uuid) or else One = To_String (V.Slug) then
+                  while Running >= C.Jobs loop
+                     Reap;
+                  end loop;
+                  Pid := Non_Blocking_Spawn
+                    ("/bin/sh", Argument_List'(1 => new String'("-c"),
+                                               2 => new String'(Child_Command (Stage_Name, To_String (V.Uuid), To_String (C.Registry)))));
+                  if Pid = Invalid_Pid then
+                     Ok := False;
+                  else
+                     Running := Running + 1;
+                  end if;
+               end if;
+            end loop;
+            while Running > 0 loop
+               Reap;
+            end loop;
+            pragma Unreferenced (Pids);
+         end;
          return;
       end if;
       for V of C.Vols loop
@@ -900,10 +1214,46 @@ procedure Buildabook_Cli is
    --  into another volume the pages are read from the page maps of the pass before, so the pass is repeated
    --  until the page maps stop changing (a reference to a page that is itself moved by the digits of the
    --  reference converges in a pass or two; five passes without settling is an error)
+   --  the page maps of every volume, one after the other (to see whether a pass moved a page)
+   function Page_Maps_Of (C : Run_Config) return String is
+      B : Unbounded_String;
+   begin
+      for V of C.Vols loop
+         declare
+            Path : constant String := To_String (C.Base_Out) & "/" & To_String (V.Slug) & ".pages.csv";
+         begin
+            if Ada.Directories.Exists (Path) then
+               Append (B, Files.Read (Path));
+            end if;
+            Append (B, "|");
+         end;
+      end loop;
+      return To_String (B);
+   end Page_Maps_Of;
+
+   --  how many references of the volumes depend on page maps (each typst stage leaves its count in a file)
+   function Foreign_Total (C : Run_Config) return Natural is
+      N : Natural := 0;
+   begin
+      for V of C.Vols loop
+         declare
+            Path : constant String := To_String (C.Base_Out) & "/" & To_String (V.Slug) & ".foreign";
+         begin
+            if Ada.Directories.Exists (Path) then
+               N := N + Natural'Value (Files.Read (Path));
+            end if;
+         exception
+            when Constraint_Error => null;
+         end;
+      end loop;
+      return N;
+   end Foreign_Total;
+
    procedure Build_Set (C : Run_Config; Ok : out Boolean) is
       Max_Passes : constant := 5;
       Pass : Natural := 0;
       Cover_Ok : Boolean;
+      Before : Unbounded_String;
    begin
       Ok := True;
       loop
@@ -911,21 +1261,23 @@ procedure Buildabook_Cli is
          Pages_Changed := False;
          Tokens.Reset_Foreign_Page_Refs;
          Quiet_Pending := Pass < Max_Passes;
+         Before := To_Unbounded_String (Page_Maps_Of (C));
          declare
             Typst_Ok, Pdf_Ok : Boolean;
          begin
-            For_Each (Run_Typst'Access, C, Typst_Ok);
+            For_Each (Run_Typst'Access, "typst", C, Typst_Ok);
             if not Typst_Ok then
                Ok := False;
                return;
             end if;
-            For_Each (Run_Pdf'Access, C, Pdf_Ok);
+            For_Each (Run_Pdf'Access, "pdf", C, Pdf_Ok);
             if not Pdf_Ok then
                Ok := False;
                return;
             end if;
          end;
-         exit when Tokens.Foreign_Page_Refs = 0 or else not Pages_Changed;
+         Pages_Changed := Page_Maps_Of (C) /= To_String (Before);
+         exit when Foreign_Total (C) = 0 or else not Pages_Changed;
          if Pass >= Max_Passes then
             Err ("the page numbers of the volumes did not settle after" & Natural'Image (Max_Passes)
                  & " passes (a page reference to another volume moves the page it is on)");
@@ -935,7 +1287,7 @@ procedure Buildabook_Cli is
          Msg ("page maps changed: building the volumes again (pass" & Natural'Image (Pass + 1) & ")");
       end loop;
       Quiet_Pending := False;
-      For_Each (Run_Cover'Access, C, Cover_Ok);
+      For_Each (Run_Cover'Access, "", C, Cover_Ok);
       --  a skipped cover is not a failure, a cover that failed to compile is
       Ok := Cover_Ok or else Cover_Skipped;
    end Build_Set;
@@ -943,7 +1295,8 @@ procedure Buildabook_Cli is
    Sub    : Stage;
    Ok     : Boolean := True;
 
-begin
+   procedure Main_Body is
+   begin
    if Ada.Command_Line.Argument_Count >= 1
      and then (Ada.Command_Line.Argument (1) = "-h"
                or else Ada.Command_Line.Argument (1) = "--help")
@@ -980,7 +1333,7 @@ begin
       end;
       case Sub is
          when S_Typst =>
-            For_Each (Run_Typst'Access, C, Ok);
+            For_Each (Run_Typst'Access, "typst", C, Ok);
             if Ok and then C.Is_Set and then Argument_Value ("volume", "") = "" then
                begin
                   Build.Write_Number_Map_Only (To_String (C.Outline), To_String (C.Number_Map));
@@ -991,11 +1344,14 @@ begin
                end;
             end if;
          when S_Pdf =>
-            For_Each (Run_Pdf'Access, C, Ok);
+            For_Each (Run_Pdf'Access, "pdf", C, Ok);
          when S_Html =>
-            For_Each (Run_Html'Access, C, Ok);
+            For_Each (Run_Html'Access, "html", C, Ok);
+            if Ok and then C.Is_Set and then C.Cfg_All.Set_Present and then Argument_Value ("volume", "") = "" then
+               Run_Set (C, True, Ok);
+            end if;
          when S_Cover =>
-            For_Each (Run_Cover'Access, C, Ok);
+            For_Each (Run_Cover'Access, "", C, Ok);
          when S_Check =>
             Run_Check (C, Ok);
          when S_Number_Map =>
@@ -1003,14 +1359,28 @@ begin
          when S_Uuid =>
             Run_Uuid (C, Ok);
          when S_Readme =>
-            For_Each (Run_Readme'Access, C, Ok);
+            For_Each (Run_Readme'Access, "", C, Ok);
+         when S_Set =>
+            if Has_Flag ("print-set-template") then
+               Put_Line (Set_Templates.Pdf_Template (1 .. Set_Templates.Pdf_Template'Length - 1));
+            elsif Has_Flag ("print-set-html-template") then
+               Put_Line (Set_Templates.Html_Template (1 .. Set_Templates.Html_Template'Length - 1));
+            else
+               Run_Set (C, False, Ok);
+               if Ok and then Has_Flag ("with-html") then
+                  Run_Set (C, True, Ok);
+               end if;
+            end if;
          when S_Markdown =>
-            For_Each (Run_Markdown'Access, C, Ok);
+            For_Each (Run_Markdown'Access, "markdown", C, Ok);
          when S_All =>
             --  default: build what it can, in order, each stage guarded by the
             --  previous stage's output so a failure never cascades.
             if C.Is_Set then
                Build_Set (C, Ok);
+               if Ok and then C.Cfg_All.Set_Present then
+                  Run_Set (C, False, Ok);
+               end if;
                if Ok then
                   begin
                      Build.Write_Number_Map_Only (To_String (C.Outline), To_String (C.Number_Map));
@@ -1049,4 +1419,20 @@ begin
          Err (Ada.Exceptions.Exception_Message (E));
          Ada.Command_Line.Set_Exit_Status (Exit_Error);
    end;
+   end Main_Body;
+
+   --  the work runs in a task with a large stack: a chapter (the index of a set, a table of a hundred thousand
+   --  rows) is one String, and Ada keeps such strings on the stack; the main thread has only the 8 MB of ulimit -s.
+   --  The memory is reserved, not used, until a text needs it.
+   task Worker with
+     Storage_Size => 8 * 1024 ** 3,
+     Secondary_Stack_Size => 8 * 1024 ** 3;
+
+   task body Worker is
+   begin
+      Main_Body;
+   end Worker;
+
+begin
+   null;
 end Buildabook_Cli;

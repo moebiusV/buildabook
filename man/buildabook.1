@@ -92,6 +92,22 @@ prefix prints it as
 .IR prefix :idNNNNN ,
 for a writer minting a fresh chapter, section, or anchor reference.
 .TP
+.B set
+For a set of volumes: build the title page of the whole work from the
+.B set
+block of
+.I book.conf
+and the outline, to
+.IR <setslug>.pdf
+(and
+.I <setslug>.html
+with
+.BR \-\-with-html ).
+.B \-\-print-set-template
+and
+.B \-\-print-set-html-template
+print the built-in templates.  The default build of a set makes it last.
+.TP
 .B markdown
 Resolve every token and write plain Markdown, one file per chapter source, into
 .I rendered-md
@@ -192,6 +208,12 @@ inside fenced code and inline code spans as it is (the
 setting of the build block).  See
 .BR buildabook-outline (5),
 ESCAPING.
+.TP
+.BI \-\-jobs " n"
+For a set of volumes: build up to
+.I n
+volumes at the same time (default 4), each in a run of this program of its own; the volumes are independent of
+each other given the page maps.
 .TP
 .BI \-\-volume " name"
 For a set of volumes: do the stage for this volume only (its slug or its UUID).  The default is every volume.

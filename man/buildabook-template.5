@@ -54,10 +54,45 @@ on a line of its own after the table of contents and before the body-page switch
 .RB ( "#show: body-pages" ).
 The engine replaces it with the front-matter calls; a template without front matter leaves it out.
 .PP
+A line
+.B // {{HALF-TITLE}}
+(in a template used for a set of volumes with
+.B half-title yes
+in the
+.B set
+block of
+.IR book.conf )
+is replaced by the half-title page of the volume: a page with the title of the set and the title of the volume.  Without
+the marker the page comes before the first chapter.  The default template of the
+.B title page of a set
+is a separate small template,
+.IR template/set.typ ,
+which buildabook compiles with the bindings
+.BR set-title ,
+.BR set-subtitle ,
+.BR set-author ,
+.BR set-year ,
+.B set-contents
+and
+.B set-volumes
+written above it
+.RB ( "buildabook set --print-set-template"
+prints the built-in copy; see
+.BR buildabook-conf (5)).
+.PP
 The heading levels are the template's to style: level 1 is the chapter title, level 2 a section, level 3 a
 subsection, and so on for the nested sections of the outline language (see
 .BR buildabook-outline (5)).
 .
+.SH TABLES
+Tables are never cut by buildabook: a Markdown table is one table, and it breaks where the page ends.  The template sets
+.B #set table.header(repeat: table-repeat-header)
+(the binding
+.B table-repeat-header
+is true by default, so the header row is repeated on each page) and
+.B #set table.cell(breakable: false)
+(a row is never cut in the middle).  A template that wants other tables changes those lines.  The template imports
+cmarker 0.1.8, the first version the shipped template used that reads tables.
 .SH HTML
 .B buildabook html
 takes a second template,

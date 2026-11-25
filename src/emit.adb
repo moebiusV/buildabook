@@ -162,11 +162,19 @@ package body Emit is
    procedure Write_Book_Typ
      (O : Outline.Outline_Type; File_Map : File_Maps.Map;
       Template_Path : String; Out_Path : String;
-      Volume : String := ""; Page_Ids : Id_Vectors.Vector := Id_Vectors.Empty_Vector) is
+      Volume : String := ""; Page_Ids : Id_Vectors.Vector := Id_Vectors.Empty_Vector;
+      Half_Title : String := "") is
 
       package Str_Sets is new Ada.Containers.Indefinite_Ordered_Sets (String);
 
-      Header     : constant String := Files.Read (Template_Path);
+      Header_Raw : constant String := Files.Read (Template_Path);
+      Ht_Pos     : constant Natural := Ada.Strings.Fixed.Index (Header_Raw, "// {{HALF-TITLE}}");
+      --  the half-title of a volume goes where the template has the marker, else before the first chapter
+      Header     : constant String :=
+        (if Half_Title /= "" and then Ht_Pos > 0
+         then Header_Raw (Header_Raw'First .. Ht_Pos - 1) & Half_Title & ASCII.LF
+              & Header_Raw (Ht_Pos + 18 .. Header_Raw'Last)
+         else Header_Raw);
       Fm_Lines   : Unbounded_String;
       Body_Lines : Unbounded_String;
       Seen       : Str_Sets.Set;
@@ -241,6 +249,9 @@ package body Emit is
          end if;
 
          Append (Result, ASCII.LF & Auto_Marker & ASCII.LF & ASCII.LF);
+         if Half_Title /= "" and then Ht_Pos = 0 then
+            Append (Result, Half_Title & ASCII.LF);
+         end if;
          Append (Result, Body_Lines);
          Append (Result, ASCII.LF);
          if not Page_Ids.Is_Empty then

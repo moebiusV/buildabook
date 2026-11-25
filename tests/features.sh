@@ -322,5 +322,161 @@ printf '# {{c:id00003}} Gamma\n\n{{c:id00900:id00003}}\n' > vol2/chapters/b1.md
 expect_status "a token naming the wrong volume fails" 1 B typst
 else skipped=$((skipped+17)); fi
 
+# -- a set of three volumes: set title page, index, notes, citations, half-titles, tables -----------------------
+if [ $HAVE_TYPST = 1 ] && command -v pdftotext >/dev/null 2>&1; then
+D=$T/set3; cd "$T"; new_book "$D"; cd "$D" || exit 1
+mkdir -p v1 v2 v3
+cat > book.conf <<'C'
+title "Demo"
+build {
+  template template.typ
+}
+set {
+  title "The Demo Encyclopedia"
+  subtitle "A set in three volumes"
+  author "A. Writer"
+  year 2026
+  contents chapters
+  half-title yes
+}
+volumes {
+  id00900 { slug demo-1  src "v1" }
+  id00910 { slug demo-2  src "v2" }
+  id00920 { slug demo-3  src "v3" }
+}
+C
+cat > outline.txt <<'O'
+v:id00900  The Manual
+c:id00001  Fruit
+s:id00101  Apples
+s:id00102  Pears
+c:id00002  Vegetables
+v:id00910  The Design Notes
+c:id00003  Cooking
+s:id00201  Baking
+v:id00920  Notes and Reference
+c:id00004  Notes
+c:id00005  References
+c:id00006  Index
+O
+printf 'id00001:fruit.md\nid00002:veg.md\nid00003:cooking.md\nid00004:notes.md\nid00005:refs.md\nid00006:index.md\n' > filemap.txt
+cat > v1/fruit.md <<'E'
+# {{c:id00001}} — Fruit
+
+Fruit is grown{{fn:Mostly on trees.}} everywhere {{ix:fruit}}. See {{c:id00003}} and {{s:id00201}}.
+
+## {{s:id00101}} Apples
+
+The apple {{ix:apple}} {{ix:fruit!apple@apple}} is well known{{fn:Malus domestica.}} {{cite:knuth74}}.
+
+<!--raw-typst #pagebreak()-->
+
+## {{s:id00102}} Pears
+
+Pears {{ix:pear|see:Fruit}} are sweet {{ix:sweetness|start}}and juicy.{{ix:sweetness|end}} {{cite:smith99,knuth74a}}
+E
+printf '# {{c:id00002}} — Vegetables\n\n<!--raw-typst #pagebreak()-->\n\nVegetables {{ix:vegetable}} are green {{ix:Zürich@Zurich}}.{{fn:A second note: chapter 2 restarts the numbers.}}\n' > v1/veg.md
+cat > v2/cooking.md <<'E'
+# {{c:id00003}} — Cooking
+
+Cooking {{ix:cooking}} apples {{ix:apple}} is covered in {{c:id00001}}, {{s:id00102}}; page {{page:id00102}} of {{v:id00900}}.{{fn:Baking is the main topic.}}
+
+<!--raw-typst #pagebreak()-->
+
+## {{s:id00201}} Baking
+
+Baking {{ix:cooking!baking}} is an art {{cite:smith99}}.{{ix:fruit|seealso:Cooking}}
+
+| Hdr | B |
+|-----|---|
+E
+python3 -c "
+for i in range(300): print('| row%d | cell %d |' % (i, i))" >> v2/cooking.md
+printf '# {{c:id00004}} — Notes\n\n{{notes}}\n' > v3/notes.md
+cat > v3/refs.md <<'E'
+# {{c:id00005}} — References
+
+{{bib:knuth74 author=Knuth, Donald E.; title=Structured programming; year=1974; place=New York; publisher=ACM; address=https://doi.org/10.1145/356635.356640}}
+{{bib:knuth74a author=Knuth, Donald E.; title=Another paper; year=1974; place=Boston}}
+{{bib:smith99 author=Smith, Jane and Doe, John and Roe, Richard; title=A treatise on baking; year=1999; place=Paris}}
+
+{{references}}
+E
+printf '# {{c:id00006}} — Index\n\n{{index}}\n' > v3/index.md
+expect_status "a set of three volumes builds, with its title page" 0 B
+for f in demo-1.pdf demo-2.pdf demo-3.pdf set3.pdf rendered/set/book.typ; do
+	if [ -f "$f" ]; then pass; else fail "set: $f was not made"; fi
+done
+pdftext() { pdftotext -layout "$1" - 2>/dev/null | tr -s ' \n' ' '; }
+pdftext set3.pdf > "$T/s.txt"
+expect_has "set title page: title" "$T/s.txt" "The Demo Encyclopedia"
+expect_has "set title page: subtitle and author" "$T/s.txt" "A set in three volumes A. Writer 2026"
+expect_has "set title page: the volumes with their chapters" "$T/s.txt" "Volume 2 — The Design Notes Chapter 1 — Cooking Volume 3"
+pdftext demo-1.pdf > "$T/p1.txt"; pdftext demo-3.pdf > "$T/p3.txt"
+expect_has "half-title of a volume" "$T/p1.txt" "The Demo Encyclopedia Volume 1 The Manual"
+expect_has "notes, numbered per chapter, with their pages" "$T/p3.txt" "1. Mostly on trees. (p. 2) 2. Malus domestica. (p. 2)"
+expect_has "a second chapter's notes start again at 1" "$T/p3.txt" "Vol 1, Chapter 2 — Vegetables 1. A second note: chapter 2 restarts the numbers. (p. 4)"
+expect_has "author-year citation with a letter for the same author and year" "$T/p1.txt" "(Knuth 1974b)"
+expect_has "the et al. rule" "$T/p1.txt" "(Smith et al. 1999; Knuth 1974a)"
+expect_has "the reference list is sorted and says where it is cited" "$T/p3.txt" "Knuth, Donald E. (1974a). Another paper. Boston. Cited on Vol 1: 3."
+expect_has "cited in two volumes" "$T/p3.txt" "Cited on Vol 1: 3; Vol 2: 3."
+expect_has "index: pages of every volume, sub-entries" "$T/p3.txt" "apple, Vol 1: 2; Vol 2: 2 C • cooking, Vol 2: 2 ‣ baking, Vol 2: 3"
+expect_has "index: see and see also" "$T/p3.txt" "pear, see Fruit"
+expect_has "index: see also" "$T/p3.txt" "fruit, Vol 1: 2; see also Cooking"
+expect_has "index: a sort key puts Zürich under Z" "$T/p3.txt" "Z • Zürich, Vol 1: 4"
+expect_has "index: a range" "$T/p3.txt" "sweetness, Vol 1: 3"
+# the page numbers are the folios printed on the pages: the page where "The apple" is must be the page the index says (2)
+npages=$(pdfinfo demo-1.pdf 2>/dev/null | sed -n 's/^Pages: *//p'); folio=""
+i=1; while [ "$i" -le "${npages:-0}" ]; do
+	if pdftotext -f $i -l $i demo-1.pdf - 2>/dev/null | grep -q "The apple"; then folio=$(pdftotext -f $i -l $i demo-1.pdf - 2>/dev/null | grep -E '^[0-9]+$' | tail -1); fi
+	i=$((i+1))
+done
+if [ "$folio" = "2" ]; then pass; else fail "the folio of the page of 'The apple' is '$folio', the index says 2"; fi
+# a 300-row table in a section of volume 2 flows across pages with its header on each page, rows whole
+hdr=$(pdftotext -layout demo-2.pdf - 2>/dev/null | grep -c "Hdr")
+if [ "$hdr" -ge 3 ]; then pass; else fail "table header repeated on each page: Hdr appears $hdr times"; fi
+expect_has "the last row is there" "$T/s.txt" "Chapter 1 — Cooking"
+pdftext demo-2.pdf > "$T/p2.txt"; expect_has "all rows of the long table" "$T/p2.txt" "row299"
+expect_has "cross-volume page reference" "$T/p2.txt" "page 3 of Volume 1"
+# the plain Markdown copy: the index with sections, the notes, the references
+B markdown >/dev/null 2>&1
+expect_has "markdown index: volume and section" rendered-md/demo-3/index.md "- apple, Vol 1 §1; Vol 2 Chapter 1"
+expect_has "markdown notes: footnote marker" rendered-md/demo-1/fruit.md "grown<sup>1</sup>"
+expect_has "markdown notes list" rendered-md/demo-3/notes.md "2. Malus domestica. (§1)"
+expect_has "markdown references" rendered-md/demo-3/refs.md "*Cited on* Vol 1 §2; Vol 2 §1."
+# the default templates are the files in template/
+B set --print-set-template > "$T/st.txt"; if cmp -s "$T/st.txt" "$ROOT/template/set.typ"; then pass; else fail "set --print-set-template differs from template/set.typ"; fi
+B set --print-set-html-template > "$T/st.txt"; if cmp -s "$T/st.txt" "$ROOT/template/set.html.typ"; then pass; else fail "set --print-set-html-template differs from template/set.html.typ"; fi
+expect_status "the set title page as html" 0 B set --with-html
+if [ -f set3.html ]; then pass; else fail "set3.html was not made"; fi
+# errors: a citation of a key nobody declared
+printf '# {{c:id00005}} — References\n\n{{references}} {{cite:nobody}}\n' > v3/refs.md
+expect_status "an undeclared citation fails" 1 B typst
+printf '# {{c:id00005}} — References\n\n{{references}}\n{{bib:a author=X; bogus=1}}\n' > v3/refs.md
+expect_status "an unknown bibliography field fails" 1 B check
+printf '# {{c:id00005}} — References\n\n{{bib:knuth74 author=K; title=T; year=1974}}{{bib:knuth74a author=K; title=U; year=1974}}{{bib:smith99 author=S; title=V; year=1999}}\n{{references}}\n' > v3/refs.md
+expect_status "--jobs 1 builds the same" 0 B typst --jobs 1
+else skipped=$((skipped+38)); fi
+
+# -- a scaled set: 2 volumes of 500 articles (1,000 articles, thousands of sections and tokens) in bounded time --------
+if command -v python3 >/dev/null 2>&1; then
+D=$T/scale; cd "$T" || exit 1
+python3 "$ROOT/tests/scale-gen.py" "$D" 2 500 3 > "$T/gen.txt" 2>&1; cd "$D" || exit 1
+expect_status "scaled set: check, within 120 s" 0 timeout 120 "$BUILDABOOK" check
+expect_status "scaled set: typst, within 120 s" 0 timeout 120 "$BUILDABOOK" typst
+for f in rendered/syn-1/book.typ rendered/syn-3/book.typ rendered/set.registry; do
+	if [ -f "$f" ]; then pass; else fail "scaled set: $f was not made"; fi
+done
+expect_has "scaled set: the index volume has pending pages until the PDFs exist" rendered/syn-3/index.md "term"
+else skipped=$((skipped+5)); fi
+
+# -- heading matching without a filemap: the token in the first heading names the file (an id of any length) -------
+D=$T/head; cd "$T"; new_book "$D"; cd "$D" || exit 1
+printf 'c:id0000001  One\nc:id00002  Two\nc:id000010  Ten\n' > outline.txt
+printf '# {{c:id0000001}} One\n' > chapters/x.md; printf '# {{c:id00002}} Two\n' > chapters/y.md; printf '# {{c:id000010}} Ten\n' > chapters/z.md
+expect_status "files matched by the token in the first heading (ids of 5 to 9 digits)" 0 B typst
+if [ -f rendered/x.md ] && [ -f rendered/y.md ] && [ -f rendered/z.md ]; then pass; else fail "heading matching: files missing"; fi
+expect_has "the long id is in the book" rendered/book.typ 'token: "c:id0000001"'
+
 echo "features: $ok passed, $bad failed, $skipped skipped"
 [ "$bad" -eq 0 ]

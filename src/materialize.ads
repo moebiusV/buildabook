@@ -1,5 +1,5 @@
 --  materialize.ads — the per-file pass: substitute {{tokens}}, plant page
---  markers after section headings, and split oversized tables, byte-identical
+--  markers after section headings, byte-identical
 --  to render.py's materialize_file / split_long_tables.  Also: the escape \{{, the
 --  literal-code rule, the plain Markdown mode, and the check that the sections of a
 --  chapter stand in outline order.
@@ -22,7 +22,7 @@ package Materialize is
 
    --  How a file is written.
    type Options is record
-      Markdown_Only : Boolean := False;   -- plain Markdown with real numbers: no page markers, no raw Typst, no table splitting
+      Markdown_Only : Boolean := False;   -- plain Markdown with real numbers: no page markers, no raw Typst
       Literal_Code  : Boolean := False;   -- {{ }} inside fenced code and inline code spans is left as it is
    end record;
 
@@ -33,21 +33,25 @@ package Materialize is
       Is_Token : Boolean;
       Text     : Unbounded_String;   -- the literal text, or the token body between the braces
       Line     : Natural;            -- a token: the line (1-based) its {{ stands on
+      Col      : Natural;            -- a token: the column (1-based) of its {{
       End_Line : Natural;            -- a token: the line its }} stands on
       Heading  : Boolean;            -- a token inside a heading line (## to ######)
       Lead     : Boolean;            -- a token that begins its line (only blanks and * _ > before it)
    end record;
    package Segment_Vectors is new Ada.Containers.Vectors (Positive, Segment);
 
-   function Scan (Text : String; Literal_Code : Boolean) return Segment_Vectors.Vector;
+   --  Want_Text False leaves out the literal text (only the tokens, with their places, are wanted).
+   function Scan (Text : String; Literal_Code : Boolean; Want_Text : Boolean := True) return Segment_Vectors.Vector;
 
-   --  Enforce the no-giant-tables rule: split any markdown table with more
-   --  than Max_Rows data rows, repeating the header row for each part.
-   --  Max_Rows <= 0 disables splitting.
-   function Split_Long_Tables (Text : String; Max_Rows : Natural) return String;
+   --  The text of a source file as it is rendered: with the sections in outline order (and, for the plain
+   --  Markdown copy, without the author's raw Typst).  The pre-scan of a set reads exactly this text, so that
+   --  its places agree with the places the rendering finds.
+   function Source_Text
+     (R : Tokens.Resolver; Src_Path : String; Units : Str_Sets.Set; Opts : Options;
+      Errors : in out Error_List; Warnings : in out Error_List) return String;
 
    --  Read Src_Path, put its sections in outline order (a warning each time that moves something), replace
-   --  every {{…}} token, plant the page markers, split oversized tables (unless Opts.Markdown_Only), and write
+   --  every {{…}} token, plant the page markers, and write
    --  Dst_Path.  Units are the uuids of the outline entries whose text this file is (the parents of its
    --  sections).  Appends one entry per unresolvable token to Errors and one per warning to Warnings.
    procedure Materialize_File

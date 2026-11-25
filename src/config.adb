@@ -97,6 +97,19 @@ package body Config is
                         C.Number_Map := To_Unbounded_String (Block_Text (B, "number-map"));
                         C.Literal_Code := To_Unbounded_String (Block_Text (B, "literal-code"));
                         C.Markdown_Out := To_Unbounded_String (Block_Text (B, "markdown-out"));
+                     elsif K = "set" and then not C.Set_Present then
+                        C.Set_Present := True;
+                        C.Set_Title := To_Unbounded_String (Block_Text (B, "title"));
+                        C.Set_Subtitle := To_Unbounded_String (Block_Text (B, "subtitle"));
+                        C.Set_Author := To_Unbounded_String (Block_Text (B, "author"));
+                        C.Set_Year := To_Unbounded_String (Block_Text (B, "year"));
+                        C.Set_Contents := To_Unbounded_String (Block_Text (B, "contents"));
+                        C.Set_Half_Title := To_Unbounded_String (Block_Text (B, "half-title"));
+                        C.Set_Template := To_Unbounded_String (Block_Text (B, "template"));
+                        C.Set_Html_Template := To_Unbounded_String (Block_Text (B, "html-template"));
+                        C.Set_Slug := To_Unbounded_String (Block_Text (B, "slug"));
+                        C.Notes_Numbering := To_Unbounded_String (Block_Text (B, "notes-numbering"));
+                        C.Cite_Style := To_Unbounded_String (Block_Text (B, "cite-style"));
                      elsif K = "volumes" and then C.Volumes.Is_Empty then
                         for Vi of B.Bnf_block_1 loop
                            if Vi.Bnf_body /= null and then Vi.Bnf_body.Bnf_block /= null then

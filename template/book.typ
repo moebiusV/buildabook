@@ -14,7 +14,7 @@
 //  and import cmarker's `render`.
 // ═══════════════════════════════════════════════════════════════════
 
-#import "@preview/cmarker:0.1.1": render
+#import "@preview/cmarker:0.1.8": render
 
 // ─────────────────────────────────────────────────────────────────
 //  METADATA  (per-book values; edit or override in book.conf)
@@ -150,6 +150,15 @@
 
 #set text(font: "EB Garamond", size: 12pt, lang: "en")
 #set par(justify: true, leading: 0.65em, first-line-indent: 1.5em)
+
+// Tables flow across pages wherever the page ends: the header row repeats on each page (table-repeat-header),
+// and a row is never cut in the middle.  No row count is involved; buildabook never splits a table.
+#let table-repeat-header = true
+#set table(stroke: 0.4pt + luma(150), inset: (x: 5pt, y: 4pt))
+#set table.header(repeat: table-repeat-header)
+#set table.cell(breakable: false)
+#show table: set text(size: 10pt)
+#show table: set par(justify: false, first-line-indent: 0em)
 #set strong(delta: 300)
 
 // ─────────────────────────────────────────────────────────────────

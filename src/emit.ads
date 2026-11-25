@@ -27,7 +27,8 @@ package Emit is
       Template_Path : String;
       Out_Path      : String;
       Volume        : String := "";
-      Page_Ids      : Id_Vectors.Vector := Id_Vectors.Empty_Vector);
+      Page_Ids      : Id_Vectors.Vector := Id_Vectors.Empty_Vector;
+      Half_Title    : String := "");
    --  Volume (a uuid) writes the entries of that volume only.  Page_Ids (given for a volume) makes the book end
    --  with a block that records the page of each of those ids, which `typst query` reads back as the page map.
 

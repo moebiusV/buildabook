@@ -19,6 +19,8 @@ package Build is
       Uuid    : Unbounded_String;
       Src_Dir : Unbounded_String;
       Slug    : Unbounded_String;
+      Title   : Unbounded_String;           -- the title of the volume (its v: row)
+      Label   : Unbounded_String;           -- how the volume is written: "Volume 2"
    end record;
    package Volume_Vectors is new Ada.Containers.Vectors (Positive, Volume_Source);
 
@@ -35,6 +37,10 @@ package Build is
       Volumes       : Volume_Vectors.Vector;   -- every volume of the set (sources and slugs), when the outline has volumes
       Pages_Dir     : Unbounded_String;     -- where the <slug>.pages.csv page maps of the volumes are
       Opts          : Materialize.Options;
+      Notes_Per_Volume : Boolean := False;   -- footnotes numbered per volume (default: per chapter)
+      Cite_Numbered    : Boolean := False;   -- citations as [3] (default: author-year)
+      Half_Title    : Unbounded_String;     -- raw Typst of the half-title of this volume ("" = none)
+      Registry_Path : Unbounded_String;     -- a registry file written by Make_Registry: the pre-scan of the set, read instead of repeated
    end record;
 
    --  Render one book, or one volume of a set.  Fatal problems raise Build_Error; unresolvable tokens go to
@@ -43,6 +49,17 @@ package Build is
      (Q        : Request;
       Errors   : in out Materialize.Error_List;
       Warnings : in out Materialize.Error_List);
+
+   --  Pre-scan the whole set once (the anchors, index markers, notes, citations and bibliography of every volume)
+   --  and write what it found to Path, so that the runs of the volumes (each its own process, or one after the
+   --  other) read it instead of scanning every volume again.  Problems found go to Errors and Warnings.
+   procedure Make_Registry
+     (Q : Request; Path : String;
+      Errors : in out Materialize.Error_List; Warnings : in out Materialize.Error_List);
+
+   --  The volumes (uuid, title, label as written) a registry file lists, so that a run given a registry does not
+   --  parse the outline just to find the volumes.
+   function Registry_Volumes (Path : String) return Volume_Vectors.Vector;
 
    --  The page map of a volume from `typst query` output (a JSON array of [id, page] pairs) as id,page lines.
    function Page_Map_Csv (Query_Output : String) return String;
@@ -93,6 +110,11 @@ package Build is
 
    --  Write number_map.csv for the whole outline, or the entries of one volume.
    procedure Write_Number_Map_Volume (Outline_Path : String; Number_Map : String; Volume : String);
+
+   --  The number map of the whole outline and of each volume (Volumes_Paths: uuid, path pairs), from one parse.
+   package Path_Vectors is new Ada.Containers.Vectors (Positive, Unbounded_String);
+   procedure Write_Number_Maps
+     (Outline_Path : String; Whole : String; Volumes : Volume_Vectors.Vector; Paths : Path_Vectors.Vector);
 
    --  The outline, parsed (for the CLI, which needs the volumes).
    function Parse_Outline (Outline_Path : String) return Outline.Outline_Type;

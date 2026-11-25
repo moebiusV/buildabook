@@ -75,6 +75,20 @@ package Config is
 
       Volumes    : Volume_Vectors.Vector;
 
+      --  the set block: the title page of a set of volumes, and the settings of the notes and citations
+      Set_Present   : Boolean := False;
+      Set_Title     : Unbounded_String;
+      Set_Subtitle  : Unbounded_String;
+      Set_Author    : Unbounded_String;
+      Set_Year      : Unbounded_String;
+      Set_Contents  : Unbounded_String;   --  "volumes" (default) or "chapters"
+      Set_Half_Title : Unbounded_String;  --  "yes": each volume starts with a half-title
+      Set_Template  : Unbounded_String;
+      Set_Html_Template : Unbounded_String;
+      Set_Slug      : Unbounded_String;
+      Notes_Numbering : Unbounded_String; --  "chapter" (default) or "volume"
+      Cite_Style    : Unbounded_String;   --  "author-year" (default) or "numbered"
+
       --  the cover block
       Cover_Src  : Unbounded_String;
       Cover_Out  : Unbounded_String;

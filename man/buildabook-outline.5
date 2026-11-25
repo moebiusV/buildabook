@@ -333,6 +333,47 @@ in
 leaves everything inside fenced code blocks and inline code spans as it is, escapes included; it is off by default so
 that books that resolve tokens in code keep building as they did.
 .
+.SH INDEX, NOTES AND CITATIONS
+In a set of volumes (see
+.BR VOLUMES )
+the text may hold index markers, footnotes and citations, collected across all volumes in one run:
+.PP
+.nf
+{{ix:fruit}}  {{ix:fruit!apple}}  {{ix:Z\[u00FC]rich@Zurich}}   an entry, a sub-entry, a sort key after @
+{{ix:pear|see:Fruit}}  {{ix:fruit|seealso:Cooking}}       cross-references
+{{ix:sweetness|start}} ... {{ix:sweetness|end}}           a range of pages
+{{index}}                                                 the whole index, here
+{{fn:the text of a note}}                                 a footnote (numbered per chapter or volume)
+{{notes}}  {{notes:id00001}}                              the notes of the set, or of one chapter or volume
+{{bib:key author=A; title=T; year=1999; place=P; address=URL}}   declares a work
+{{cite:key}}  {{cite:key,key2|p:12}}                      a citation: (Author 1999) or [3]
+{{references}}  {{references|cited}}                      the reference list, with where each is cited
+.fi
+.PP
+The index is collated by sort key, case-insensitive and by bytes, with sub-entries (up to three levels) and a letter
+heading for each initial; each entry lists its pages by volume ("Vol 1: 2, 7; Vol 2: 12"), read from the page maps of the
+volumes, so the numbers are exact once the build has settled.  In the plain Markdown copy an entry lists volume and section
+instead of pages.  The notes, the reference list and the index are printed where
+.B {{notes}}
+.B {{references}}
+and
+.B {{index}}
+are written; the volume that holds them (the last, as in an encyclopedia) is the notes-and-references volume.  The
+bibliography fields are
+.BR author " (several with"
+.BR "and" ),
+.BR title ,
+.BR year ,
+.BR place ,
+.BR publisher ,
+.BR address
+and
+.BR note ;
+the settings are in the
+.B set
+block of
+.BR buildabook-conf (5).
+.
 .SH ORDER OF SECTIONS
 When the section tokens in the headings of a chapter's source file are in another order than the outline rows of that chapter,
 the output is written with the sections in outline order and a warning on standard error names the file, the

@@ -249,3 +249,68 @@ volumes** ("volume chap sec page etc."), so the single-outline form was built, n
 * **For the pdp64 manual and its annex:** two volumes, the manual chapters and the annex chapters, `{{s:...}}` of
   a manual statement written in an annex row resolves to "Volume 1, §3.7.2" and the annex PDF carries the page of
   it in the manual if `{{page:...}}` is used.
+
+## Sets: the title page, the index, the back matter (2026-11-25)
+
+The author asked for what an encyclopedia has: a title page for the set, one index across the volumes, and a volume at
+the end for notes and references. Built (LANGUAGE.md has the syntax):
+
+* **The set title page.** A `set` block in `book.conf` (title, subtitle, author, year, `contents volumes|chapters`,
+  `half-title`, `template`, `html-template`, `slug`), kept apart from the metadata of each volume's template. `buildabook set`
+  writes `rendered/set/book.typ` (bindings `set-title`, `set-subtitle`, `set-author`, `set-year`, `set-contents`, `set-volumes`
+  above the template) and compiles `<slug>.pdf`, and `--with-html` the HTML. The default templates are `template/set.typ`
+  and `template/set.html.typ` (built into the program too; `set --print-set-template` prints it, and a test checks that
+  the two are the same). With `half-title yes` every volume gets a half-title page at the `// {{HALF-TITLE}}` marker of its
+  template, else before its first chapter. The default build makes the set page last.
+* **The index.** Markers `{{ix:main!sub@sortkey|see:X|seealso:Y|start|end}}` in the text, `{{index}}` where it is printed.
+  Chosen: the author puts `{{index}}` in whatever volume he wants (the last, like an encyclopedia, or a volume of
+  its own), because the mechanism needs no designated place, and the page numbers are exact, because they come from
+  the page maps of every volume, exchanged as for references to pages (the index is the biggest consumer of them; its
+  own volume is last, so its numbers settle in the second pass). Collation is by byte, case-insensitive, on the sort key
+  (the shown text unless `@key`), so it is the same on every machine. In the Markdown copy the places are the volume and the
+  section of the marker.
+* **Back matter.** There is no new kind of volume: the notes-and-references volume is the volume whose text holds
+  `{{notes}}`, `{{references}}` and the `{{bib:...}}` declarations. Footnotes are `{{fn:text}}` (the Markdown `[^1]`
+  was rejected: cmarker 0.1.8 renders neither the marks nor the definitions, the shipped template turns them into
+  page-bottom footnotes by a regular expression, and a note could not then be collected into another volume), numbered per chapter or per
+  volume (`notes-numbering`). Citations are `{{cite:key|p:12}}` in `author-year` or `numbered` style (`cite-style`), the
+  reference list is sorted, and each entry says where it is cited ("Cited on Vol 1: 3; Vol 2: 3"), as an
+  encyclopedia's back-references.
+* **The pre-scan.** A token that prints a list of what other volumes hold (the index, the notes, the references) and a note
+  that needs its number need a scan of the whole set, in document order, before any volume is rendered. It is done once
+  per stage (`rendered/set.registry`) and every volume's run, in this process or its own, reads the file; the markers get
+  an anchor id from their place (volume, file, line, column) which both the scan and the rendering compute alike.
+  Tokens inside a note (`{{fn:... {{cite:x}} ...}}`) are not supported: the first `}}` ends the note.
+
+### The pdp64 manual as a set (read-only: /home/matthew/claude/pdp64)
+
+Volume 1 is the manual (its chapters, the reference tables, the appendices as chapters), volume 2 the design notes
+(`docs/design/`: open items, pending decisions, proposals, deferred items, history), volume 3 the annex of patterns
+(`docs/annex/`: entries that cite manual statements as `{{s:...}}`, which read "Volume 1, §3.7.2" from volume 3) with
+the notes and the references: the papers and sources that the annex entries and the design notes quote by name, with their
+addresses and dates, become `{{bib:...}}` entries and `{{cite:...}}` in the text, and `{{references}}` lists each with the volumes
+and pages that cite it. A statement-level section is a nested section (`s3:`), so a cross-volume citation of a manual
+statement is a plain `{{s:id}}`. The demo of three volumes in `tests/features.sh` is that shape in miniature.
+
+## Scale (2026-11-25)
+
+The aim: a work the size of the Encyclopaedia Britannica (about 30 volumes, tens of thousands of articles as chapters,
+hundreds of thousands of sections and references, an index of several hundred thousand entries) builds in minutes, in the
+memory of a workstation. `tests/scale-gen.py` makes such a set, `tests/scale.sh` runs every stage over it and reports
+time and memory (the figures are in README.md). What was changed for it:
+
+* ids may have five to nine digits (`id0000042`), in the grammar (it always allowed any number of digits), in the anchor
+  check, in `uuid` and in the filemap matching;
+* the file lookups were quadratic: the units of a file (a pass over the outline for each of tens of thousands of files), the
+  names of a directory (an insertion sort), the headings of files without a filemap (a pass over the outline for each file),
+  the volumes of a place list (a pass over every row for each index entry), the references (a pass over every citation
+  for each work); each is now one pass or a map;
+* the scanner copies runs of text, computes the code masks only when a text has a fence (or `literal-code` is on), and
+  the section-order check reads only the heading lines; the whole book is compiled with -O2 (the measured gain: a third);
+* whole files are read in one block, into a heap buffer; the work runs in a task with a large stack (8 GiB reserved), because a
+  chapter is one string and Ada keeps strings on the stack (a 9 MB chapter crashed with the 8 MB of `ulimit -s`);
+* the volumes are built in parallel, `--jobs N` (default 4), each in a run of the program of its own, given the registry
+  of the pre-scan so that it neither scans the set nor parses the outline for its volumes again; a set build repeats
+  the passes while the page maps move, and the parent compares them (`<slug>.pages.csv`) and sums the number of page references
+  (`<slug>.foreign`) that each run leaves;
+* `BUILDABOOK_TRACE=1` prints the time of each phase of `check`.

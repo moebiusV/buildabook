@@ -1,36 +1,58 @@
---  files.adb — raw byte file I/O.
+--  files.adb — raw byte file I/O: whole files through a stream, in heap buffers (so that a file of
+--  hundreds of megabytes does not meet the stack limit).
 
-with Ada.Sequential_IO;
-with Ada.Strings.Unbounded;
+with Ada.Streams.Stream_IO;
+with Ada.Unchecked_Deallocation;
 
 package body Files is
 
-   use Ada.Strings.Unbounded;
+   use Ada.Streams;
 
-   package Char_IO is new Ada.Sequential_IO (Character);
+   type Element_Access is access Stream_Element_Array;
+   type String_Access is access String;
+   procedure Free is new Ada.Unchecked_Deallocation (Stream_Element_Array, Element_Access);
+   procedure Free is new Ada.Unchecked_Deallocation (String, String_Access);
 
    function Read (Path : String) return String is
-      F   : Char_IO.File_Type;
-      C   : Character;
-      Buf : Unbounded_String;
+      F : Stream_IO.File_Type;
    begin
-      Char_IO.Open (F, Char_IO.In_File, Path);
-      while not Char_IO.End_Of_File (F) loop
-         Char_IO.Read (F, C);
-         Append (Buf, C);
-      end loop;
-      Char_IO.Close (F);
-      return To_String (Buf);
+      Stream_IO.Open (F, Stream_IO.In_File, Path);
+      declare
+         Len  : constant Natural := Natural (Stream_IO.Size (F));
+         Str  : String_Access := new String (1 .. Len);
+         Buf  : Stream_Element_Array (1 .. Stream_Element_Offset (Len));
+         for Buf'Address use Str.all'Address;     --  the bytes are read straight into the string
+         pragma Import (Ada, Buf);
+         Last : Stream_Element_Offset;
+      begin
+         Stream_IO.Read (F, Buf, Last);
+         Stream_IO.Close (F);
+         declare
+            Result : constant String := Str (1 .. Natural (Last));
+         begin
+            Free (Str);
+            return Result;
+         end;
+      end;
+   exception
+      when others =>
+         if Stream_IO.Is_Open (F) then
+            Stream_IO.Close (F);
+         end if;
+         raise;
    end Read;
 
    procedure Write (Path : String; Content : String) is
-      F : Char_IO.File_Type;
+      F   : Stream_IO.File_Type;
+      Buf : Element_Access := new Stream_Element_Array (1 .. Stream_Element_Offset (Content'Length));
    begin
-      Char_IO.Create (F, Char_IO.Out_File, Path);
       for I in Content'Range loop
-         Char_IO.Write (F, Content (I));
+         Buf (Stream_Element_Offset (I - Content'First + 1)) := Stream_Element (Character'Pos (Content (I)));
       end loop;
-      Char_IO.Close (F);
+      Stream_IO.Create (F, Stream_IO.Out_File, Path);
+      Stream_IO.Write (F, Buf.all);
+      Stream_IO.Close (F);
+      Free (Buf);
    end Write;
 
 end Files;

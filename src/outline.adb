@@ -3,7 +3,7 @@
 --  formatters) so buildabook's designations and TOC match render.py's byte
 --  for byte.
 
-with Ada.Sequential_IO;
+with Files;
 with Ada.Strings.Fixed;
 
 with Outline_Grammar;
@@ -22,20 +22,9 @@ package body Outline is
 
    -- ── raw file read ────────────────────────────────────────────────────────
 
-   package Char_IO is new Ada.Sequential_IO (Character);
-
    function Read_File (Path : String) return String is
-      F   : Char_IO.File_Type;
-      C   : Character;
-      Buf : Unbounded_String;
    begin
-      Char_IO.Open (F, Char_IO.In_File, Path);
-      while not Char_IO.End_Of_File (F) loop
-         Char_IO.Read (F, C);
-         Append (Buf, C);
-      end loop;
-      Char_IO.Close (F);
-      return To_String (Buf);
+      return Files.Read (Path);
    end Read_File;
 
    -- ── small text helpers ───────────────────────────────────────────────────

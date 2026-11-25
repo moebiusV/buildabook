@@ -65,8 +65,8 @@ What it does
 * **Number map.** `number_map.csv` lists every entry's UUID, kind, title,
   regime, computed number, and rendered designation, for auditing a regime
   change before compiling.
-* **No giant tables.** Markdown tables longer than a page are split with the
-  header row repeated.
+* **Tables of any length.** A Markdown table is never cut at a number of rows: in the PDF it breaks at the
+  page with its header repeated and its rows whole; in the Markdown copy it is just a table.
 * **Figures** (`f:`) with a counter of their own, numbered within their chapter (`Figure 5.1`).
 * **Volumes** (`v:`): one outline for a set of books; every volume its own PDF, HTML and number map, one run
   resolves every cross-reference across volumes, volume, chapter, section and page.
@@ -130,7 +130,7 @@ The pipeline is one source, one document, one pass:
     chapters/*.md + outline.txt + filemap.txt
           |
     buildabook typst   parse the outline, number it, resolve every {{token}},
-          |            split oversized tables, and emit rendered/book.typ
+          |            and emit rendered/book.typ
     typst compile rendered/book.typ   ->   the PDF
 
 The engine parses `outline.txt` with an hbnf-generated parser, applies the
@@ -139,6 +139,46 @@ It then builds a token map (`c:id00042 -> "Chapter 42"`, and so on) and rewrites
 each chapter source, substituting tokens and planting page markers. The
 resulting Typst document imports a template and calls `#chapter(...)` once per
 entry.
+
+Size and speed
+--------------
+
+buildabook is meant to build a work of the size of an encyclopedia. `tests/scale.sh` builds a synthetic one (30 volumes and a
+notes-and-index volume, 60,000 articles as chapters, 479,000 sections, 90,000 figures, a table of 10,000 rows, a bibliography,
+about 540,000 index markers, notes and citations, 870,000 lines of outline in a 629,130-row outline, 1.5 GB of Markdown in
+60,000 files, ids of seven digits) and times every stage. On a 12-core workstation with 61 GB of memory:
+
+| stage | wall time | peak memory (largest process) |
+|---|---|---|
+| `check` (outline, 60,000 files, 1.5 GB of tokens, the pre-scan of the index, notes and citations) | 1 min 57 s | 5.6 GB |
+| `number-map` (the set and each of 31 volumes) | 19 s | 1.6 GB |
+| `typst` (31 volumes, four at a time, the index volume included) | 6 min 1 s | 6.2 GB |
+| `typst` again (the second pass for the page maps) | 6 min 20 s | 6.2 GB |
+| `markdown` (31 volumes, with the index) | 6 min 6 s | 6.2 GB |
+| `set` (the title page of the set) | 19 s | 1.6 GB |
+
+Before the work on speed the same `check` took 5 min 6 s (after the first fixes; the original passes grow with the square of
+the size, which put it at about an hour and a half when extrapolated from the 3,600-article set it was first measured on: 18 s,
+now 7 s). The causes were quadratic passes, each now one pass or a map: the units of every file (a pass over the outline for
+each of tens of thousands of files), the volumes of every index entry (a pass over all rows), the citations of every work, the
+names of a directory (an insertion sort), the headings of the files of a book without a filemap; and a scanner that copied each
+byte of a chapter through an unbounded string and re-read each heading line for each token. At 10,000 articles `check` went from 44 s to
+15 s; the whole book is also compiled with `-O2` now (a third off).
+
+What was not measured here: Typst compiling the volumes. The volumes of the synthetic set are about five times the size of
+a volume of a printed encyclopedia (2,000 articles of 20 KB, tens of thousands of pages each); a sample of two volumes of 776 and
+722 pages is built by the same script, and Typst took 4.3 s and 685 MB for the 776 pages (5.5 ms and 0.9 MB a page,
+linear in the pages: a 1,000-page volume is 6 s and 0.9 GB; a volume of 20,000 pages would be two minutes and about 17 GB, which
+is where a volume should be split). The default build of a set repeats the typst and PDF stages until the page maps stop
+changing (three passes for the sample, two when no index or cross-volume page reference depends on a page), so the cost of
+a full build is the passes times the lines above plus the Typst time of the volumes.
+
+Limits: an id is `id` and five to nine digits (999,999,999 ids); there is no limit on the number of volumes (the runs of
+`--jobs N` are processes, four at a time by default); the tens of thousands of files of a volume are read one at a time; memory
+is about 9 KB for each row of the outline (the outline, the filemap and the page maps are in memory in each process; four volumes
+at a time are four processes: 6 GB each at this size; `--jobs 1` for less); a single chapter may be hundreds of megabytes (the
+work runs in a task with a reserved 8 GiB stack, because Ada keeps a string on the stack). `BUILDABOOK_TRACE=1` prints
+the time of each phase of `check`.
 
 Configuration
 -------------

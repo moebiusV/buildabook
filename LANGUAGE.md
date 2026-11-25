@@ -385,6 +385,89 @@ a number map for each volume (`<slug>-number_map.csv`, its own entries only) bes
 (its `<slug>.pdf`, the cover and its spine from that PDF, its README); `--volume SLUG-OR-UUID` does one. `check` checks every
 volume, `markdown` writes each volume under `rendered-md/<slug>/`, and `uuid` takes the next free number over the sources of all.
 
+### The title page of the set
+
+A set has a page of its own, the title page of the whole work, from a `set` block in `book.conf` (separate from
+the title, author and year of each volume's own template):
+
+```
+set {
+    title    "The Demo Encyclopedia"
+    subtitle "A set in three volumes"
+    author   "A. Writer"
+    year     2026
+    contents chapters          # "volumes" (the default: the volumes and their titles) or "chapters" (and their chapters)
+    half-title yes             # each volume starts with a half-title: the set's title, the volume and its title
+    template "set.typ"         # optional; default book.set.typ beside book.conf if there is one, else the built-in default
+    html-template "set.html.typ"   # optional; likewise book.set.html.typ
+    slug demo                  # names demo.pdf and demo.html (default: the slug of the book)
+}
+```
+
+`buildabook set` writes `rendered/set/book.typ` and compiles `<slug>.pdf`, the set title PDF; `buildabook set --with-html`
+also compiles `<slug>.html` (Typst's HTML export), and the default build and `buildabook html` build them after the
+volumes. The page and the contents are made from this block and the outline. The template is Typst; buildabook
+writes these bindings above it: `set-title`, `set-subtitle`, `set-author`, `set-year` (strings), `set-contents`
+(`"volumes"` or `"chapters"`) and `set-volumes`, an array with one dictionary for each volume: `number`, `label`
+("Volume 2"), `title`, `pdf` (the file name of the volume's PDF) and `chapters`, an array of `(name, title)` pairs
+(the chapters, parts, divisions and front matter that are in the table of contents). The default template is
+`template/set.typ` (and `template/set.html.typ`); `buildabook set --print-set-template` and
+`--print-set-html-template` print the built-in copies to start a template of your own from.
+
+With `half-title yes` each volume's `book.typ` gets a page with the set's title and the volume before its first
+chapter. A volume's own template can place it: a line `// {{HALF-TITLE}}` in the template is replaced by the half-title
+page (as `// {{FRONT-MATTER}}` is replaced by the front-matter chapters).
+
+### The index of a set
+
+An index marker is a token in the text; it prints nothing and notes the page it stands on:
+
+```
+{{ix:fruit}}                   an entry
+{{ix:fruit!apple}}             a sub-entry (up to three levels, joined with !)
+{{ix:Zürich@Zurich}}           the text shown, then @ and the sort key
+{{ix:pear|see:Fruit}}          an entry that only points: "pear, see Fruit"
+{{ix:fruit|seealso:Cooking}}   adds "see also Cooking" to an entry
+{{ix:sweetness|start}} ... {{ix:sweetness|end}}    a range of pages: 12-15
+```
+
+`{{index}}` prints the whole index where it is written: every marker of every volume, in the document order of the
+set, collated by the sort key (the text shown without a key), case-insensitive and by bytes (no locale: the same on every
+machine); entries with the same key are one entry, sub-entries are indented under their parent, there is a letter
+heading for each initial (`#` for anything that is not a letter), and each entry lists its pages by volume: `apple, Vol 1: 2, 7;
+Vol 2: 12`. The page numbers are exact: they are read from the page maps of the volumes (below), so the build is repeated
+until they stop moving, as for references to pages of other volumes. The index is printed where the author puts
+`{{index}}`, so the author chooses the volume; the usual place, as in an encyclopedia, is the last volume (the
+notes-and-references volume of the next sections, or a volume of its own that holds only the index): the index
+volume's own pages are after everything it lists, so its numbers settle in the second pass. In the plain Markdown copy
+(`buildabook markdown`) there are no pages: an entry lists the volume and the section of each marker (`Vol 1 §2.1; Vol 2
+Chapter 1`).
+
+### Notes, citations and the bibliography
+
+* **Footnotes** are written `{{fn:the text of the note}}` where the mark goes (no tokens inside the note, and no `}}`).
+  The mark is a superscript number, numbered per chapter (the default) or per volume (`notes-numbering volume` in the
+  `set` block). The notes of every volume are collected by `{{notes}}` (all of them, grouped by chapter: "Vol 1,
+  Chapter 3 — Title", the notes numbered, each with the page of its mark) or `{{notes:id}}` (the notes of one chapter
+  or one volume), in whatever volume the author writes it: the notes volume is the volume that holds this token. A
+  note with no `{{notes}}` anywhere is a warning. In the Markdown copy the mark is `<sup>3</sup>` and the notes give the
+  section instead of the page.
+* **The bibliography** is declared once, anywhere (usually in the notes volume):
+  `{{bib:knuth74 author=Knuth, Donald E.; title=Structured programming with go to statements; year=1974; place=New York;
+  publisher=ACM; address=https://doi.org/10.1145/356635.356640}}` (fields separated by `;`, in any order: `author`
+  (several with ` and `), `title`, `year`, `place`, `publisher`, `address`, `note`). The declaration prints nothing; a
+  duplicate key or an unknown field is an error.
+* **Citations** are `{{cite:knuth74}}`, `{{cite:knuth74,smith99}}` and `{{cite:knuth74|p:12}}` (a page of the work). The style
+  is the `cite-style` of the `set` block: `author-year` (the default) writes `(Knuth 1974)`, `(Smith et al. 1999; Knuth
+  1974a)` (two authors: `Smith and Doe`, more: `Smith et al.`; the same author and year for several entries get a, b, c in the
+  order of the list) and `numbered` writes `[3]`, the place in the sorted list of references. A key nobody declared is an error.
+* **`{{references}}`** prints the reference list, sorted by the surname of the first author, year and title, and
+  after each entry where it is cited, like an encyclopedia's "cited on": `Cited on Vol 1: 3; Vol 2: 3.` (the volume
+  and page of every citation; the sections in the Markdown copy). `{{references|cited}}` lists only the entries that are cited.
+
+Index markers, notes, citations and the reference list need a set (a `v:` row in the outline: a one-volume set will do),
+because their pages come from the page maps. They also work in the plain Markdown copy of a set.
+
 ---
 
 ## Plain Markdown: `buildabook markdown`
@@ -434,6 +517,42 @@ An outline entry with no matching source file is a warning, not an error: the
 entry produces no pages yet. Unresolvable `{{tokens}}` in prose are reported
 with file and line, rendered as `{{ERROR:...}}` in the written file, and fail the stage (exit status 1; the exit
 status of every stage is in buildabook(1)).
+
+---
+
+## Tables
+
+A Markdown table is one table, however long. buildabook never cuts a table: not at a number of rows, and not in the
+Markdown copy, where it is just a table. In the PDF the table breaks where the page ends: the template
+(`template/book.typ`) sets the tables so that the header row is repeated at the top of each page (`table-repeat-header`,
+a binding of the template, `true` by default: set it to `false` for no repeat) and a row is never cut in the middle
+(`#set table.cell(breakable: false)`); Typst keeps the header from being left alone at the foot of a page. (Older
+versions of buildabook cut a table every 40 rows, a rule inherited from the Python tool it replaced; and the shipped template
+used cmarker 0.1.1, which does not read tables at all: it now uses 0.1.8, as the books that had a table did.)
+
+The cut every 40 rows was a performance workaround ("Typst choked on 10,000-row tables"). It is not needed with the Typst
+of today, and chopping the table in chunks does not help either; measured with typst 0.15.1 on one table of five columns
+(some wide cells, some long cells) in a chapter of the shipped template:
+
+| rows | pages | native, breakable table | the same table in chunks of 40, 200, 1000 rows |
+|---|---|---|---|
+| 500 | 100 | 0.7 s, 134 MB | |
+| 2,000 | 476 | 2.1 s, 440 MB | |
+| 10,000 | 2,351 | 9.7 s, 2.0 GB | 9.0 s, 8.6 s, 8.6 s; 2.1 GB, 2.06 GB, 2.0 GB |
+| 50,000 | 12,766 | 53.5 s, 10 GB | |
+
+The cost is linear in the pages (about 4 ms and 0.85 MB a page for this table, against 2.2 ms and 0.5 MB a page for
+plain paragraphs), whatever the size of the table, so a table of 10,000 rows is ten seconds and two gigabytes of
+Typst, and one of 50,000 rows is a minute and ten. Those are the figures of the Typst that compiles the volume; a
+volume with such a table needs the memory for it.
+
+
+## Size
+
+The grammar and the engine are built for large works. An id is `id` followed by five to nine digits (so a set may have up to 999,999,999 entries
+of every kind; existing five-digit ids are unchanged); a set has any number of volumes and a volume any number of
+files; `--jobs N` builds N volumes at once. README.md has the measured figures of a synthetic set of 30 volumes, 60,000 articles and
+a 540,000-entry index (`tests/scale.sh`), and the limits.
 
 ---
 

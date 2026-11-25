@@ -21,7 +21,7 @@ project Buildabook is
    end Builder;
 
    package Compiler is
-      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa");
+      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa", "-O2");
    end Compiler;
 
 end Buildabook;

@@ -112,6 +112,48 @@ the directory of
 .IR rendered-md ).
 .RE
 .TP
+.B set
+A block for a set of volumes: the title page of the whole work and the settings of its notes and citations:
+.RS
+.TP
+.BR title ", " subtitle ", " author ", " year
+the title page (the title, author and year of the set, apart from those of each volume's own template);
+.TP
+.B contents
+.B volumes
+(the default: the volumes and their titles) or
+.B chapters
+(and their chapters) on the title page;
+.TP
+.B half-title
+.B yes
+gives each volume a half-title page;
+.TP
+.BR template ", " html-template
+the Typst template of the title page of the set (default
+.IR book.set.typ ,
+.IR book.set.html.typ ,
+else the built-in default);
+.TP
+.B slug
+names
+.IR slug .pdf
+and
+.IR slug .html
+(default: the slug of the book);
+.TP
+.B notes-numbering
+.B chapter
+(the default) or
+.BR volume :
+the footnotes restart at each chapter or at each volume;
+.TP
+.B cite-style
+.B author-year
+(the default) or
+.BR numbered .
+.RE
+.TP
 .B volumes
 A block that describes the volumes of a set (an outline with
 .B v:

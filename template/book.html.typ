@@ -16,7 +16,7 @@
 //  "ch-" plus its file name without ".md", so a link can go straight to a chapter.
 // -------------------------------------------------------------------
 
-#import "@preview/cmarker:0.1.1": render
+#import "@preview/cmarker:0.1.8": render
 
 // -------------------------------------------------------------------
 //  METADATA  (per-book values; edit or override in book.conf)

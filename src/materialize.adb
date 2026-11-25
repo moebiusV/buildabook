@@ -1,6 +1,7 @@
 --  materialize.adb — the per-file pass, byte-identical to render.py.
 
 with Ada.Exceptions;
+with Ada.Unchecked_Deallocation;
 with Ada.Strings.Fixed;
 
 with Files;
@@ -66,127 +67,6 @@ package body Materialize is
       return To_String (Acc);
    end Join_Lines;
 
-   -- ── no-giant-tables rule ─────────────────────────────────────────────────
-
-   --  TABLE_SEP_RE: ^\s*\|[\s:|\-]+\|?\s*$
-   function Is_Table_Sep (Line : String) return Boolean is
-      First : Natural := Line'First;
-      Last  : Natural := Line'Last;
-      Count : Natural;
-   begin
-      while First <= Last and then Is_Space (Line (First)) loop
-         First := First + 1;
-      end loop;
-      while Last >= First and then Is_Space (Line (Last)) loop
-         Last := Last - 1;
-      end loop;
-      if First > Last or else Line (First) /= '|' then
-         return False;
-      end if;
-      if Last > First and then Line (Last) = '|' then
-         Last := Last - 1;   -- optional trailing |
-      end if;
-      Count := 0;
-      for I in First + 1 .. Last loop
-         if Line (I) = ' ' or else Line (I) = ASCII.HT
-           or else Line (I) = ':' or else Line (I) = '|' or else Line (I) = '-'
-         then
-            Count := Count + 1;
-         else
-            return False;
-         end if;
-      end loop;
-      return Count > 0;
-   end Is_Table_Sep;
-
-   --  line.lstrip().startswith('|')
-   function Starts_With_Pipe (Line : String) return Boolean is
-      I : Natural := Line'First;
-   begin
-      while I <= Line'Last and then Is_Space (Line (I)) loop
-         I := I + 1;
-      end loop;
-      return I <= Line'Last and then Line (I) = '|';
-   end Starts_With_Pipe;
-
-   function Split_Long_Tables (Text : String; Max_Rows : Natural) return String is
-   begin
-      if Max_Rows <= 0 then
-         return Text;
-      end if;
-
-      declare
-         Lines : Line_Vectors.Vector := Split_Lines (Text);
-         Acc   : Line_Vectors.Vector;
-         I     : Natural := 1;
-         N     : constant Natural := Natural (Lines.Length);
-      begin
-         while I <= N loop
-            declare
-               Line : constant String := To_String (Lines (I));
-            begin
-               if I < N and then Starts_With_Pipe (Line)
-                 and then Is_Table_Sep (To_String (Lines (I + 1)))
-               then
-                  declare
-                     Header : constant String := Line;
-                     Sep    : constant String := To_String (Lines (I + 1));
-                     J      : Natural := I + 2;
-                     Data   : Line_Vectors.Vector;
-                  begin
-                     while J <= N loop
-                        declare
-                           D : constant String := To_String (Lines (J));
-                        begin
-                           exit when not Starts_With_Pipe (D);
-                        end;
-                        Data.Append (Lines (J));
-                        J := J + 1;
-                     end loop;
-
-                     if Natural (Data.Length) > Max_Rows then
-                        declare
-                           K  : Natural := 1;
-                           DN : constant Natural := Natural (Data.Length);
-                        begin
-                           while K <= DN loop
-                              if K > 1 then
-                                 Acc.Append (Null_Unbounded_String);
-                              end if;
-                              Acc.Append (To_Unbounded_String (Header));
-                              Acc.Append (To_Unbounded_String (Sep));
-                              declare
-                                 Limit : constant Natural :=
-                                   Natural'Min (K + Max_Rows - 1, DN);
-                              begin
-                                 for M in K .. Limit loop
-                                    Acc.Append (Data (M));
-                                 end loop;
-                                 K := Limit + 1;
-                              end;
-                           end loop;
-                        end;
-                     else
-                        Acc.Append (To_Unbounded_String (Header));
-                        Acc.Append (To_Unbounded_String (Sep));
-                        for M in 1 .. Natural (Data.Length) loop
-                           Acc.Append (Data (M));
-                        end loop;
-                     end if;
-
-                     I := J;
-                  end;
-               else
-                  Acc.Append (Lines (I));
-                  I := I + 1;
-               end if;
-            end;
-         end loop;
-
-         return Join_Lines (Acc);
-      end;
-   end Split_Long_Tables;
-
    function Is_Heading (Line : String) return Boolean is
       N : Natural := 0;
       I : Natural := Line'First;
@@ -210,8 +90,11 @@ package body Materialize is
    --  lines themselves included) and, separately, inside an inline code span (`...` on one line).
    type Mask_Array is array (Natural range <>) of Boolean;
 
+   type Mask_Access is access Mask_Array;
+   procedure Free_Mask is new Ada.Unchecked_Deallocation (Mask_Array, Mask_Access);
+
    procedure Code_Masks
-     (Text : String; Fenced, Inline : out Mask_Array) is
+     (Text : String; Fenced, Inline : in out Mask_Array) is
       P          : Natural := Text'First;
       In_Fence   : Boolean := False;
       Fence_Ch   : Character := '`';
@@ -325,9 +208,24 @@ package body Materialize is
       end loop;
    end Code_Masks;
 
-   function Scan (Text : String; Literal_Code : Boolean) return Segment_Vectors.Vector is
-      Fenced : Mask_Array (Text'Range);
-      Inline : Mask_Array (Text'Range);
+   --  does the text have a run of three backticks or tildes?  (one pass; the code masks are needed only if it does)
+   function Has_Fence (Text : String) return Boolean is
+   begin
+      for I in Text'First .. Text'Last - 2 loop
+         if (Text (I) = '`' or else Text (I) = '~') and then Text (I + 1) = Text (I) and then Text (I + 2) = Text (I) then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Has_Fence;
+
+   function Scan (Text : String; Literal_Code : Boolean; Want_Text : Boolean := True) return Segment_Vectors.Vector is
+      --  the code masks are needed only when the text has a fence or the book asks for literal code
+      Need_Masks : constant Boolean := Text'Length > 0 and then (Literal_Code or else Has_Fence (Text));
+      Fenced_P : Mask_Access := new Mask_Array (Text'First .. (if Need_Masks then Text'Last else Text'First - 1));
+      Inline_P : Mask_Access := new Mask_Array (Text'First .. (if Need_Masks then Text'Last else Text'First - 1));
+      Fenced : Mask_Array renames Fenced_P.all;
+      Inline : Mask_Array renames Inline_P.all;
       Result : Segment_Vectors.Vector;
       Lit    : Unbounded_String;       -- the literal text collected since the last token
       P      : Natural := Text'First;
@@ -337,34 +235,67 @@ package body Materialize is
       procedure Flush is
       begin
          if Length (Lit) > 0 then
-            Result.Append (Segment'(Is_Token => False, Text => Lit, Line => 0, Heading => False, Lead => False, End_Line => 0));
+            Result.Append (Segment'(Is_Token => False, Text => Lit, Line => 0, Col => 0, Heading => False, Lead => False, End_Line => 0));
             Lit := Null_Unbounded_String;
          end if;
       end Flush;
+
+      procedure Put (S : String) is
+      begin
+         if Want_Text then
+            Append (Lit, S);
+         end if;
+      end Put;
+
+      function Is_Fenced (K : Natural) return Boolean is
+      begin
+         return Need_Masks and then Fenced (K);
+      end Is_Fenced;
 
       function Is_Literal (K : Natural) return Boolean is
       begin
          return Literal_Code and then (Fenced (K) or else Inline (K));
       end Is_Literal;
 
-      function Line_Text return String is
-         E : constant Natural := Ada.Strings.Fixed.Index (Text (Line_Start .. Text'Last), String'(1 => ASCII.LF));
+      --  is the line that starts at Line_Start a heading (## to ######)?  Looks at its first characters only.
+      function Heading_Line return Boolean is
+         N : Natural := 0;
+         I : Natural := Line_Start;
       begin
-         return (if E = 0 then Text (Line_Start .. Text'Last) else Text (Line_Start .. E - 1));
-      end Line_Text;
+         while I <= Text'Last and then Text (I) = '#' loop
+            N := N + 1;
+            I := I + 1;
+         end loop;
+         return N in 2 .. 6 and then I <= Text'Last and then (Text (I) = ' ' or else Text (I) = ASCII.HT);
+      end Heading_Line;
    begin
       if Text'Length = 0 then
+         Free_Mask (Fenced_P);
+         Free_Mask (Inline_P);
          return Result;
       end if;
-      Code_Masks (Text, Fenced, Inline);
+      if Need_Masks then
+         Code_Masks (Text, Fenced, Inline);
+      end if;
       while P <= Text'Last loop
-         if Text (P) = ASCII.LF then
-            Append (Lit, ASCII.LF);
+         if Text (P) /= ASCII.LF and then Text (P) /= '\' and then Text (P) /= '{' then
+            --  plain text: a run of it is copied at once
+            declare
+               Q : Natural := P + 1;
+            begin
+               while Q <= Text'Last and then Text (Q) /= ASCII.LF and then Text (Q) /= '\' and then Text (Q) /= '{' loop
+                  Q := Q + 1;
+               end loop;
+               Put (Text (P .. Q - 1));
+               P := Q;
+            end;
+         elsif Text (P) = ASCII.LF then
+            Put (String'(1 => ASCII.LF));
             Line := Line + 1;
             P := P + 1;
             Line_Start := P;
-         elsif Is_Literal (P) then
-            Append (Lit, Text (P));
+         elsif Need_Masks and then Is_Literal (P) then
+            Put (String'(1 => Text (P)));
             P := P + 1;
          elsif Text (P) = '\' then
             --  a run of backslashes directly before {{ : an odd run escapes the braces (\{{ is a literal {{),
@@ -372,45 +303,45 @@ package body Materialize is
             declare
                K : Natural := P;
             begin
-               while K <= Text'Last and then Text (K) = '\' and then not Is_Literal (K) loop
+               while K <= Text'Last and then Text (K) = '\' and then not (Need_Masks and then Is_Literal (K)) loop
                   K := K + 1;
                end loop;
-               if K < Text'Last and then Text (K) = '{' and then Text (K + 1) = '{' and then not Is_Literal (K) then
+               if K < Text'Last and then Text (K) = '{' and then Text (K + 1) = '{' and then not (Need_Masks and then Is_Literal (K)) then
                   declare
                      N : constant Natural := K - P;
                   begin
                      for X in 1 .. N / 2 loop
-                        Append (Lit, '\');
+                        Put ("\");
                      end loop;
                      if N mod 2 = 1 then
-                        Append (Lit, "{{");
+                        Put ("{{");
                         P := K + 2;
                      else
                         P := K;
                      end if;
                   end;
                else
-                  Append (Lit, Text (P .. K - 1));
+                  Put (Text (P .. K - 1));
                   P := K;
                end if;
             end;
-         elsif P < Text'Last and then Text (P) = '{' and then Text (P + 1) = '{' then
+         elsif P < Text'Last and then Text (P + 1) = '{' then
             declare
                Q : constant Natural := Ada.Strings.Fixed.Index (Text (P + 2 .. Text'Last), "}}");
             begin
                if Q = 0 then
-                  Append (Lit, "{{");
+                  Put ("{{");
                   P := P + 2;
                else
                   Flush;
                   declare
-                     LT   : constant String := Line_Text;
                      Lead : Boolean := True;
                      End_Line : Natural := Line;
                   begin
                      for K in Line_Start .. P - 1 loop
                         if Text (K) not in ' ' | '*' | '_' | '>' | ASCII.HT then
                            Lead := False;
+                           exit;
                         end if;
                      end loop;
                      for K in P .. Q loop
@@ -420,7 +351,8 @@ package body Materialize is
                      end loop;
                      Result.Append
                        (Segment'(Is_Token => True, Text => To_Unbounded_String (Text (P + 2 .. Q - 1)),
-                                 Line => Line, Heading => Is_Heading (LT) and then End_Line = Line,
+                                 Line => Line, Col => P - Line_Start + 1,
+                                 Heading => Heading_Line and then End_Line = Line and then not Is_Fenced (P),
                                  Lead => Lead, End_Line => End_Line));
                      Line := End_Line;
                   end;
@@ -434,24 +366,30 @@ package body Materialize is
                end if;
             end;
          else
-            Append (Lit, Text (P));
+            Put (String'(1 => Text (P)));
             P := P + 1;
          end if;
       end loop;
       Flush;
+      Free_Mask (Fenced_P);
+      Free_Mask (Inline_P);
       return Result;
    end Scan;
 
    --  The plain Markdown copy has no Typst in it: the <!--raw-typst ...--> comments the author wrote (page breaks,
    --  layout) are taken out, except inside fenced code and code spans, where they are text.
    function Strip_Raw_Typst (Text : String) return String is
-      Fenced : Mask_Array (Text'Range);
-      Inline : Mask_Array (Text'Range);
+      Fenced_P : Mask_Access := new Mask_Array (Text'Range);
+      Inline_P : Mask_Access := new Mask_Array (Text'Range);
+      Fenced : Mask_Array renames Fenced_P.all;
+      Inline : Mask_Array renames Inline_P.all;
       Result : Unbounded_String;
       P      : Natural := Text'First;
       Open   : constant String := "<!--raw-typst";
    begin
       if Text'Length = 0 then
+         Free_Mask (Fenced_P);
+         Free_Mask (Inline_P);
          return Text;
       end if;
       Code_Masks (Text, Fenced, Inline);
@@ -480,6 +418,8 @@ package body Materialize is
             P := P + 1;
          end if;
       end loop;
+      Free_Mask (Fenced_P);
+      Free_Mask (Inline_P);
       return To_String (Result);
    end Strip_Raw_Typst;
 
@@ -505,6 +445,7 @@ package body Materialize is
                Where    : constant String := Src_Path & ":" & Ada.Strings.Fixed.Trim (Natural'Image (S.Line), Ada.Strings.Left) & ": ";
             begin
                begin
+                  Tokens.Set_Position (Src_Path, S.Line, S.Col);
                   Append (Rendered, Tokens.Resolve (R, To_String (S.Text)));
                   declare
                      W : constant String := Tokens.Take_Warning;
@@ -546,40 +487,123 @@ package body Materialize is
       end record;
       package Seg_Vectors is new Ada.Containers.Vectors (Positive, Seg);
 
-      Segs  : constant Segment_Vectors.Vector := Scan (Text, Literal_Code);
       Found : Seg_Vectors.Vector;
       Ordered : Boolean := True;
       First_Bad : Natural := 0;
+
+      --  the section tokens of the heading lines (## {{s:id}} Title), found by walking the lines: a heading line
+      --  is looked at for "{{s:" (not escaped, not in a code span or fence), nothing else is read
+      procedure Find_Sections is
+         P         : Natural := Text'First;
+         Line      : Natural := 0;
+         In_Fence  : Boolean := False;
+         Fence_Ch  : Character := '`';
+         Fence_Len : Natural := 0;
+      begin
+         while P <= Text'Last loop
+            declare
+               E : Natural := P;
+            begin
+               while E <= Text'Last and then Text (E) /= ASCII.LF loop
+                  E := E + 1;
+               end loop;
+               Line := Line + 1;
+               declare
+                  Last : constant Natural := E - 1;       --  the line is Text (P .. Last)
+                  I    : Natural := P;
+                  Fn   : Natural := 0;
+               begin
+                  --  fences
+                  while I <= Last and then I < P + 4 and then Text (I) = ' ' loop
+                     I := I + 1;
+                  end loop;
+                  if I <= Last and then (Text (I) = '`' or else Text (I) = '~') then
+                     declare
+                        Ch : constant Character := Text (I);
+                        J  : Natural := I;
+                     begin
+                        while J <= Last and then Text (J) = Ch loop
+                           J := J + 1;
+                        end loop;
+                        if In_Fence then
+                           if Ch = Fence_Ch and then J - I >= Fence_Len and then Strip_WS (Text (J .. Last)) = "" then
+                              In_Fence := False;
+                           end if;
+                           Fn := 1;
+                        elsif J - I >= 3 and then (Ch = '~' or else Ada.Strings.Fixed.Index (Text (J .. Last), "`") = 0) then
+                           In_Fence := True;
+                           Fence_Ch := Ch;
+                           Fence_Len := J - I;
+                           Fn := 1;
+                        end if;
+                     end;
+                  end if;
+                  if Fn = 0 and then not In_Fence and then Last > P and then Text (P) = '#' then
+                     --  a heading: ## to ######, a blank, then the title
+                     declare
+                        H : Natural := P;
+                     begin
+                        while H <= Last and then Text (H) = '#' loop
+                           H := H + 1;
+                        end loop;
+                        if H - P in 2 .. 6 and then H <= Last and then (Text (H) = ' ' or else Text (H) = ASCII.HT) then
+                           --  the first {{s: that is not escaped and not in a code span
+                           declare
+                              K     : Natural := H;
+                              Ticks : Natural := 0;
+                           begin
+                              while K + 3 <= Last loop
+                                 if Text (K) = '`' then
+                                    Ticks := Ticks + 1;
+                                 elsif Text (K) = '{' and then Text (K + 1) = '{' and then Text (K + 2) = 's' and then Text (K + 3) = ':' then
+                                    declare
+                                       Bs : Natural := 0;
+                                       B  : Natural := K;
+                                    begin
+                                       while B > P and then Text (B - 1) = '\' loop
+                                          Bs := Bs + 1;
+                                          B := B - 1;
+                                       end loop;
+                                       if Bs mod 2 = 0 and then not (Literal_Code and then Ticks mod 2 = 1) then
+                                          declare
+                                             Q : constant Natural := Ada.Strings.Fixed.Index (Text (K + 4 .. Last), "}}");
+                                          begin
+                                             if Q /= 0 then
+                                                declare
+                                                   Rest : constant String := Text (K + 4 .. Q - 1);
+                                                   Pipe : constant Natural := Ada.Strings.Fixed.Index (Rest, "|");
+                                                   Uuid : constant String :=
+                                                     Strip_WS (if Pipe = 0 then Rest else Rest (Rest'First .. Pipe - 1));
+                                                begin
+                                                   if R.O.By_Uuid.Contains (Uuid)
+                                                     and then Units.Contains (To_String (R.O.Rows (R.O.By_Uuid.Element (Uuid)).Parent))
+                                                     and then R.O.Rows (R.O.By_Uuid.Element (Uuid)).K = Outline.Section
+                                                   then
+                                                      Found.Append (Seg'(First => Line, Idx => R.O.By_Uuid.Element (Uuid)));
+                                                   end if;
+                                                end;
+                                             end if;
+                                          end;
+                                          exit;       --  the first one counts
+                                       end if;
+                                    end;
+                                 end if;
+                                 K := K + 1;
+                              end loop;
+                           end;
+                        end if;
+                     end;
+                  end if;
+               end;
+               P := E + 1;
+            end;
+         end loop;
+      end Find_Sections;
    begin
       if Units.Is_Empty then
          return Text;
       end if;
-      for S of Segs loop
-         if S.Is_Token and then S.Heading then
-            declare
-               B : constant String := Strip_WS (To_String (S.Text));
-            begin
-               if B'Length > 2 and then B (B'First .. B'First + 1) = "s:" then
-                  declare
-                     Rest : constant String := B (B'First + 2 .. B'Last);
-                     Pipe : constant Natural := Ada.Strings.Fixed.Index (Rest, "|");
-                     Uuid : constant String := Strip_WS (if Pipe = 0 then Rest else Rest (Rest'First .. Pipe - 1));
-                  begin
-                     if R.O.By_Uuid.Contains (Uuid)
-                       and then Units.Contains (To_String (R.O.Rows (R.O.By_Uuid.Element (Uuid)).Parent))
-                       and then R.O.Rows (R.O.By_Uuid.Element (Uuid)).K = Outline.Section
-                     then
-                        if not Found.Is_Empty and then Found.Last_Element.First = S.Line then
-                           null;       --  two section tokens in one heading: the first one counts
-                        else
-                           Found.Append (Seg'(First => S.Line, Idx => R.O.By_Uuid.Element (Uuid)));
-                        end if;
-                     end if;
-                  end;
-               end if;
-            end;
-         end if;
-      end loop;
+      Find_Sections;
 
       for K in 2 .. Natural (Found.Length) loop
          if Found (K).Idx < Found (K - 1).Idx then
@@ -698,6 +722,15 @@ package body Materialize is
 
    -- ── materialize one file ─────────────────────────────────────────────────
 
+   function Source_Text
+     (R : Tokens.Resolver; Src_Path : String; Units : Str_Sets.Set; Opts : Options;
+      Errors : in out Error_List; Warnings : in out Error_List) return String is
+      Text0 : constant String :=
+        (if Opts.Markdown_Only then Strip_Raw_Typst (Files.Read (Src_Path)) else Files.Read (Src_Path));
+   begin
+      return Reorder_Sections (R, Text0, Src_Path, Units, Opts.Literal_Code, Errors, Warnings);
+   end Source_Text;
+
    procedure Materialize_File
      (R        : Tokens.Resolver;
       Src_Path : String;
@@ -707,17 +740,14 @@ package body Materialize is
       Errors   : in out Error_List;
       Warnings : in out Error_List) is
 
-      Text0 : constant String :=
-        (if Opts.Markdown_Only then Strip_Raw_Typst (Files.Read (Src_Path)) else Files.Read (Src_Path));
-      Text  : constant String :=
-        Reorder_Sections (R, Text0, Src_Path, Units, Opts.Literal_Code, Errors, Warnings);
+      Text  : constant String := Source_Text (R, Src_Path, Units, Opts, Errors, Warnings);
 
       Marks    : Mark_Vectors.Vector;     --  planted after a section heading (the line after the blank one)
       Fig_Marks : Mark_Vectors.Vector;    --  planted at the end of the line that starts with a figure's token
       Seen_Fig : Str_Sets.Set;
    begin
       if not Opts.Markdown_Only then
-         for S of Scan (Text, Opts.Literal_Code) loop
+         for S of Scan (Text, Opts.Literal_Code, Want_Text => False) loop
             if S.Is_Token then
                declare
                   Tok_Body : constant String := Strip_WS (To_String (S.Text));
@@ -764,8 +794,14 @@ package body Materialize is
       declare
          Acc   : constant Unbounded_String :=
            Substitute (R, Text, Src_Path, Opts.Literal_Code, Errors, Warnings);
-         Lines : Line_Vectors.Vector := Split_Lines (To_String (Acc));
       begin
+         if Marks.Is_Empty and then Fig_Marks.Is_Empty then
+            Files.Write (Dst_Path, To_String (Acc));       --  nothing to plant: the text as it is
+            return;
+         end if;
+         declare
+            Lines : Line_Vectors.Vector := Split_Lines (To_String (Acc));
+         begin
          for M of Fig_Marks loop
             if M.Line + 1 <= Natural (Lines.Length) then
                Append (Lines (M.Line + 1), " <!--raw-typst #pgan(""" & To_String (M.Uuid) & """)-->");
@@ -782,10 +818,8 @@ package body Materialize is
             end;
          end loop;
 
-         Files.Write
-           (Dst_Path,
-            (if Opts.Markdown_Only then Join_Lines (Lines)
-             else Split_Long_Tables (Join_Lines (Lines), 40)));
+         Files.Write (Dst_Path, Join_Lines (Lines));
+         end;
       end;
    end Materialize_File;
 
@@ -798,8 +832,7 @@ package body Materialize is
       Opts     : Options;
       Errors   : in out Error_List;
       Warnings : in out Error_List) is
-      Text : constant String :=
-        Reorder_Sections (R, Files.Read (Src_Path), Src_Path, Units, Opts.Literal_Code, Errors, Warnings);
+      Text : constant String := Source_Text (R, Src_Path, Units, Opts, Errors, Warnings);
       Ignored : constant Unbounded_String :=
         Substitute (R, Text, Src_Path, Opts.Literal_Code, Errors, Warnings);
    begin

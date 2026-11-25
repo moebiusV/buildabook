@@ -1,4 +1,4 @@
---  materialize_tests.adb — the materialize pass: the no-giant-tables rule
+--  materialize_tests.adb — the materialize pass: tables passing whole
 --  and per-file token resolution errors.
 
 with AUnit; use AUnit;
@@ -37,21 +37,23 @@ package body Materialize_Tests is
       return To_String (B);
    end Table;
 
+   --  a table is never cut: the PDF breaks it at the page, the Markdown is just a table
    procedure Test_Table_Split (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
-      Whole  : constant String := Table (45);
-      Split  : constant String := Materialize.Split_Long_Tables (Whole, 40);
-      Small  : constant String := Materialize.Split_Long_Tables (Table (3), 40);
+      Outline_Path : constant String := "/tmp/bba-test-tab-outline.txt";
+      Src_Path     : constant String := "/tmp/bba-test-tab.md";
+      Dst_Path     : constant String := "/tmp/bba-test-tab-out.md";
+      Whole        : constant String := Table (500);
+      R            : Tokens.Resolver;
+      Errors       : Materialize.Error_List;
    begin
-      --  A short table passes through untouched (one header).
-      Assert (Ada.Strings.Fixed.Count (Small, "| Col1 | Col2 |") = 1,
-              "a short table keeps a single header");
-
-      --  45 rows at a 40-row cap split into two tables (two headers).
-      Assert (Ada.Strings.Fixed.Count (Split, "| Col1 | Col2 |") = 2,
-              "an oversized table repeats its header once per part");
-      Assert (Ada.Strings.Fixed.Count (Split, "|---|---|") = 2,
-              "each split part repeats the separator");
+      Files.Write (Outline_Path, "c:id00001  C" & ASCII.LF);
+      R.O := Outline.Load (Outline_Path);
+      Files.Write (Src_Path, Whole);
+      Materialize.Materialize_File (R, Src_Path, Dst_Path, Errors);
+      Assert (Files.Read (Dst_Path) = Whole, "a 500-row table passes through untouched");
+      Assert (Ada.Strings.Fixed.Count (Files.Read (Dst_Path), "| Col1 | Col2 |") = 1,
+              "one header, no split");
    end Test_Table_Split;
 
    procedure Test_Scan (T : in out Test_Case'Class) is
@@ -118,7 +120,7 @@ package body Materialize_Tests is
 
    procedure Register_Tests (T : in out Test) is
    begin
-      Registration.Register_Routine (T, Test_Table_Split'Access, "table splitting");
+      Registration.Register_Routine (T, Test_Table_Split'Access, "tables are not split");
       Registration.Register_Routine (T, Test_Check_File'Access, "resolution error reporting");
       Registration.Register_Routine (T, Test_Scan'Access, "scanner: escape, code");
    end Register_Tests;
