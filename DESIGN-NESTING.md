@@ -1,0 +1,185 @@
+# Design: nested sections, layer shifts, and the layers above the chapter
+
+Status: a design, not implemented.  Written 2026-11-25 at the author's request.  Nothing in the engine changes
+until the author has read and approved it.
+
+## Decisions (the author's own words, 2026-11-25) and what is still to work out
+
+DECIDED: sections nest to any depth, numbered N.M.Y.X and so on ("sections with subsections and subsubsections,
+like N.M.Y.X if we wanted").  Details: see below.
+
+DECIDED: the depth of a section is written in the outline with one character, so that a subsection moves up or
+down a level by changing that one character ("we can move a subsection up or down a level just by changing one
+character in the outline"; the author likes the `s1:` `s2:` `s3:` form).
+
+DECIDED: `s+` and `s-` go down or up one layer without numbering anything ("s+ s- to go up or down a layer
+without actually numbering them"), because one should not jump more than one layer at a time.
+
+DECIDED: everything that switches between Arabic and Roman numerals (and letters) continues to work, at every
+depth.
+
+DECIDED (as a question to settle): parts and volumes, so that the classic books of "books" and "volumes" can be
+made (the Lord of the Rings printed two "Books" in each physical volume).  Details: the last section.
+
+Details tbd are marked "details tbd".
+
+## What exists today (so that nothing is lost)
+
+* Entry kinds: `c` chapter, `p` part, `a` appendix, `d` division, `n` front matter, `u` unlisted, `s` section
+  ("§N", Arabic, resets at each chapter, division, front-matter or unlisted entry), `k` sub-entry ("§N.M" with
+  N the chapter number and M the minor of the `idNNNNN.MINOR` UUID).
+* Directives, positional, per prefix: `label` (with a short form after `|`), `number` (`arabic`, `roman`,
+  `roman-lower`, `letter`, `none`), `count` (restart the counter, one shot), `default`, `none` (`none:title`,
+  `none:toc`, `none:label`, `none:number`).
+* Tokens in the prose: `{{s:id02104}}` renders "§3"; flags `|n` (number only), `|s` (short form), `|page`.
+* `number_map.csv`, the audit of every number, and `check`.
+* Parts exist and work: `p:label:Book` and `p:number:roman` give "Book I", "Book II".  There is one level of
+  part.  Chapter numbers do NOT restart at a part (the counter is continuous; `c:count:1` restarts it by hand).
+* Volumes do not exist.  The README says so: the book is one Typst document and splitting it is a Makefile
+  matter.  anwealdaboc made `book_volume2.typ` by hand.
+
+## Nested sections
+
+### Syntax
+
+```
+s:id01100   Plain section          # depth 1, as today
+s1:id01100  Same section           # depth 1, written out
+s2:id01101  A subsection           # depth 2
+s3:id01102  A subsubsection        # depth 3
+```
+
+* `s` with no digit is `s1`, so every existing outline is unchanged.
+* The digit is the depth (1 to 9).  Moving a subsection from depth 2 to depth 3 is `s2:` to `s3:`.
+* A bare `s` does not become `s0`; there is no depth 0 (the chapter is the parent).
+
+### The one-layer rule
+
+A section's depth may be at most one more than the depth of the entry before it in the same chapter (the first
+section of a chapter is depth 1).  Going UP is free: `s3` followed by `s1` is fine.  Going DOWN more than one
+layer is an error, reported with the line and the two depths, because it would skip a number that does not
+exist ("section id01102 is depth 3 but the section before it is depth 1; add a depth-2 section or use s2").  This
+is also what makes "change one character" safe: changing `s2` to `s4` is caught at once.
+
+### Layer shifts: `s+` and `s-`
+
+Two lines that number nothing and make no entry:
+
+```
+s1:id01100  Alpha                  # §1
+s+                                 # go down one layer
+s:id01101   Beta                   # §1.1   (a bare s takes the current layer)
+s:id01102   Gamma                  # §1.2
+s+
+s:id01103   Delta                  # §1.2.1
+s-                                 # up one layer
+s:id01104   Epsilon                # §1.3
+s-
+s:id01105   Zeta                   # §2
+```
+
+* The current layer starts at 1 at each chapter, division, front-matter or unlisted entry.
+* `s+` makes the current layer one deeper; it is an error unless a section at the current layer came just before
+  (there must be something to go under).  `s-` makes it one shallower; it is an error at layer 1.  So a shift is
+  never more than one layer, by construction.
+* A bare `s:` takes the current layer.  An explicit `sN:` is allowed too, is checked against the one-layer rule,
+  and SETS the current layer to N, so the two forms mix without surprises (and a block can be pasted from a file
+  that uses the other form).
+* Details tbd: whether the line is written `s+` or `s+:` to match the directive syntax; whether `s+`/`s-` may
+  carry a count (`s++`) (the author prefers one at a time; not planned).
+
+### Counters and restarts
+
+* One counter for each depth.  A new section at depth d resets the counters of every depth greater than d.  A new
+  chapter, division, front-matter or unlisted entry resets all of them (as the single section counter does now).
+* `s2:count:5` (the existing `count` directive, one shot, now per depth) makes the next depth-2 section number 5.
+
+### Numerals, letters and labels at every depth (what keeps working)
+
+The existing directives gain an optional depth digit on the prefix and are positional exactly as now:
+
+```
+s:number:arabic                    # every depth: arabic        -> §1.2.3
+s2:number:letter                   # depth 2: A, B, C           -> §1.A
+s3:number:roman-lower              # depth 3: i, ii, iii        -> §1.A.ii
+s1:label:Article                   # depth 1 gets a label
+s1:number:roman                    #                            -> Article II
+s2:label:Section                   # depth 2 gets a label       -> Section 3
+```
+
+* `s:directive:value` (no digit) sets the state of ALL depths from that point; `s2:directive:value` sets depth 2
+  only, from that point.  Later lines win, as with every positional directive.
+* Styles are the existing ones (`arabic`, `roman`, `roman-lower`, `letter`, `none`); each depth has its own.
+  Details tbd: a lowercase letter style (`letter-lower`) if wanted.
+* Switching a book between Arabic and Roman, at the chapter, the part, the section or any depth, is therefore one
+  directive line, as it is today.
+
+### How a nested section is displayed
+
+* A depth with a LABEL shows its label and its OWN number only: "Article II", "Section 3".
+* A depth with NO label shows "§" and the path of the numbers of the consecutive unlabelled depths down to it,
+  starting after the nearest labelled ancestor: with no labels "§1.2.3"; with depth 1 labelled Article and
+  depths 2 and 3 not, depth 2 is "§1" and depth 3 is "§1.2".
+* Cross-reference flags: `|n` is this depth's own number ("3"); a new `|f` is the full chain from the first depth
+  down, "Article II, §1.2" (details tbd; the default is the display above).
+* `{{s:id01102}}` in prose uses the display above, so a moved or renumbered section updates every reference, as
+  chapters do.
+
+### `k` sub-entries stay as they are
+
+`k` is the §N.M of the speedrun book: N is the CHAPTER number and M comes from the UUID's minor.  It is not a
+nested section (a section's first number is the section's own counter, not the chapter's) and is left alone, so
+speedrun renders byte for byte as today.
+
+### Headings and the table of contents
+
+* Markdown: the author writes the heading level of the depth: `##` for depth 1, `###` for depth 2, `####` for
+  depth 3.  `check` warns when the heading level and the depth disagree.
+* Template: `template/book.typ` and `template/book.html.typ` already style heading levels 2 and 3; levels 4 to 6
+  get styles of their own (details tbd: sizes), and the table of contents depth is a `book.conf` setting
+  (`toc-depth`, default as now).
+
+### Grammar, engine, files
+
+* `grammars/outline.hbnf`: the section prefix may be followed by a digit; two new line forms `s+` and `s-`.
+  The parser is regenerated with hbnf (`grammars/regen.sh`).
+* `src/outline.adb`: a `Depth` and a layer in the load state, a counter for each depth, the one-layer checks, the
+  display rule above; `Row` gains `Depth`.
+* `number_map.csv`: a `depth` column appended at the end (the existing columns do not move).
+* Tests (aunit): numbering of nested sections, the restarts, the one-layer errors, `s+`/`s-` with a bare `s`,
+  mixing `sN:` with the shifts, every number style at every depth, labels and the path rule, the references
+  `{{s:...}}` with `|n` and `|f`, and that the existing books (anwealdaboc, speedrun, viking-poets and the
+  pdp64 manuals) build to the same files as before.
+* Docs: `LANGUAGE.md`, `README.md`, `man/buildabook.1`, `NEWS`.
+
+## Layers above the chapter: volumes, books and parts
+
+What the author wants: "books" and "volumes" as in a 19th-century novel or the Lord of the Rings (a printed
+volume holds two "Books", each with its own chapters).
+
+What exists: one level of part (`p`, Roman by default, any label: "Book I").  Not there: a layer above the part
+(a volume), chapter numbers that restart in each part, and one output per volume.
+
+Design (details tbd, to be settled before any code):
+
+* A second part-like kind, `v` for volume, above `p`.  `v:label:Volume`, `v:number:roman` as for every kind;
+  titles and the table of contents show volume, then book (part), then chapters.
+* A scope for chapter numbers: a directive `c:restart:p` (restart at each part), `c:restart:v` (at each
+  volume) or `c:restart:none` (continuous, the default, as now), so a chapter can read "Book II, Chapter 1".
+  The same `restart` scope for appendices.
+* Output per volume: `buildabook typst --volume N` (or `volumes` in `book.conf`) writes one Typst document, one
+  PDF and one number map for each volume, with the page numbers continuing or restarting as `book.conf` says.
+  The default is the whole book in one document, as now.
+* Cross-references across volumes still resolve (the number map is the whole book's); a reference that points
+  into another volume can render as "Volume II, Book I, Chapter 3" through the `|f` flag.
+* Whether `v` and `p` become one nested "part" with a depth digit like the sections (`p1`, `p2`) is an open
+  choice: one mechanism, but `p1` and `v` read differently in an outline.
+
+## Order of work, once approved
+
+1. Nested sections with the one-layer rule and the numerals (no volumes yet).
+2. `s+` and `s-`.
+3. Heading and table-of-contents support in the templates; `check` warnings.
+4. Volumes, the `restart` scopes and per-volume output.
+
+Each step keeps every existing outline building to the same output, tested against the four books.
