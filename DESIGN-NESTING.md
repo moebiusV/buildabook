@@ -18,8 +18,8 @@ without actually numbering them"), because one should not jump more than one lay
 DECIDED: everything that switches between Arabic and Roman numerals (and letters) continues to work, at every
 depth.
 
-DECIDED (as a question to settle): parts and volumes, so that the classic books of "books" and "volumes" can be
-made (the Lord of the Rings printed two "Books" in each physical volume).  Details: the last section.
+DECIDED: parts are the "Books" inside a book (nothing new needed); volumes are the books of a multi-book set
+(an encyclopedia, a trilogy) that can cross-reference each other.  Details: the section Parts, "Books" and volumes.
 
 Details tbd are marked "details tbd".
 
@@ -174,34 +174,43 @@ book (no `k`) are unaffected.
   pdp64 manuals) build to the same files as before.
 * Docs: `LANGUAGE.md`, `README.md`, `man/buildabook.1`, `NEWS`.
 
-## Layers above the chapter: volumes, books and parts
+## Parts, "Books" and volumes
 
-What the author wants: "books" and "volumes" as in a 19th-century novel or the Lord of the Rings (a printed
-volume holds two "Books", each with its own chapters).
+DECIDED (the author, 2026-11-25): a PART is enough for the "Books" inside a book (the Lord of the Rings printed two
+"Books" in each physical volume: `p:label:Book`, `p:number:roman`).  No new kind, no restart scope is needed for
+that; parts exist and work today.  (Chapter numbers continue across parts unless `c:count:1` restarts them.)
 
-What exists: one level of part (`p`, Roman by default, any label: "Book I").  Not there: a layer above the part
-(a volume), chapter numbers that restart in each part, and one output per volume.
+DECIDED: a VOLUME is a different thing, a top-level construct for multi-book sets: an encyclopedia, a trilogy, a
+series.  Each volume is its own book, with its own directory, outline, configuration, PDF and cover.  The set
+keeps them together so that the volumes can CROSS-REFERENCE each other ("so volumes can xref each other"), as an
+encyclopedia does: topic Antelope, volume 2, page x.
 
-Design (details tbd, to be settled before any code):
+Sketch (details tbd, to be settled before any code of this part):
 
-* A second part-like kind, `v` for volume, above `p`.  `v:label:Volume`, `v:number:roman` as for every kind;
-  titles and the table of contents show volume, then book (part), then chapters.
-* A scope for chapter numbers: a directive `c:restart:p` (restart at each part), `c:restart:v` (at each
-  volume) or `c:restart:none` (continuous, the default, as now), so a chapter can read "Book II, Chapter 1".
-  The same `restart` scope for appendices.
-* Output per volume: `buildabook typst --volume N` (or `volumes` in `book.conf`) writes one Typst document, one
-  PDF and one number map for each volume, with the page numbers continuing or restarting as `book.conf` says.
-  The default is the whole book in one document, as now.
-* Cross-references across volumes still resolve (the number map is the whole book's); a reference that points
-  into another volume can render as "Volume II, Book I, Chapter 3" through the `|f` flag.
-* Whether `v` and `p` become one nested "part" with a depth digit like the sections (`p1`, `p2`) is an open
-  choice: one mechanism, but `p1` and `v` read differently in an outline.
+* A series file at the top, an index mapping volume names to directories:
+
+  ```
+  # series.txt
+  v:antelope   vol-01-a-to-b      Volume 1, A to B
+  v:zebra      vol-02-c-to-z      Volume 2, C to Z
+  ```
+
+  Each directory is an ordinary book (its own `outline.txt`, `book.conf`, chapters), buildable alone.
+* `buildabook series` builds every volume and writes ONE combined number map for the set, so that a reference
+  can point into another volume.  A reference names the volume: `{{c:antelope:id00042}}` ("Volume 1, Chapter 3"
+  or the volume's own wording), with the page flag `|page` giving the page in that volume.  Within one volume
+  the existing references are unchanged.
+* Page references across volumes need the other volume's page numbers, so the series build is two passes (build
+  all, read the page markers of every volume, build again with them), as one book's page references work today.
+* Whether the volume names are also a heading level in a combined set title page, a combined index, or a
+  per-volume range of chapter numbers is left open.
+* Nothing in this part changes how a single book builds.
 
 ## Order of work, once approved
 
 1. Nested sections with the one-layer rule and the numerals (no volumes yet).
 2. `s+` and `s-`.
 3. Heading and table-of-contents support in the templates; `check` warnings.
-4. Volumes, the `restart` scopes and per-volume output.
+4. Volumes: the series file, the combined number map, cross-volume references (a separate piece of work).
 
 Each step keeps every existing outline building to the same output, tested against the four books.
