@@ -125,11 +125,33 @@ s2:label:Section                   # depth 2 gets a label       -> Section 3
 * `{{s:id01102}}` in prose uses the display above, so a moved or renumbered section updates every reference, as
   chapters do.
 
-### `k` sub-entries stay as they are
+### `k` sub-entries become a form of nested section (byte-identical for speedrun)
 
-`k` is the §N.M of the speedrun book: N is the CHAPTER number and M comes from the UUID's minor.  It is not a
-nested section (a section's first number is the section's own counter, not the chapter's) and is left alone, so
-speedrun renders byte for byte as today.
+The author asked (2026-11-25) whether `k:` can be ported to `s:` with byte-identical output.  As first written,
+this design could not: `k` differs from a nested section in three ways.
+
+1. The first number of a `k` is the number of the CHAPTER ("§3.7" is the 7th stack of chapter 3); a nested
+   section's path starts at its own counters ("§1.2").
+2. The second number is NAMED, not counted: it is the minor of the `idNNNNN.MINOR` UUID (gaps and any order are
+   fine), not a position.
+3. `k` rows say `stack` in `number_map.csv`, and the prose and the headings write `{{k:id00003.7}}`.
+
+So the design gains two options and one rule (details tbd for names), and then `k` is just a spelling of a
+nested section:
+
+* A path ROOT: `s:root:chapter` makes the display path of a section begin with the chapter's number ("§3",
+  "§3.7", "§3.7.1"); `s:root:section` (the default) is the path described above.
+* A number STYLE taken from the UUID: `s:number:minor` numbers a section by the minor of its UUID instead of by
+  a counter (the counters of its children still reset as for any section).
+* `k:idNNNNN.MINOR` is defined as `s1` with `root:chapter` and `number:minor` in force, and `{{k:...}}` stays
+  a valid token; both are kept for ever as the short form, so no source file has to change.  `number_map.csv`
+  keeps `stack` in the `kind` column for a `k` entry.
+
+Acceptance test: the speedrun book, built by the engine before and after the change, gives byte-identical
+rendered chapters, `book.typ` and `number_map.csv` (it has 16 `k` entries and 46 rendered files today, which is
+the baseline recorded on 2026-11-25).  A second test writes the same outline with `s1`, `root:chapter` and
+`number:minor` spelled out and checks the same text, and a third checks that the nested paths of an ordinary
+book (no `k`) are unaffected.
 
 ### Headings and the table of contents
 
