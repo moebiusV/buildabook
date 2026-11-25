@@ -91,7 +91,9 @@ package body Emit is
          Append (Buf, S);
       end Emit;
    begin
-      Emit ("uuid,kind,title,label,short,style,n,rendered,parent" & ASCII.CR & ASCII.LF);
+      --  a depth column is added at the end only when an outline has nested sections, so that the number
+      --  map of every other book stays byte for byte as it was
+      Emit ("uuid,kind,title,label,short,style,n,rendered,parent" & (if O.Nested then ",depth" else "") & ASCII.CR & ASCII.LF);
 
       for I in 1 .. Natural (O.Rows.Length) loop
          declare
@@ -110,6 +112,9 @@ package body Emit is
             Emit (Csv_Field ((if E.Has_N then Dec (E.N) else "")) & ",");
             Emit (Csv_Field (Outline.Display (E)) & ",");
             Emit (Csv_Field (To_String (E.Parent)));
+            if O.Nested then
+               Emit ("," & Csv_Field ((if E.K = Outline.Section then Dec (E.Depth) else "")));
+            end if;
             Emit (ASCII.CR & ASCII.LF);
          end;
       end loop;

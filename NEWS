@@ -1,6 +1,9 @@
 buildabook NEWS — user-visible changes
 
 0.1.0  (unreleased)
+  * Nested sections: s1: to s9: (s: is s1:), numbered §N.M.Y, one layer deeper at a time, with s+ and s- to
+    go down or up a layer without numbering anything; the number and label directives work at every depth
+    (s2:number:letter, s1:label:Article). See LANGUAGE.md and DESIGN-NESTING.md.
   * Initial release: outline-language book builder extracted from the three
     book projects (recheboc, speedrun, viking-poets) into one Ada program.
   * buildabook html: render with an HTML template (book.html.typ, default in

@@ -1,2 +1,11 @@
+2026-11-25  David Walther
+
+	* Nested sections (DESIGN-NESTING.md): grammars/outline.hbnf takes a depth digit after the prefix and the lines
+	  s+ and s-; the parser is regenerated with hbnf of 2026-10-22 (which reproduces the old parser byte for byte
+	  from the old grammar).  outline.adb: counters, styles and labels for each depth, the one-layer rule with the
+	  file and line in the error, s+ and s-, the path display (§1.2.3), Row.Depth and Row.Path; emit.adb: a depth
+	  column in number_map.csv only when the outline is nested, so every other book is byte for byte as before.
+	  tests/nested.sh and tests/nested/ (run by make check).
+
 See the git history for the authoritative change log.  NEWS holds the
 user-visible summary; this file exists for GNU packaging conventions.

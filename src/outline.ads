@@ -34,6 +34,8 @@ package Outline is
       Style          : Number_Style := No_Number;
       Suppress_Title : Boolean := False;
       Toc            : Boolean := True;
+      Depth          : Positive := 1;      -- a section's depth: 1 (s, s1) to 9 (s9); 1 for every other kind
+      Path           : Unbounded_String;   -- a section's path of numbers, "1.2.3" (without the sign); "" for every other kind
    end record;
 
    package Row_Vectors is new Ada.Containers.Vectors (Positive, Row);
@@ -46,6 +48,7 @@ package Outline is
    type Outline_Type is record
       Rows    : Row_List;
       By_Uuid : Uuid_Maps.Map;
+      Nested  : Boolean := False;   -- True when a section is deeper than 1 (number_map.csv then has a depth column)
    end record;
 
    Outline_Error : exception;

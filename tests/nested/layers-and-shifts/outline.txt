@@ -1,0 +1,13 @@
+c:id00001  First Chapter
+s1:id01100  Alpha
+s+
+s:id01101   Beta
+s:id01102   Gamma
+s+
+s:id01103   Delta
+s-
+s:id01104   Epsilon
+s-
+s:id01105   Zeta
+c:id00002  Second Chapter
+s:id01200   Restart

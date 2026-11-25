@@ -1,7 +1,10 @@
 # Design: nested sections, layer shifts, and the layers above the chapter
 
-Status: a design, not implemented.  Written 2026-11-25 at the author's request.  Nothing in the engine changes
-until the author has read and approved it.
+Status (2026-11-25): written at the author's request.  IMPLEMENTED: the nested sections (`s1:` to `s9:`), the
+one-layer rule, `s+` and `s-`, the numerals, labels and counts at every depth, the path display, the `depth`
+column in `number_map.csv` (nested outlines only) and the tests (`tests/nested.sh`).  NOT YET: `k` as a form of
+nested section (`root:chapter`, `number:minor`), `|f`, the heading-level checks and the template styles for
+levels 4 to 6, and the volumes.
 
 ## Decisions (the author's own words, 2026-11-25) and what is still to work out
 

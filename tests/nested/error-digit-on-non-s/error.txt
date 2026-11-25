@@ -1,0 +1,1 @@
+outline.txt:2: a depth digit belongs to s only: p2

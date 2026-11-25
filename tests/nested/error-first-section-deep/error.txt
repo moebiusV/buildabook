@@ -1,0 +1,1 @@
+outline.txt:2: section s:id01100 is depth 2 but no section comes before it in this chapter

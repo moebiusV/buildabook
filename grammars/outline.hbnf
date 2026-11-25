@@ -5,8 +5,9 @@
 ; on into the next line; each line, blank or not, ends with an LF.  (The
 ; engine appends an LF to the file text, so a last line without one parses.)
 ;
-;   content   = prefix ":" uuid [ title ]          c:id00001  Title
-;   directive = prefix ":" name ":" value          c:label:Warrant|Wt
+;   content   = prefix [ depth ] ":" uuid [ title ]  c:id00001  Title     s2:id01101  A subsection
+;   directive = prefix [ depth ] ":" name ":" value  c:label:Warrant|Wt   s2:number:letter
+;   shift     = "s+" | "s-"                          go down or up one layer of sections, numbering nothing
 ;   name is a fixed keyword set; value is free text (a title with no limit on
 ;   what it holds: words, `|`, digits, blanks inside).
 
@@ -19,9 +20,10 @@ whitespace ws
 ; -- structure (the root is the FIRST rule) --------------------------------
 outline   = *( line )
 line      = [ entry ] eol
-entry     = content | directive
-content   = prefix COLON uuid [ title ]
-directive = prefix COLON tail
+entry     = content | directive | shift
+content   = prefix [ depth ] COLON uuid [ title ]
+directive = prefix [ depth ] COLON tail
+shift     = 's' shift_dir
 tail      = name COLON value
 value     = [ title ]
 eol       = LF
@@ -31,6 +33,10 @@ name      = "label" | "number" | "count" | "default" | "none"
 
 ; -- tokens ------------------------------------------------------------------
 prefix     = 'c' | 'p' | 'a' | 'd' | 'n' | 'u' | 's' | 'k'
+; the depth of a section, one digit: s1 (= s), s2, s3 ... s9.  The grammar lets any prefix
+; carry one; the engine refuses it on any prefix but s.
+depth      = %x31-39
+shift_dir  = '+' | '-'
 ; a uuid is one token: "id" + digits, or "id" + digits.digits (the k-stack
 ; minor).  The "id" prefix marks it as a name, not a number.  Flat alternation
 ; so hbnf emits a single scanner, not a colliding [ PERIOD 1*DIGIT ] pair.

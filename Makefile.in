@@ -5,7 +5,7 @@
 # and the install layout).  Standard targets:
 #
 #   all      build the `buildabook` executable (gprbuild -P buildabook.gpr)
-#   check    run the aunit test suite (tests/)
+#   check    run the aunit test suite and the nested-section tests (tests/)
 #   install  install buildabook + the man page (+ git hooks, see install-hooks)
 #   uninstall  remove what install put in place
 #   clean    remove build artifacts
@@ -53,6 +53,7 @@ check: $(BIN)
 	else \
 		echo "check: no aunit tests present yet (tests/ is empty)"; \
 	fi
+	BUILDABOOK=./$(BIN) sh tests/nested.sh
 
 install: all
 	$(INSTALL) -d "$(DESTDIR)$(bindir)"

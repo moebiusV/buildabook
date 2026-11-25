@@ -80,6 +80,42 @@ package body Outline_Grammar.Parser is
       Cp := Natural (C); return N;
    end Decode_Utf8;
 
+   function Scan_Bnf_shift (S : String; Pos, Len : Natural) return Natural is
+      Cp   : Natural;
+      N    : Natural;
+      Best : Natural := 0;
+      Off  : Natural;
+      Ok   : Boolean;
+   begin
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 115 and then Cp <= 115);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 43 and then Cp <= 43);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok and then Off > Best then Best := Off; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 115 and then Cp <= 115);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 45 and then Cp <= 45);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok and then Off > Best then Best := Off; end if;
+      return Best;
+   end Scan_Bnf_shift;
+
    function Scan_Bnf_value (S : String; Pos, Len : Natural) return Natural is
       type Table is array (Natural range <>) of Natural;
       Lo    : constant Table := (33, 1, 11, 14, 1, 11, 14, 1, 11, 14, 1, 11, 14, 1, 1);
@@ -410,6 +446,36 @@ package body Outline_Grammar.Parser is
 
    function Scan_Bnf_content_1 (S : String; Pos, Len : Natural) return Natural is
       type Table is array (Natural range <>) of Natural;
+      Lo    : constant Table := (49, 1, 1);
+      Hi    : constant Table := (57, 0, 0);
+      To    : constant Table := (1, 0, 0);
+      First : constant Table := (0, 1, 1);
+      Acc   : constant Table := (1, 1, 0);
+      I     : Natural := Pos;
+      Best  : Natural := 0;
+      St    : Natural := 0;
+      Cp, N, K : Natural;
+   begin
+      loop
+         if Acc (St) /= 0 then Best := I - Pos; end if;
+         exit when I > Len;
+         N := Decode_Utf8 (S, I, Len, Cp);
+         exit when N = 0;
+         K := First (St);
+         while K < First (St + 1)
+           and then not (Cp >= Lo (K) and then Cp <= Hi (K))
+         loop
+            K := K + 1;
+         end loop;
+         exit when K = First (St + 1);
+         St := To (K);
+         I := I + N;
+      end loop;
+      return Best;
+   end Scan_Bnf_content_1;
+
+   function Scan_Bnf_content_2 (S : String; Pos, Len : Natural) return Natural is
+      type Table is array (Natural range <>) of Natural;
       Lo    : constant Table := (33, 1, 11, 14, 1, 11, 14, 1, 11, 14, 1, 11, 14, 1, 1);
       Hi    : constant Table := (1114111, 9, 12, 1114111, 9, 12, 1114111, 9, 12, 1114111, 9, 12, 1114111, 0, 0);
       To    : constant Table := (1, 2, 3, 4, 2, 3, 4, 2, 3, 4, 2, 3, 4, 0, 0);
@@ -436,7 +502,37 @@ package body Outline_Grammar.Parser is
          I := I + N;
       end loop;
       return Best;
-   end Scan_Bnf_content_1;
+   end Scan_Bnf_content_2;
+
+   function Scan_Bnf_directive_1 (S : String; Pos, Len : Natural) return Natural is
+      type Table is array (Natural range <>) of Natural;
+      Lo    : constant Table := (49, 1, 1);
+      Hi    : constant Table := (57, 0, 0);
+      To    : constant Table := (1, 0, 0);
+      First : constant Table := (0, 1, 1);
+      Acc   : constant Table := (1, 1, 0);
+      I     : Natural := Pos;
+      Best  : Natural := 0;
+      St    : Natural := 0;
+      Cp, N, K : Natural;
+   begin
+      loop
+         if Acc (St) /= 0 then Best := I - Pos; end if;
+         exit when I > Len;
+         N := Decode_Utf8 (S, I, Len, Cp);
+         exit when N = 0;
+         K := First (St);
+         while K < First (St + 1)
+           and then not (Cp >= Lo (K) and then Cp <= Hi (K))
+         loop
+            K := K + 1;
+         end loop;
+         exit when K = First (St + 1);
+         St := To (K);
+         I := I + N;
+      end loop;
+      return Best;
+   end Scan_Bnf_directive_1;
 
    type Text_Access is access constant String;
 
@@ -673,6 +769,7 @@ package body Outline_Grammar.Parser is
    function Parse_Bnf_entry (P : in out Parser) return Bnf_entry_Type;
    function Parse_Bnf_content (P : in out Parser) return Bnf_content_Type;
    function Parse_Bnf_directive (P : in out Parser) return Bnf_directive_Type;
+   function Parse_Bnf_shift (P : in out Parser) return Bnf_shift_Type;
    function Parse_Bnf_tail (P : in out Parser) return Bnf_tail_Type;
    function Parse_Bnf_value (P : in out Parser) return Bnf_value_Type;
    function Parse_Bnf_eol (P : in out Parser) return Bnf_eol_Type;
@@ -685,6 +782,8 @@ package body Outline_Grammar.Parser is
    function Parse_Str (P : in out Parser) return Str_Type;
    function Parse_Bnf_line_1 (P : in out Parser) return Bnf_line_1_Type;
    function Parse_Bnf_content_1 (P : in out Parser) return Bnf_content_1_Type;
+   function Parse_Bnf_content_2 (P : in out Parser) return Bnf_content_2_Type;
+   function Parse_Bnf_directive_1 (P : in out Parser) return Bnf_directive_1_Type;
 
    function Body_Of_Bnf_outline (P : in out Parser) return Bnf_outline_Type is
    R : Bnf_outline_Type;
@@ -775,6 +874,21 @@ package body Outline_Grammar.Parser is
             when Parse_Error => null;
          end;
          P.Pos := Save;
+         declare
+            R : Bnf_entry_Type;
+         begin
+            Skip_Ws (P);
+            declare
+               N : constant Natural := Scan_Bnf_shift (P.Text.all, P.Pos, Limit (P));
+            begin
+               if N = 0 then Fail (P, "shift"); end if;
+               R.Bnf_shift := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+            end;
+            return R;
+         exception
+            when Parse_Error => null;
+         end;
+         P.Pos := Save;
          Fail (P, "a entry");
          return R;
       end;
@@ -807,6 +921,12 @@ package body Outline_Grammar.Parser is
       end;
       Skip_Ws (P);
       declare
+         N : constant Natural := Scan_Bnf_content_1 (P.Text.all, P.Pos, Limit (P));
+      begin
+         R.Bnf_content_1 := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+      end;
+      Skip_Ws (P);
+      declare
          N : constant Natural := Scan_Bnf_COLON (P.Text.all, P.Pos, Limit (P));
       begin
          if N = 0 then Fail (P, "COLON"); end if;
@@ -821,9 +941,9 @@ package body Outline_Grammar.Parser is
       end;
       Skip_Ws (P);
       declare
-         N : constant Natural := Scan_Bnf_content_1 (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Bnf_content_2 (P.Text.all, P.Pos, Limit (P));
       begin
-         R.Bnf_content_1 := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+         R.Bnf_content_2 := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
       end;
       return R;
    end Body_Of_Bnf_content;
@@ -855,6 +975,12 @@ package body Outline_Grammar.Parser is
       end;
       Skip_Ws (P);
       declare
+         N : constant Natural := Scan_Bnf_directive_1 (P.Text.all, P.Pos, Limit (P));
+      begin
+         R.Bnf_directive_1 := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+      end;
+      Skip_Ws (P);
+      declare
          N : constant Natural := Scan_Bnf_COLON (P.Text.all, P.Pos, Limit (P));
       begin
          if N = 0 then Fail (P, "COLON"); end if;
@@ -880,6 +1006,34 @@ package body Outline_Grammar.Parser is
          raise;
    end Parse_Bnf_directive;
 
+   function Body_Of_Bnf_shift (P : in out Parser) return Bnf_shift_Type is
+   R : Bnf_shift_Type;
+   begin
+      declare
+         N : constant Natural := Scan_Bnf_shift (P.Text.all, P.Pos, Limit (P));
+      begin
+         if N = 0 then Fail (P, "shift"); end if;
+         R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
+         P.Pos := P.Pos + N;
+         return R;
+      end;
+   end Body_Of_Bnf_shift;
+
+   function Parse_Bnf_shift (P : in out Parser) return Bnf_shift_Type is
+   begin
+      Enter (P, 6);
+      declare
+         R : constant Bnf_shift_Type := Body_Of_Bnf_shift (P);
+      begin
+         P.Depth := P.Depth - 1;
+         return R;
+      end;
+   exception
+      when Parse_Error =>
+         P.Depth := P.Depth - 1;
+         raise;
+   end Parse_Bnf_shift;
+
    function Body_Of_Bnf_tail (P : in out Parser) return Bnf_tail_Type is
    R : Bnf_tail_Type;
    begin
@@ -903,7 +1057,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Bnf_tail (P : in out Parser) return Bnf_tail_Type is
    begin
-      Enter (P, 6);
+      Enter (P, 7);
       declare
          R : constant Bnf_tail_Type := Body_Of_Bnf_tail (P);
       begin
@@ -931,7 +1085,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Bnf_value (P : in out Parser) return Bnf_value_Type is
    begin
-      Enter (P, 7);
+      Enter (P, 8);
       declare
          R : constant Bnf_value_Type := Body_Of_Bnf_value (P);
       begin
@@ -959,7 +1113,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Bnf_eol (P : in out Parser) return Bnf_eol_Type is
    begin
-      Enter (P, 8);
+      Enter (P, 9);
       declare
          R : constant Bnf_eol_Type := Body_Of_Bnf_eol (P);
       begin
@@ -992,7 +1146,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Bnf_name (P : in out Parser) return Bnf_name_Type is
    begin
-      Enter (P, 9);
+      Enter (P, 10);
       declare
          R : constant Bnf_name_Type := Body_Of_Bnf_name (P);
       begin
@@ -1020,7 +1174,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Bnf_prefix (P : in out Parser) return Bnf_prefix_Type is
    begin
-      Enter (P, 10);
+      Enter (P, 11);
       declare
          R : constant Bnf_prefix_Type := Body_Of_Bnf_prefix (P);
       begin
@@ -1048,7 +1202,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Bnf_uuid (P : in out Parser) return Bnf_uuid_Type is
    begin
-      Enter (P, 11);
+      Enter (P, 14);
       declare
          R : constant Bnf_uuid_Type := Body_Of_Bnf_uuid (P);
       begin
@@ -1076,7 +1230,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Bnf_COLON (P : in out Parser) return Bnf_COLON_Type is
    begin
-      Enter (P, 24);
+      Enter (P, 27);
       declare
          R : constant Bnf_COLON_Type := Body_Of_Bnf_COLON (P);
       begin
@@ -1104,7 +1258,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Word (P : in out Parser) return Word_Type is
    begin
-      Enter (P, 25);
+      Enter (P, 28);
       declare
          R : constant Word_Type := Body_Of_Word (P);
       begin
@@ -1132,7 +1286,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Int (P : in out Parser) return Int_Type is
    begin
-      Enter (P, 26);
+      Enter (P, 29);
       declare
          R : constant Int_Type := Body_Of_Int (P);
       begin
@@ -1160,7 +1314,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Str (P : in out Parser) return Str_Type is
    begin
-      Enter (P, 27);
+      Enter (P, 30);
       declare
          R : constant Str_Type := Body_Of_Str (P);
       begin
@@ -1194,7 +1348,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Bnf_line_1 (P : in out Parser) return Bnf_line_1_Type is
    begin
-      Enter (P, 28);
+      Enter (P, 31);
       declare
          R : constant Bnf_line_1_Type := Body_Of_Bnf_line_1 (P);
       begin
@@ -1222,7 +1376,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Bnf_content_1 (P : in out Parser) return Bnf_content_1_Type is
    begin
-      Enter (P, 29);
+      Enter (P, 32);
       declare
          R : constant Bnf_content_1_Type := Body_Of_Bnf_content_1 (P);
       begin
@@ -1235,6 +1389,62 @@ package body Outline_Grammar.Parser is
          raise;
    end Parse_Bnf_content_1;
 
+   function Body_Of_Bnf_content_2 (P : in out Parser) return Bnf_content_2_Type is
+   R : Bnf_content_2_Type;
+   Save : Natural;
+   begin
+      declare
+         N : constant Natural := Scan_Bnf_content_2 (P.Text.all, P.Pos, Limit (P));
+      begin
+         R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
+         P.Pos := P.Pos + N;
+         return R;
+      end;
+   end Body_Of_Bnf_content_2;
+
+   function Parse_Bnf_content_2 (P : in out Parser) return Bnf_content_2_Type is
+   begin
+      Enter (P, 33);
+      declare
+         R : constant Bnf_content_2_Type := Body_Of_Bnf_content_2 (P);
+      begin
+         P.Depth := P.Depth - 1;
+         return R;
+      end;
+   exception
+      when Parse_Error =>
+         P.Depth := P.Depth - 1;
+         raise;
+   end Parse_Bnf_content_2;
+
+   function Body_Of_Bnf_directive_1 (P : in out Parser) return Bnf_directive_1_Type is
+   R : Bnf_directive_1_Type;
+   Save : Natural;
+   begin
+      declare
+         N : constant Natural := Scan_Bnf_directive_1 (P.Text.all, P.Pos, Limit (P));
+      begin
+         R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
+         P.Pos := P.Pos + N;
+         return R;
+      end;
+   end Body_Of_Bnf_directive_1;
+
+   function Parse_Bnf_directive_1 (P : in out Parser) return Bnf_directive_1_Type is
+   begin
+      Enter (P, 34);
+      declare
+         R : constant Bnf_directive_1_Type := Body_Of_Bnf_directive_1 (P);
+      begin
+         P.Depth := P.Depth - 1;
+         return R;
+      end;
+   exception
+      when Parse_Error =>
+         P.Depth := P.Depth - 1;
+         raise;
+   end Parse_Bnf_directive_1;
+
    function Rule_Name (I : Natural) return String is
      (case I is
         when 1 => "outline",
@@ -1242,30 +1452,35 @@ package body Outline_Grammar.Parser is
         when 3 => "entry",
         when 4 => "content",
         when 5 => "directive",
-        when 6 => "tail",
-        when 7 => "value",
-        when 8 => "eol",
-        when 9 => "name",
-        when 10 => "prefix",
-        when 11 => "uuid",
-        when 12 => "title",
-        when 13 => "title_start",
-        when 14 => "title_char",
-        when 15 => "ws",
-        when 16 => "comment",
-        when 17 => "comment_char",
-        when 18 => "DIGIT",
-        when 19 => "LF",
-        when 20 => "CR",
-        when 21 => "SP",
-        when 22 => "HTAB",
-        when 23 => "PERIOD",
-        when 24 => "COLON",
-        when 25 => "word",
-        when 26 => "int",
-        when 27 => "str",
-        when 28 => "",
-        when 29 => "",
+        when 6 => "shift",
+        when 7 => "tail",
+        when 8 => "value",
+        when 9 => "eol",
+        when 10 => "name",
+        when 11 => "prefix",
+        when 12 => "depth",
+        when 13 => "shift_dir",
+        when 14 => "uuid",
+        when 15 => "title",
+        when 16 => "title_start",
+        when 17 => "title_char",
+        when 18 => "ws",
+        when 19 => "comment",
+        when 20 => "comment_char",
+        when 21 => "DIGIT",
+        when 22 => "LF",
+        when 23 => "CR",
+        when 24 => "SP",
+        when 25 => "HTAB",
+        when 26 => "PERIOD",
+        when 27 => "COLON",
+        when 28 => "word",
+        when 29 => "int",
+        when 30 => "str",
+        when 31 => "",
+        when 32 => "",
+        when 33 => "",
+        when 34 => "",
         when others => "");
    
    function Render (P : Parser) return String is

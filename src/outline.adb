@@ -231,7 +231,18 @@ package body Outline is
       No_Toc         : Boolean := False;
    end record;
 
-   type State_Array is array (Prefix_Id) of State;
+   --  the state of a prefix, and for sections (s) of each depth 1 .. 9; the other prefixes use depth 1
+   subtype Depth_Range is Positive range 1 .. 9;
+   type State_Array is array (Prefix_Id, Depth_Range) of State;
+
+   function Depth_Of (T : Unbounded_String) return Natural is
+      S : constant String := To_String (T);
+   begin
+      if S'Length = 1 and then S (S'First) in '1' .. '9' then
+         return Character'Pos (S (S'First)) - Character'Pos ('0');
+      end if;
+      return 0;      --  no digit written
+   end Depth_Of;
 
    function Style_Of (Value : String) return Number_Style is
    begin
@@ -327,7 +338,7 @@ package body Outline is
    end Value_Text;
 
    function Title_Of (C : Outline_Grammar.Bnf_content_Type) return Unbounded_String is
-      T : constant Unbounded_String := C.Bnf_content_1;
+      T : constant Unbounded_String := C.Bnf_content_2;
    begin
       return Strip (T);
    end Title_Of;
@@ -343,8 +354,26 @@ package body Outline is
       --  render.py keeps section_counters as a map keyed by the current parent,
       --  but only the current parent is ever read or written, so a single
       --  counter reset at each chapter/division/unlisted boundary is equivalent.
-      Current_Section : Natural := 0;
       Current_Parent  : Unbounded_String;   -- "" = none
+
+      --  NESTED SECTIONS (DESIGN-NESTING.md): a counter, a style and a "has a label" flag for each
+      --  depth 1 .. 9; Layer is the depth a bare s: takes (moved by s+ and s-); Last_Depth is the depth
+      --  of the section just before (0 at the start of a chapter).  A new section may be at most one
+      --  layer deeper than the one before it.  All of it restarts at each chapter, division,
+      --  front-matter or unlisted entry.
+      Sec_Count   : array (Depth_Range) of Natural := [others => 0];
+      Sec_Style   : array (Depth_Range) of Number_Style := [others => Arabic];
+      Sec_Labeled : array (Depth_Range) of Boolean := [others => False];
+      Layer       : Depth_Range := 1;
+      Last_Depth  : Natural := 0;
+
+      procedure Reset_Sections is
+      begin
+         Sec_Count := [others => 0];
+         Sec_Labeled := [others => False];
+         Layer := 1;
+         Last_Depth := 0;
+      end Reset_Sections;
 
       procedure Add_Row (E : Row; Key : String) is
       begin
@@ -368,10 +397,49 @@ package body Outline is
             if EG.Bnf_directive /= null then
                declare
                   D : Outline_Grammar.Bnf_directive_Type renames EG.Bnf_directive.all;
+                  Dg : constant Natural := Depth_Of (D.Bnf_directive_1);
+                  Pc : constant Character := Prefix_Char (D.Bnf_prefix);
+                  Pid : constant Prefix_Id := Prefix_Id_Of (Pc);
                begin
-                  Apply_Directive
-                    (Sts (Prefix_Id_Of (Prefix_Char (D.Bnf_prefix))),
-                     D.Bnf_tail.all.Bnf_name, Strip (Value_Text (D.Bnf_tail.all.Bnf_value)));
+                  if Dg /= 0 and then Pc /= 's' then
+                     raise Outline_Error with
+                       Path & ":" & Dec (I) & ": a depth digit belongs to s only: " & Pc & Character'Val (Character'Pos ('0') + Dg) & ":";
+                  end if;
+                  if Pc = 's' and then Dg = 0 then
+                     for K in Depth_Range loop       --  s:directive: every depth from here on
+                        Apply_Directive (Sts (Pid, K), D.Bnf_tail.all.Bnf_name,
+                                         Strip (Value_Text (D.Bnf_tail.all.Bnf_value)));
+                     end loop;
+                  else
+                     Apply_Directive (Sts (Pid, (if Dg = 0 then 1 else Dg)), D.Bnf_tail.all.Bnf_name,
+                                      Strip (Value_Text (D.Bnf_tail.all.Bnf_value)));
+                  end if;
+               end;
+            elsif Length (EG.Bnf_shift) > 0 then
+               --  s+ / s-: go down or up one layer of sections, numbering nothing
+               declare
+                  Sh : constant String := To_String (EG.Bnf_shift);
+               begin
+                  if Length (Current_Parent) = 0 then
+                     raise Outline_Error with Path & ":" & Dec (I) & ": " & Sh & " appears before any chapter, division, front-matter, or unlisted entry";
+                  end if;
+                  if Sh (Sh'Last) = '+' then
+                     if Last_Depth < Layer then
+                        raise Outline_Error with
+                          Path & ":" & Dec (I) & ": s+ needs a section at layer " & Dec (Layer) & " just above it to go under; "
+                          & "a layer may be opened only one at a time";
+                     end if;
+                     if Layer = Depth_Range'Last then
+                        raise Outline_Error with Path & ":" & Dec (I) & ": s+ goes deeper than layer " & Dec (Depth_Range'Last);
+                     end if;
+                     Layer := Layer + 1;
+                     R.Nested := True;
+                  else
+                     if Layer = 1 then
+                        raise Outline_Error with Path & ":" & Dec (I) & ": s- at layer 1: there is no layer above the sections of a chapter";
+                     end if;
+                     Layer := Layer - 1;
+                  end if;
                end;
             elsif EG.Bnf_content /= null then
                declare
@@ -379,7 +447,10 @@ package body Outline is
                   Ch   : constant Character := Prefix_Char (C.Bnf_prefix);
                   Kid  : constant Kind := Kind_Of (Ch);
                   Uuid : constant String := To_String (C.Bnf_uuid);
-                  St   : State renames Sts (Prefix_Id_Of (Ch));
+                  Dg   : constant Natural := Depth_Of (C.Bnf_content_1);
+                  --  the depth of a section: the digit written, else the current layer (a bare s:)
+                  Sec_D : constant Depth_Range := (if Ch = 's' then (if Dg = 0 then Layer else Dg) else 1);
+                  St   : State renames Sts (Prefix_Id_Of (Ch), Sec_D);
 
                   E     : Row;
                   Label : Unbounded_String;
@@ -387,6 +458,10 @@ package body Outline is
                   Minor : Unbounded_String;
                   Key   : Unbounded_String;
                begin
+                  if Dg /= 0 and then Ch /= 's' then
+                     raise Outline_Error with
+                       Path & ":" & Dec (I) & ": a depth digit belongs to s only: " & Ch & Dec (Dg) & ":" & Uuid;
+                  end if;
                   if Kid = Sub_Entry then
                      declare
                         Dot : constant Natural := Ada.Strings.Fixed.Index (Uuid, ".");
@@ -412,7 +487,9 @@ package body Outline is
                            Short          => Null_Unbounded_String,
                            Style          => No_Number,
                            Suppress_Title => False,
-                           Toc            => False);
+                           Toc            => False,
+                           Depth          => 1,
+                           Path           => Null_Unbounded_String);
 
                   else
                      Label := (if St.Has_Label then St.Label
@@ -432,7 +509,9 @@ package body Outline is
                            Style          => (if St.Has_Number then St.Number
                                              else Default_Number (Kid)),
                            Suppress_Title => St.Suppress_Title,
-                           Toc            => not St.No_Toc);
+                           Toc            => not St.No_Toc,
+                           Depth          => 1,
+                           Path           => Null_Unbounded_String);
 
                      case Kid is
                         when Chapter | Part | Appendix =>
@@ -450,7 +529,7 @@ package body Outline is
                               E.Has_N := True;
                               if Kid = Chapter then
                                  Current_Parent := E.Uuid;
-                                 Current_Section := 0;
+                                 Reset_Sections;
                               end if;
                            end;
                         when Division | Front_Matter | Unlisted =>
@@ -461,7 +540,7 @@ package body Outline is
                               E.Toc := False;
                            end if;
                            Current_Parent := E.Uuid;
-                           Current_Section := 0;
+                           Reset_Sections;
                         when Section =>
                            if Length (Current_Parent) = 0 then
                               raise Outline_Error with
@@ -469,9 +548,56 @@ package body Outline is
                                 " appears before any chapter, division, front-matter, or unlisted entry";
                            end if;
                            E.Parent := Current_Parent;
-                           Current_Section := Current_Section + 1;
-                           E.N := Current_Section;
+                           --  the one-layer rule: at most one layer deeper than the section before it
+                           if Sec_D > Last_Depth + 1 then
+                              raise Outline_Error with
+                                Path & ":" & Dec (I) & ": section " & To_String (E.Token) & " is depth " & Dec (Sec_D)
+                                & " but " & (if Last_Depth = 0 then "no section comes before it in this chapter"
+                                             else "the section before it is depth " & Dec (Last_Depth))
+                                & "; a section may go only one layer deeper at a time (add a depth-"
+                                & Dec (Last_Depth + 1) & " section, or use s" & Dec (Last_Depth + 1) & ")";
+                           end if;
+                           if St.Has_Next then
+                              E.N := St.Next;
+                              St.Has_Next := False;   -- one-shot, as for the other kinds
+                           else
+                              E.N := Sec_Count (Sec_D) + 1;
+                           end if;
                            E.Has_N := True;
+                           E.Depth := Sec_D;
+                           Sec_Count (Sec_D) := E.N;
+                           for K in Sec_D + 1 .. Depth_Range'Last loop
+                              Sec_Count (K) := 0;      --  a new section restarts every depth below it
+                           end loop;
+                           Sec_Style (Sec_D) := E.Style;
+                           Sec_Labeled (Sec_D) := Length (E.Label) > 0;
+                           Layer := Sec_D;
+                           Last_Depth := Sec_D;
+                           if Sec_D > 1 then
+                              R.Nested := True;
+                           end if;
+                           --  the path: the numbers of the depths after the nearest LABELLED ancestor, down to this one
+                           declare
+                              Start : Positive := 1;
+                              P     : Unbounded_String;
+                           begin
+                              for K in reverse 1 .. Sec_D - 1 loop
+                                 if Sec_Labeled (K) then
+                                    Start := K + 1;
+                                    exit;
+                                 end if;
+                              end loop;
+                              if Length (E.Label) > 0 then
+                                 Start := Sec_D;
+                              end if;
+                              for K in Start .. Sec_D loop
+                                 if K > Start then
+                                    Append (P, ".");
+                                 end if;
+                                 Append (P, Format_Number (Sec_Style (K), Sec_Count (K)));
+                              end loop;
+                              E.Path := P;
+                           end;
                         when Sub_Entry =>
                            null;   -- handled above
                      end case;
@@ -505,8 +631,23 @@ package body Outline is
                return To_String (E.Uuid) & "." & To_String (E.Minor);
             end if;
          when Section =>
-            if Number_Only then
-               return Dec (E.N);
+            if Length (E.Label) > 0 then
+               --  a labelled depth shows its label and its own number only ("Article II")
+               declare
+                  Num : constant String := Format_Number (E.Style, E.N);
+               begin
+                  if Number_Only then
+                     return Num;
+                  elsif Short_Form and then Length (E.Short) > 0 then
+                     return To_String (E.Short) & " " & Num;
+                  else
+                     return To_String (E.Label) & " " & Num;
+                  end if;
+               end;
+            elsif Number_Only then
+               return Format_Number (E.Style, E.N);
+            elsif Length (E.Path) > 0 then
+               return Section_Sign & To_String (E.Path);      --  "§3", "§3.2", "§3.2.1"
             else
                return Section_Sign & Dec (E.N);
             end if;

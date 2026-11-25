@@ -1,0 +1,1 @@
+outline.txt:3: section s:id01101 is depth 3 but the section before it is depth 1

@@ -1,0 +1,8 @@
+c:id00001  C
+s1:label:Article
+s1:number:roman
+s:id01100  A
+s2:id01101  B
+s3:id01102  C
+s1:id01103  D
+s2:id01104  E

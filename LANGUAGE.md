@@ -60,7 +60,7 @@ The prefix is a single letter determining the structural kind:
 | `d` | division | unnumbered | — | — |
 | `n` | front matter | unnumbered | — | — |
 | `u` | unlisted | unnumbered | — | — |
-| `s` | section | "§N" | — | `arabic` |
+| `s` | section | "§N", nested "§N.M.Y" | — | `arabic` |
 | `k` | sub-entry | "§N.M" | — | — |
 
 **UUID.** Five digits (or `idNNNNN.MINOR` for a sub-entry). Unique across the
@@ -74,6 +74,46 @@ Governance and Guidance`); the label and number are the machinery's job.
 The section counter resets at each chapter/division boundary. Sections are
 typically inline headings within the parent's source file, not files of their
 own.
+
+**Nested sections.** A section may have subsections, to nine layers. The digit after the `s` is the depth:
+`s:` is `s1:`, `s2:` a subsection, `s3:` a subsubsection.
+
+```
+c:id00001   First Chapter
+s1:id01100  Alpha                 # §1
+s2:id01101  Beta                  # §1.1
+s2:id01102  Gamma                 # §1.2
+s3:id01103  Delta                 # §1.2.1
+s1:id01105  Zeta                  # §2
+```
+
+Moving a subsection up or down a layer is changing one digit. A section may be **at most one layer deeper than the
+section before it** (the first section of a chapter is layer 1); going up any number of layers is free. A
+deeper jump is an error that names the line: `outline.txt:3: section s:id01101 is depth 3 but the section
+before it is depth 1`. Counters are kept for each depth; a new section restarts every depth below it, and a
+new chapter, division, front-matter or unlisted entry restarts them all.
+
+`s+` and `s-` (lines of their own, no UUID) go down or up one layer **without numbering anything**: a bare `s:`
+entry takes the current layer, which starts at 1 in each chapter. `s+` needs a section at the current layer just
+above it (so a layer is never skipped), and `s-` is an error at layer 1. An explicit `sN:` is checked by the same
+rule and sets the current layer, so the two forms mix.
+
+```
+s1:id01100  Alpha                 # §1
+s+
+s:id01101   Beta                  # §1.1
+s:id01102   Gamma                 # §1.2
+s-
+s:id01105   Zeta                  # §2
+```
+
+The directives take the depth the same way and are positional as always: `s:number:roman` sets every depth from
+there on, `s2:number:letter` only depth 2 (`§1.A`), `s1:label:Article` with `s1:number:roman` gives `Article II`,
+`s2:count:5` makes the next depth-2 section number 5. A depth with a label shows its label and its own number
+(`Article II`); a depth without one shows `§` and the path of the numbers of the consecutive unlabelled depths
+down to it, starting after the nearest labelled ancestor. `{{s:id01102}}` renders that display, and `|n` gives
+the depth's own number. When an outline has nested sections, `number_map.csv` gains a `depth` column at the end.
+See DESIGN-NESTING.md.
 
 **Sub-entries** (`k`) are the nearest chapter's sub-structure, rendered `§N.M`
 where `N` is the chapter number and `M` the minor. The `idNNNNN.MINOR` UUID

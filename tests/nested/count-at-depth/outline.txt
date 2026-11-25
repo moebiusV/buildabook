@@ -1,0 +1,5 @@
+c:id00001  C
+s:id01100  A
+s2:count:5
+s2:id01101  B
+s2:id01102  C

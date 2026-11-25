@@ -8,6 +8,8 @@ package Outline_Grammar is
    use Ada.Strings.Unbounded;
    use Interfaces;
 
+   subtype Bnf_shift_Type is Unbounded_String;
+
    subtype Bnf_value_Type is Unbounded_String;
 
    -- -- the directive keyword set ---------------------------------------------
@@ -15,6 +17,12 @@ package Outline_Grammar is
 
    -- -- tokens ------------------------------------------------------------------
    subtype Bnf_prefix_Type is Unbounded_String;
+
+   -- the depth of a section, one digit: s1 (= s), s2, s3 ... s9.  The grammar lets any prefix
+   -- carry one; the engine refuses it on any prefix but s.
+   subtype Bnf_depth_Type is Unbounded_String;
+
+   subtype Bnf_shift_dir_Type is Unbounded_String;
 
    -- a uuid is one token: "id" + digits, or "id" + digits.digits (the k-stack
    -- minor).  The "id" prefix marks it as a name, not a number.  Flat alternation
@@ -69,6 +77,10 @@ package Outline_Grammar is
 
    subtype Bnf_content_1_Type is Unbounded_String;
 
+   subtype Bnf_content_2_Type is Unbounded_String;
+
+   subtype Bnf_directive_1_Type is Unbounded_String;
+
    subtype Bnf_eol_Type is Unbounded_String;
 
    type Bnf_line_Type;
@@ -98,9 +110,10 @@ package Outline_Grammar is
 
    type Bnf_content_Type is record
       Bnf_prefix : Bnf_prefix_Type;
+      Bnf_content_1 : Bnf_content_1_Type;
       Bnf_COLON : Bnf_COLON_Type;
       Bnf_uuid : Bnf_uuid_Type;
-      Bnf_content_1 : Bnf_content_1_Type;
+      Bnf_content_2 : Bnf_content_2_Type;
    end record;
 
    type Bnf_tail_Type is record
@@ -111,6 +124,7 @@ package Outline_Grammar is
 
    type Bnf_directive_Type is record
       Bnf_prefix : Bnf_prefix_Type;
+      Bnf_directive_1 : Bnf_directive_1_Type;
       Bnf_COLON : Bnf_COLON_Type;
       Bnf_tail : Bnf_tail_Access;
    end record;
@@ -118,6 +132,7 @@ package Outline_Grammar is
    type Bnf_entry_Type is record
       Bnf_content : Bnf_content_Access;
       Bnf_directive : Bnf_directive_Access;
+      Bnf_shift : Bnf_shift_Type;
    end record;
 
 end Outline_Grammar;
