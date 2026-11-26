@@ -11,9 +11,9 @@ with Outline_Grammar.Parser;
 
 package body Outline is
 
-   use type Outline_Grammar.Bnf_content_Access;
-   use type Outline_Grammar.Bnf_directive_Access;
-   use type Outline_Grammar.Bnf_name_Type;
+   use type Outline_Grammar.Hyper_content_Access;
+   use type Outline_Grammar.Hyper_directive_Access;
+   use type Outline_Grammar.Hyper_name_Type;
 
    --  UTF-8 encoding of U+00A7 SECTION SIGN (§), written as explicit bytes so
    --  the source encoding can never turn it into a single Latin-1 byte.
@@ -133,7 +133,7 @@ package body Outline is
 
    -- ── prefix / kind ────────────────────────────────────────────────────────
 
-   function Prefix_Char (P : Outline_Grammar.Bnf_prefix_Type) return Character is
+   function Prefix_Char (P : Outline_Grammar.Hyper_prefix_Type) return Character is
       S : constant String := To_String (P);
    begin
       if S'Length /= 1 then
@@ -264,13 +264,13 @@ package body Outline is
    end Style_Of;
 
    procedure Apply_Directive
-     (St : in out State; Name : Outline_Grammar.Bnf_name_Type;
+     (St : in out State; Name : Outline_Grammar.Hyper_name_Type;
       Value : Unbounded_String) is
       V    : constant String := To_String (Value);
       Pipe : Natural;
    begin
       case Name is
-         when Outline_Grammar.Bnf_name_Label =>
+         when Outline_Grammar.Hyper_name_Label =>
             Pipe := Ada.Strings.Fixed.Index (V, "|");
             if Pipe /= 0 then
                St.Has_Label := True;
@@ -283,10 +283,10 @@ package body Outline is
                St.Has_Short := True;
                St.Short := Value;
             end if;
-         when Outline_Grammar.Bnf_name_Number =>
+         when Outline_Grammar.Hyper_name_Number =>
             St.Has_Number := True;
             St.Number := Style_Of (V);
-         when Outline_Grammar.Bnf_name_Count =>
+         when Outline_Grammar.Hyper_name_Count =>
             begin
                St.Next := Natural'Value (V);
                St.Has_Next := True;
@@ -295,7 +295,7 @@ package body Outline is
                   raise Outline_Error with
                     "count requires an integer, got '" & V & "'";
             end;
-         when Outline_Grammar.Bnf_name_Default =>
+         when Outline_Grammar.Hyper_name_Default =>
             if V = "label" then
                St.Has_Label := False;
                St.Has_Short := False;
@@ -316,7 +316,7 @@ package body Outline is
                raise Outline_Error with
                  "default takes label/number/count/title/toc/root/prefix, got '" & V & "'";
             end if;
-         when Outline_Grammar.Bnf_name_Root =>
+         when Outline_Grammar.Hyper_name_Root =>
             --  s:root:chapter makes the path of the sections that follow begin with the number of
             --  their chapter ("§3.7": the 7th section, counted from there, of chapter 3);
             --  s:root:section (the default) starts it at the section's own counter ("§7")
@@ -329,12 +329,12 @@ package body Outline is
             else
                raise Outline_Error with "root takes chapter, unit, section or book, got '" & V & "'";
             end if;
-         when Outline_Grammar.Bnf_name_Prefix =>
+         when Outline_Grammar.Hyper_name_Hyper_prefix =>
             --  the sign before the path of an unlabelled section: s:prefix:Section gives "Section 6.14.9",
             --  s:prefix: (empty) gives "6.14.9"; the default is "§"
             St.Has_Prefix := True;
             St.Prefix := Value;
-         when Outline_Grammar.Bnf_name_None =>
+         when Outline_Grammar.Hyper_name_None =>
             if V = "label" then
                St.Has_Label := True;
                St.Label := Null_Unbounded_String;
@@ -359,13 +359,13 @@ package body Outline is
 
    -- ── the directive value: free text to end of line ───────────────────────
 
-   function Value_Text (V : Outline_Grammar.Bnf_value_Type) return Unbounded_String is
+   function Value_Text (V : Outline_Grammar.Hyper_value_Type) return Unbounded_String is
    begin
       return V;
    end Value_Text;
 
-   function Title_Of (C : Outline_Grammar.Bnf_content_Type) return Unbounded_String is
-      T : constant Unbounded_String := C.Bnf_content_2;
+   function Title_Of (C : Outline_Grammar.Hyper_content_Type) return Unbounded_String is
+      T : constant Unbounded_String := C.Hyper_content_2;
    begin
       return Strip (T);
    end Title_Of;
@@ -373,7 +373,7 @@ package body Outline is
    -- ── Load ─────────────────────────────────────────────────────────────────
 
    function Load (Path : String) return Outline_Type is
-      Tree : Outline_Grammar.Bnf_outline_Type;
+      Tree : Outline_Grammar.Hyper_outline_Type;
       R    : Outline_Type;
 
       Sts        : State_Array;
@@ -426,49 +426,49 @@ package body Outline is
       --  a line is an entry or nothing (a blank or comment line); the file text
       --  gets a final LF so that a last line without one parses
       for I in 1 .. Natural (Tree.Length) loop
-       for J in 1 .. Natural (Tree (I).Bnf_line_1.Length) loop
+       for J in 1 .. Natural (Tree (I).Hyper_line_1.Length) loop
          declare
-            EG : Outline_Grammar.Bnf_entry_Type renames Tree (I).Bnf_line_1 (J).all;
+            EG : Outline_Grammar.Hyper_entry_Type renames Tree (I).Hyper_line_1 (J).all;
          begin
-            if EG.Bnf_directive /= null then
+            if EG.Hyper_directive /= null then
                declare
-                  D : Outline_Grammar.Bnf_directive_Type renames EG.Bnf_directive.all;
-                  Dg : constant Natural := Depth_Of (D.Bnf_directive_1);
-                  Pc : constant Character := Prefix_Char (D.Bnf_prefix);
+                  D : Outline_Grammar.Hyper_directive_Type renames EG.Hyper_directive.all;
+                  Dg : constant Natural := Depth_Of (D.Hyper_directive_1);
+                  Pc : constant Character := Prefix_Char (D.Hyper_prefix);
                   Pid : constant Prefix_Id := Prefix_Id_Of (Pc);
                begin
                   if Dg /= 0 and then Pc /= 's' then
                      raise Outline_Error with
                        Path & ":" & Dec (I) & ": a depth digit belongs to s only: " & Pc & Character'Val (Character'Pos ('0') + Dg) & ":";
                   end if;
-                  if Pc = 's' and then Dg = 0 and then D.Bnf_tail.all.Bnf_name = Outline_Grammar.Bnf_name_Count then
+                  if Pc = 's' and then Dg = 0 and then D.Hyper_tail.all.Hyper_name = Outline_Grammar.Hyper_name_Count then
                      --  s:count:N numbers the NEXT section, at whatever depth it comes
                      begin
-                        Next_Any := Natural'Value (To_String (Strip (Value_Text (D.Bnf_tail.all.Bnf_value))));
+                        Next_Any := Natural'Value (To_String (Strip (Value_Text (D.Hyper_tail.all.Hyper_value))));
                      exception
                         when Constraint_Error =>
                            raise Outline_Error with
                              Path & ":" & Dec (I) & ": count requires an integer, got '"
-                             & To_String (Strip (Value_Text (D.Bnf_tail.all.Bnf_value))) & "'";
+                             & To_String (Strip (Value_Text (D.Hyper_tail.all.Hyper_value))) & "'";
                      end;
-                  elsif Pc = 's' and then Dg = 0 and then D.Bnf_tail.all.Bnf_name = Outline_Grammar.Bnf_name_Default
-                    and then To_String (Strip (Value_Text (D.Bnf_tail.all.Bnf_value))) = "count"
+                  elsif Pc = 's' and then Dg = 0 and then D.Hyper_tail.all.Hyper_name = Outline_Grammar.Hyper_name_Default
+                    and then To_String (Strip (Value_Text (D.Hyper_tail.all.Hyper_value))) = "count"
                   then
                      Next_Any := 1;
                   elsif Pc = 's' and then Dg = 0 then
                      for K in Depth_Range loop       --  s:directive: every depth from here on
-                        Apply_Directive (Sts (Pid, K), D.Bnf_tail.all.Bnf_name,
-                                         Strip (Value_Text (D.Bnf_tail.all.Bnf_value)));
+                        Apply_Directive (Sts (Pid, K), D.Hyper_tail.all.Hyper_name,
+                                         Strip (Value_Text (D.Hyper_tail.all.Hyper_value)));
                      end loop;
                   else
-                     Apply_Directive (Sts (Pid, (if Dg = 0 then 1 else Dg)), D.Bnf_tail.all.Bnf_name,
-                                      Strip (Value_Text (D.Bnf_tail.all.Bnf_value)));
+                     Apply_Directive (Sts (Pid, (if Dg = 0 then 1 else Dg)), D.Hyper_tail.all.Hyper_name,
+                                      Strip (Value_Text (D.Hyper_tail.all.Hyper_value)));
                   end if;
                end;
-            elsif Length (EG.Bnf_shift) > 0 then
+            elsif Length (EG.Hyper_shift) > 0 then
                --  s+ / s-: go down or up one layer of sections, numbering nothing
                declare
-                  Sh : constant String := To_String (EG.Bnf_shift);
+                  Sh : constant String := To_String (EG.Hyper_shift);
                begin
                   if Length (Current_Parent) = 0 then
                      raise Outline_Error with Path & ":" & Dec (I) & ": " & Sh & " appears before any chapter, division, front-matter, or unlisted entry";
@@ -491,13 +491,13 @@ package body Outline is
                      Layer := Layer - 1;
                   end if;
                end;
-            elsif EG.Bnf_content /= null then
+            elsif EG.Hyper_content /= null then
                declare
-                  C    : Outline_Grammar.Bnf_content_Type renames EG.Bnf_content.all;
-                  Ch   : constant Character := Prefix_Char (C.Bnf_prefix);
+                  C    : Outline_Grammar.Hyper_content_Type renames EG.Hyper_content.all;
+                  Ch   : constant Character := Prefix_Char (C.Hyper_prefix);
                   Kid  : constant Kind := Kind_Of (Ch);
-                  Uuid : constant String := To_String (C.Bnf_uuid);
-                  Dg   : constant Natural := Depth_Of (C.Bnf_content_1);
+                  Uuid : constant String := To_String (C.Hyper_uuid);
+                  Dg   : constant Natural := Depth_Of (C.Hyper_content_1);
                   --  the depth of a section: the digit written, else the current layer (a bare s:)
                   Sec_D : constant Depth_Range := (if Ch = 's' then (if Dg = 0 then Layer else Dg) else 1);
                   St   : State renames Sts (Prefix_Id_Of (Ch), Sec_D);

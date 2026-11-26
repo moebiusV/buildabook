@@ -8,13 +8,13 @@ package Outline_Grammar.Parser is
 
    Parse_Error : exception;
 
-   function Parse_Text (Text : String) return Bnf_outline_Type;
+   function Parse_Text (Text : String) return Hyper_outline_Type;
 
-   procedure Free_Bnf_outline (V : in out Bnf_outline_Type);
-   procedure Free_Bnf_line (V : in out Bnf_line_Type);
-   procedure Free_Bnf_entry (V : in out Bnf_entry_Type);
-   procedure Free_Bnf_content (V : in out Bnf_content_Type);
-   procedure Free_Bnf_directive (V : in out Bnf_directive_Type);
-   procedure Free_Bnf_tail (V : in out Bnf_tail_Type);
-   procedure Free_Bnf_line_1 (V : in out Bnf_line_1_Type);
+   procedure Free_Hyper_outline (V : in out Hyper_outline_Type);
+   procedure Free_Hyper_line (V : in out Hyper_line_Type);
+   procedure Free_Hyper_entry (V : in out Hyper_entry_Type);
+   procedure Free_Hyper_content (V : in out Hyper_content_Type);
+   procedure Free_Hyper_directive (V : in out Hyper_directive_Type);
+   procedure Free_Hyper_tail (V : in out Hyper_tail_Type);
+   procedure Free_Hyper_line_1 (V : in out Hyper_line_1_Type);
 end Outline_Grammar.Parser;

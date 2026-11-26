@@ -8,40 +8,40 @@ package Outline_Grammar is
    use Ada.Strings.Unbounded;
    use Interfaces;
 
-   subtype Bnf_shift_Type is Unbounded_String;
+   subtype Hyper_shift_Type is Unbounded_String;
 
-   subtype Bnf_value_Type is Unbounded_String;
+   subtype Hyper_value_Type is Unbounded_String;
 
    -- -- the directive keyword set ---------------------------------------------
-   type Bnf_name_Type is (Bnf_name_Label, Bnf_name_Number, Bnf_name_Count, Bnf_name_Default, Bnf_name_None, Bnf_name_Root, Bnf_name_Prefix);
+   type Hyper_name_Type is (Hyper_name_Label, Hyper_name_Number, Hyper_name_Count, Hyper_name_Default, Hyper_name_None, Hyper_name_Root, Hyper_name_Hyper_prefix);
 
    -- -- tokens ------------------------------------------------------------------
-   subtype Bnf_prefix_Type is Unbounded_String;
+   subtype Hyper_prefix_Type is Unbounded_String;
 
    -- the depth of a section, one digit: s1 (= s), s2, s3 ... s9.  The grammar lets any prefix
    -- carry one; the engine refuses it on any prefix but s.
-   subtype Bnf_depth_Type is Unbounded_String;
+   subtype Hyper_depth_Type is Unbounded_String;
 
-   subtype Bnf_shift_dir_Type is Unbounded_String;
+   subtype Hyper_shift_dir_Type is Unbounded_String;
 
    -- a uuid is one token: "id" + digits.  The "id" prefix marks it as a name, not a number.
-   subtype Bnf_uuid_Type is Unbounded_String;
+   subtype Hyper_uuid_Type is Unbounded_String;
 
    -- free text to end of line: it starts at a visible character (the blanks
    -- before it are white space) and holds anything but LF and CR.
-   subtype Bnf_title_Type is Unbounded_String;
+   subtype Hyper_title_Type is Unbounded_String;
 
-   subtype Bnf_title_start_Type is Unbounded_String;
+   subtype Hyper_title_start_Type is Unbounded_String;
 
-   subtype Bnf_title_char_Type is Unbounded_String;
+   subtype Hyper_title_char_Type is Unbounded_String;
 
    -- -- white space: blanks, CR and comments are skipped between elements; the
    -- line feed is not, it ends the line ------------------------------------------
    subtype Ws_Type is Unbounded_String;
 
-   subtype Bnf_comment_Type is Unbounded_String;
+   subtype Hyper_comment_Type is Unbounded_String;
 
-   subtype Bnf_comment_char_Type is Unbounded_String;
+   subtype Hyper_comment_char_Type is Unbounded_String;
 
    -- common.hbnf — the character classes and core rules any grammar shares.
    -- 
@@ -50,18 +50,18 @@ package Outline_Grammar is
    -- named ASCII characters, so a grammar that includes this one file gets the
    -- whole set.
    -- --- RFC 5234 Appendix B.1 character classes (each matches one code point) ---
-   subtype Bnf_DIGIT_Type is Unbounded_String;
+   subtype Hyper_DIGIT_Type is Unbounded_String;
 
-   subtype Bnf_LF_Type is Unbounded_String;
+   subtype Hyper_LF_Type is Unbounded_String;
 
-   subtype Bnf_CR_Type is Unbounded_String;
+   subtype Hyper_CR_Type is Unbounded_String;
 
    -- --- blanks and DEL ---
-   subtype Bnf_SP_Type is Unbounded_String;
+   subtype Hyper_SP_Type is Unbounded_String;
 
-   subtype Bnf_HTAB_Type is Unbounded_String;
+   subtype Hyper_HTAB_Type is Unbounded_String;
 
-   subtype Bnf_COLON_Type is Unbounded_String;
+   subtype Hyper_COLON_Type is Unbounded_String;
  -- :
 
    subtype Word_Type is Unbounded_String;
@@ -70,64 +70,64 @@ package Outline_Grammar is
 
    subtype Str_Type is Unbounded_String;
 
-   subtype Bnf_content_1_Type is Unbounded_String;
+   subtype Hyper_content_1_Type is Unbounded_String;
 
-   subtype Bnf_content_2_Type is Unbounded_String;
+   subtype Hyper_content_2_Type is Unbounded_String;
 
-   subtype Bnf_directive_1_Type is Unbounded_String;
+   subtype Hyper_directive_1_Type is Unbounded_String;
 
-   subtype Bnf_eol_Type is Unbounded_String;
+   subtype Hyper_line_end_Type is Unbounded_String;
 
-   type Bnf_line_Type;
-   type Bnf_entry_Type;
-   type Bnf_content_Type;
-   type Bnf_directive_Type;
-   type Bnf_tail_Type;
+   type Hyper_line_Type;
+   type Hyper_entry_Type;
+   type Hyper_content_Type;
+   type Hyper_directive_Type;
+   type Hyper_tail_Type;
 
-   type Bnf_line_Access is access Bnf_line_Type;
-   type Bnf_entry_Access is access Bnf_entry_Type;
-   type Bnf_content_Access is access Bnf_content_Type;
-   type Bnf_directive_Access is access Bnf_directive_Type;
-   type Bnf_tail_Access is access Bnf_tail_Type;
+   type Hyper_line_Access is access Hyper_line_Type;
+   type Hyper_entry_Access is access Hyper_entry_Type;
+   type Hyper_content_Access is access Hyper_content_Type;
+   type Hyper_directive_Access is access Hyper_directive_Type;
+   type Hyper_tail_Access is access Hyper_tail_Type;
 
-   package Bnf_outline_Vectors is new Ada.Containers.Vectors
-     (Positive, Bnf_line_Access);
-   subtype Bnf_outline_Type is Bnf_outline_Vectors.Vector;
+   package Hyper_outline_Vectors is new Ada.Containers.Vectors
+     (Positive, Hyper_line_Access);
+   subtype Hyper_outline_Type is Hyper_outline_Vectors.Vector;
 
-   package Bnf_line_1_Vectors is new Ada.Containers.Vectors
-     (Positive, Bnf_entry_Access);
-   subtype Bnf_line_1_Type is Bnf_line_1_Vectors.Vector;
+   package Hyper_line_1_Vectors is new Ada.Containers.Vectors
+     (Positive, Hyper_entry_Access);
+   subtype Hyper_line_1_Type is Hyper_line_1_Vectors.Vector;
 
-   type Bnf_line_Type is record
-      Bnf_line_1 : Bnf_line_1_Type;
-      Bnf_eol : Bnf_eol_Type;
+   type Hyper_line_Type is record
+      Hyper_line_1 : Hyper_line_1_Type;
+      Hyper_line_end : Hyper_line_end_Type;
    end record;
 
-   type Bnf_content_Type is record
-      Bnf_prefix : Bnf_prefix_Type;
-      Bnf_content_1 : Bnf_content_1_Type;
-      Bnf_COLON : Bnf_COLON_Type;
-      Bnf_uuid : Bnf_uuid_Type;
-      Bnf_content_2 : Bnf_content_2_Type;
+   type Hyper_content_Type is record
+      Hyper_prefix : Hyper_prefix_Type;
+      Hyper_content_1 : Hyper_content_1_Type;
+      Hyper_COLON : Hyper_COLON_Type;
+      Hyper_uuid : Hyper_uuid_Type;
+      Hyper_content_2 : Hyper_content_2_Type;
    end record;
 
-   type Bnf_tail_Type is record
-      Bnf_name : Bnf_name_Type;
-      Bnf_COLON : Bnf_COLON_Type;
-      Bnf_value : Bnf_value_Type;
+   type Hyper_tail_Type is record
+      Hyper_name : Hyper_name_Type;
+      Hyper_COLON : Hyper_COLON_Type;
+      Hyper_value : Hyper_value_Type;
    end record;
 
-   type Bnf_directive_Type is record
-      Bnf_prefix : Bnf_prefix_Type;
-      Bnf_directive_1 : Bnf_directive_1_Type;
-      Bnf_COLON : Bnf_COLON_Type;
-      Bnf_tail : Bnf_tail_Access;
+   type Hyper_directive_Type is record
+      Hyper_prefix : Hyper_prefix_Type;
+      Hyper_directive_1 : Hyper_directive_1_Type;
+      Hyper_COLON : Hyper_COLON_Type;
+      Hyper_tail : Hyper_tail_Access;
    end record;
 
-   type Bnf_entry_Type is record
-      Bnf_content : Bnf_content_Access;
-      Bnf_directive : Bnf_directive_Access;
-      Bnf_shift : Bnf_shift_Type;
+   type Hyper_entry_Type is record
+      Hyper_content : Hyper_content_Access;
+      Hyper_directive : Hyper_directive_Access;
+      Hyper_shift : Hyper_shift_Type;
    end record;
 
 end Outline_Grammar;

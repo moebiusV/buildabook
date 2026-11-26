@@ -19,14 +19,14 @@ whitespace ws
 
 ; -- structure (the root is the FIRST rule) --------------------------------
 outline   = *( line )
-line      = [ entry ] eol
+line      = [ entry ] line_end
 entry     = content | directive | shift
 content   = prefix [ depth ] COLON uuid [ title ]
 directive = prefix [ depth ] COLON tail
 shift     = 's' shift_dir
 tail      = name COLON value
 value     = [ title ]
-eol       = LF
+line_end  = LF
 
 ; -- the directive keyword set ---------------------------------------------
 name      = "label" | "number" | "count" | "default" | "none" | "root" | "prefix"
@@ -35,18 +35,18 @@ name      = "label" | "number" | "count" | "default" | "none" | "root" | "prefix
 prefix     = 'c' | 'p' | 'a' | 'd' | 'n' | 'u' | 's' | 'v' | 'f'
 ; the depth of a section, one digit: s1 (= s), s2, s3 ... s9.  The grammar lets any prefix
 ; carry one; the engine refuses it on any prefix but s.
-depth      = %x31-39
+depth      = 0x31..0x39
 shift_dir  = '+' | '-'
 ; a uuid is one token: "id" + digits.  The "id" prefix marks it as a name, not a number.
 uuid       = 'i' 'd' 1*DIGIT
 ; free text to end of line: it starts at a visible character (the blanks
 ; before it are white space) and holds anything but LF and CR.
 title      = title_start *title_char
-title_start = %x21-10FFFF
-title_char = %x01-09 | %x0B-0C | %x0E-10FFFF
+title_start = 0x21..0x10FFFF
+title_char = 0x01..0x09 | 0x0B..0x0C | 0x0E..0x10FFFF
 
 ; -- white space: blanks, CR and comments are skipped between elements; the
 ; line feed is not, it ends the line ------------------------------------------
 ws           = SP | HTAB | CR | comment
 comment      = "#" *comment_char
-comment_char = %x01-09 | %x0B-0C | %x0E-10FFFF
+comment_char = 0x01..0x09 | 0x0B..0x0C | 0x0E..0x10FFFF

@@ -8,11 +8,11 @@ package Book_Conf_Grammar.Parser is
 
    Parse_Error : exception;
 
-   function Parse_Text (Text : String) return Bnf_book_Type;
+   function Parse_Text (Text : String) return Hyper_book_Type;
 
-   procedure Free_Bnf_book (V : in out Bnf_book_Type);
-   procedure Free_Bnf_item (V : in out Bnf_item_Type);
-   procedure Free_Bnf_body (V : in out Bnf_body_Type);
-   procedure Free_Bnf_block (V : in out Bnf_block_Type);
-   procedure Free_Bnf_block_1 (V : in out Bnf_block_1_Type);
+   procedure Free_Hyper_book (V : in out Hyper_book_Type);
+   procedure Free_Hyper_item (V : in out Hyper_item_Type);
+   procedure Free_Hyper_body (V : in out Hyper_body_Type);
+   procedure Free_Hyper_block (V : in out Hyper_block_Type);
+   procedure Free_Hyper_block_1 (V : in out Hyper_block_1_Type);
 end Book_Conf_Grammar.Parser;

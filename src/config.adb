@@ -13,12 +13,12 @@ with Book_Conf_Grammar.Parser;
 package body Config is
 
    use Ada.Strings.Unbounded;
-   use type Book_Conf_Grammar.Bnf_body_Access;
-   use type Book_Conf_Grammar.Bnf_block_Access;
+   use type Book_Conf_Grammar.Hyper_body_Access;
+   use type Book_Conf_Grammar.Hyper_block_Access;
 
    --  A value's text.  A word is itself; a "quoted string" arrives with its
    --  quotes and backslash escapes, which are removed here (\x is x).
-   function Text_Of (V : Book_Conf_Grammar.Bnf_value_Type) return String is
+   function Text_Of (V : Book_Conf_Grammar.Hyper_value_Type) return String is
       S : constant String := To_String (V);
       B : Unbounded_String;
       I : Natural;
@@ -38,20 +38,20 @@ package body Config is
    end Text_Of;
 
    --  The text of an item's value, or "" if the item has a block (or nothing).
-   function Item_Text (It : Book_Conf_Grammar.Bnf_item_Access) return String is
+   function Item_Text (It : Book_Conf_Grammar.Hyper_item_Access) return String is
    begin
-      if It.Bnf_body /= null then
-         return Text_Of (It.Bnf_body.Bnf_value);
+      if It.Hyper_body /= null then
+         return Text_Of (It.Hyper_body.Hyper_value);
       end if;
       return "";
    end Item_Text;
 
    --  The first value of the directive named Name in a block, or "".
    function Block_Text
-     (B : Book_Conf_Grammar.Bnf_block_Type; Name : String) return String is
+     (B : Book_Conf_Grammar.Hyper_block_Type; Name : String) return String is
    begin
-      for It of B.Bnf_block_1 loop
-         if To_String (It.Bnf_key) = Name then
+      for It of B.Hyper_block_1 loop
+         if To_String (It.Hyper_key) = Name then
             return Item_Text (It);
          end if;
       end loop;
@@ -66,7 +66,7 @@ package body Config is
       end if;
 
       declare
-         Root : Book_Conf_Grammar.Bnf_book_Type;
+         Root : Book_Conf_Grammar.Hyper_book_Type;
       begin
          begin
             Root := Book_Conf_Grammar.Parser.Parse_Text (Files.Read (Path));
@@ -79,14 +79,14 @@ package body Config is
          --  a directive that is given twice: the first one wins, as before
          for It of Root loop
             declare
-               K : constant String := To_String (It.Bnf_key);
+               K : constant String := To_String (It.Hyper_key);
                V : constant Unbounded_String :=
                  To_Unbounded_String (Item_Text (It));
             begin
-               if It.Bnf_body /= null and then It.Bnf_body.Bnf_block /= null then
+               if It.Hyper_body /= null and then It.Hyper_body.Hyper_block /= null then
                   declare
-                     B : Book_Conf_Grammar.Bnf_block_Type renames
-                       It.Bnf_body.Bnf_block.all;
+                     B : Book_Conf_Grammar.Hyper_block_Type renames
+                       It.Hyper_body.Hyper_block.all;
                   begin
                      if K = "build" and then Length (C.Outline) = 0 then
                         C.Outline    := To_Unbounded_String (Block_Text (B, "outline"));
@@ -111,14 +111,14 @@ package body Config is
                         C.Notes_Numbering := To_Unbounded_String (Block_Text (B, "notes-numbering"));
                         C.Cite_Style := To_Unbounded_String (Block_Text (B, "cite-style"));
                      elsif K = "volumes" and then C.Volumes.Is_Empty then
-                        for Vi of B.Bnf_block_1 loop
-                           if Vi.Bnf_body /= null and then Vi.Bnf_body.Bnf_block /= null then
+                        for Vi of B.Hyper_block_1 loop
+                           if Vi.Hyper_body /= null and then Vi.Hyper_body.Hyper_block /= null then
                               declare
-                                 VB : Book_Conf_Grammar.Bnf_block_Type renames Vi.Bnf_body.Bnf_block.all;
+                                 VB : Book_Conf_Grammar.Hyper_block_Type renames Vi.Hyper_body.Hyper_block.all;
                               begin
                                  C.Volumes.Append
                                    (Volume_Config'
-                                      (Uuid          => To_Unbounded_String (To_String (Vi.Bnf_key)),
+                                      (Uuid          => To_Unbounded_String (To_String (Vi.Hyper_key)),
                                        Slug          => To_Unbounded_String (Block_Text (VB, "slug")),
                                        Src           => To_Unbounded_String (Block_Text (VB, "src")),
                                        Template      => To_Unbounded_String (Block_Text (VB, "template")),

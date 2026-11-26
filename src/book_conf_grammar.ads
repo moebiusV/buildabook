@@ -8,19 +8,19 @@ package Book_Conf_Grammar is
    use Ada.Strings.Unbounded;
    use Interfaces;
 
-   subtype Bnf_key_Type is Unbounded_String;
+   subtype Hyper_key_Type is Unbounded_String;
 
-   subtype Bnf_value_Type is Unbounded_String;
+   subtype Hyper_value_Type is Unbounded_String;
 
-   subtype Bnf_wordchars_Type is Unbounded_String;
+   subtype Hyper_wordchars_Type is Unbounded_String;
 
    subtype Str_Type is Unbounded_String;
 
-   subtype Bnf_str_char_Type is Unbounded_String;
+   subtype Hyper_str_char_Type is Unbounded_String;
 
-   subtype Bnf_comment_Type is Unbounded_String;
+   subtype Hyper_comment_Type is Unbounded_String;
 
-   subtype Bnf_comment_char_Type is Unbounded_String;
+   subtype Hyper_comment_char_Type is Unbounded_String;
 
    subtype Ws_Type is Unbounded_String;
 
@@ -31,25 +31,25 @@ package Book_Conf_Grammar is
    -- named ASCII characters, so a grammar that includes this one file gets the
    -- whole set.
    -- --- RFC 5234 Appendix B.1 character classes (each matches one code point) ---
-   subtype Bnf_DIGIT_Type is Unbounded_String;
+   subtype Hyper_DIGIT_Type is Unbounded_String;
 
-   subtype Bnf_ALPHA_Type is Unbounded_String;
+   subtype Hyper_ALPHA_Type is Unbounded_String;
 
-   subtype Bnf_LF_Type is Unbounded_String;
+   subtype Hyper_LF_Type is Unbounded_String;
 
-   subtype Bnf_CR_Type is Unbounded_String;
+   subtype Hyper_CR_Type is Unbounded_String;
 
    -- --- blanks and DEL ---
-   subtype Bnf_SP_Type is Unbounded_String;
+   subtype Hyper_SP_Type is Unbounded_String;
 
-   subtype Bnf_HTAB_Type is Unbounded_String;
+   subtype Hyper_HTAB_Type is Unbounded_String;
 
-   subtype Bnf_DQUOTE_Type is Unbounded_String;
+   subtype Hyper_DQUOTE_Type is Unbounded_String;
  -- "
 
    subtype Int_Type is Unbounded_String;
 
-   subtype Bnf_item_1_Type is Unbounded_String;
+   subtype Hyper_item_1_Type is Unbounded_String;
 
    -- -- the lexer: word and str are tokens; ws is matched and skipped.  A word is
    -- any run of letters, digits, `_`, `-` and `.`, so a number such as 2026 or a
@@ -57,35 +57,35 @@ package Book_Conf_Grammar is
    -- makes a bare integer a separate type; book.conf has no use for one).
    subtype Word_Type is Unbounded_String;
 
-   type Bnf_item_Type;
-   type Bnf_body_Type;
-   type Bnf_block_Type;
+   type Hyper_item_Type;
+   type Hyper_body_Type;
+   type Hyper_block_Type;
 
-   type Bnf_item_Access is access Bnf_item_Type;
-   type Bnf_body_Access is access Bnf_body_Type;
-   type Bnf_block_Access is access Bnf_block_Type;
+   type Hyper_item_Access is access Hyper_item_Type;
+   type Hyper_body_Access is access Hyper_body_Type;
+   type Hyper_block_Access is access Hyper_block_Type;
 
-   package Bnf_book_Vectors is new Ada.Containers.Vectors
-     (Positive, Bnf_item_Access);
-   subtype Bnf_book_Type is Bnf_book_Vectors.Vector;
+   package Hyper_book_Vectors is new Ada.Containers.Vectors
+     (Positive, Hyper_item_Access);
+   subtype Hyper_book_Type is Hyper_book_Vectors.Vector;
 
-   package Bnf_block_1_Vectors is new Ada.Containers.Vectors
-     (Positive, Bnf_item_Access);
-   subtype Bnf_block_1_Type is Bnf_block_1_Vectors.Vector;
+   package Hyper_block_1_Vectors is new Ada.Containers.Vectors
+     (Positive, Hyper_item_Access);
+   subtype Hyper_block_1_Type is Hyper_block_1_Vectors.Vector;
 
-   type Bnf_block_Type is record
-      Bnf_block_1 : Bnf_block_1_Type;
+   type Hyper_block_Type is record
+      Hyper_block_1 : Hyper_block_1_Type;
    end record;
 
-   type Bnf_body_Type is record
-      Bnf_block : Bnf_block_Access;
-      Bnf_value : Bnf_value_Type;
+   type Hyper_body_Type is record
+      Hyper_block : Hyper_block_Access;
+      Hyper_value : Hyper_value_Type;
    end record;
 
-   type Bnf_item_Type is record
-      Bnf_key : Bnf_key_Type;
-      Bnf_body : Bnf_body_Access;
-      Bnf_item_1 : Bnf_item_1_Type;
+   type Hyper_item_Type is record
+      Hyper_key : Hyper_key_Type;
+      Hyper_body : Hyper_body_Access;
+      Hyper_item_1 : Hyper_item_1_Type;
    end record;
 
 end Book_Conf_Grammar;

@@ -80,7 +80,7 @@ package body Outline_Grammar.Parser is
       Cp := Natural (C); return N;
    end Decode_Utf8;
 
-   function Scan_Bnf_shift (S : String; Pos, Len : Natural) return Natural is
+   function Scan_Hyper_shift (S : String; Pos, Len : Natural) return Natural is
       Cp   : Natural;
       N    : Natural;
       Best : Natural := 0;
@@ -114,15 +114,15 @@ package body Outline_Grammar.Parser is
       end if;
       if Ok and then Off > Best then Best := Off; end if;
       return Best;
-   end Scan_Bnf_shift;
+   end Scan_Hyper_shift;
 
-   function Scan_Bnf_value (S : String; Pos, Len : Natural) return Natural is
+   function Scan_Hyper_value (S : String; Pos, Len : Natural) return Natural is
       type Table is array (Natural range <>) of Natural;
-      Lo    : constant Table := (33, 1, 11, 14, 1, 11, 14, 1, 11, 14, 1, 11, 14, 1, 1);
-      Hi    : constant Table := (1114111, 9, 12, 1114111, 9, 12, 1114111, 9, 12, 1114111, 9, 12, 1114111, 0, 0);
-      To    : constant Table := (1, 2, 3, 4, 2, 3, 4, 2, 3, 4, 2, 3, 4, 0, 0);
-      First : constant Table := (0, 1, 4, 7, 10, 13);
-      Acc   : constant Table := (1, 1, 1, 1, 1, 0);
+      Lo    : constant Table := (33, 1, 11, 14, 1, 1);
+      Hi    : constant Table := (1114111, 9, 12, 1114111, 0, 0);
+      To    : constant Table := (1, 1, 1, 1, 0, 0);
+      First : constant Table := (0, 1, 4);
+      Acc   : constant Table := (1, 1, 0);
       I     : Natural := Pos;
       Best  : Natural := 0;
       St    : Natural := 0;
@@ -144,9 +144,9 @@ package body Outline_Grammar.Parser is
          I := I + N;
       end loop;
       return Best;
-   end Scan_Bnf_value;
+   end Scan_Hyper_value;
 
-   function Scan_Bnf_eol (S : String; Pos, Len : Natural) return Natural is
+   function Scan_Hyper_line_end (S : String; Pos, Len : Natural) return Natural is
       Cp  : Natural;
       N   : Natural;
       Off : Natural := 0;
@@ -155,9 +155,9 @@ package body Outline_Grammar.Parser is
       if N = 0 or else not (Cp >= 10 and then Cp <= 10) then return 0; end if;
       Off := Off + N;
       return Off;
-   end Scan_Bnf_eol;
+   end Scan_Hyper_line_end;
 
-   function Scan_Bnf_prefix (S : String; Pos, Len : Natural) return Natural is
+   function Scan_Hyper_prefix (S : String; Pos, Len : Natural) return Natural is
       Cp   : Natural;
       N    : Natural;
       Best : Natural := 0;
@@ -237,9 +237,9 @@ package body Outline_Grammar.Parser is
       end if;
       if Ok and then Off > Best then Best := Off; end if;
       return Best;
-   end Scan_Bnf_prefix;
+   end Scan_Hyper_prefix;
 
-   function Scan_Bnf_uuid (S : String; Pos, Len : Natural) return Natural is
+   function Scan_Hyper_uuid (S : String; Pos, Len : Natural) return Natural is
       Cp  : Natural;
       N   : Natural;
       Off : Natural := 0;
@@ -275,7 +275,7 @@ package body Outline_Grammar.Parser is
          if Cnt < 1 then return 0; end if;
       end;
       return Off;
-   end Scan_Bnf_uuid;
+   end Scan_Hyper_uuid;
 
    function Scan_Ws (S : String; Pos, Len : Natural) return Natural is
       Cp   : Natural;
@@ -360,7 +360,7 @@ package body Outline_Grammar.Parser is
       return Best;
    end Scan_Ws;
 
-   function Scan_Bnf_COLON (S : String; Pos, Len : Natural) return Natural is
+   function Scan_Hyper_COLON (S : String; Pos, Len : Natural) return Natural is
       Cp  : Natural;
       N   : Natural;
       Off : Natural := 0;
@@ -369,9 +369,9 @@ package body Outline_Grammar.Parser is
       if N = 0 or else not (Cp >= 58 and then Cp <= 58) then return 0; end if;
       Off := Off + N;
       return Off;
-   end Scan_Bnf_COLON;
+   end Scan_Hyper_COLON;
 
-   function Scan_Bnf_content_1 (S : String; Pos, Len : Natural) return Natural is
+   function Scan_Hyper_content_1 (S : String; Pos, Len : Natural) return Natural is
       type Table is array (Natural range <>) of Natural;
       Lo    : constant Table := (49, 1, 1);
       Hi    : constant Table := (57, 0, 0);
@@ -399,15 +399,15 @@ package body Outline_Grammar.Parser is
          I := I + N;
       end loop;
       return Best;
-   end Scan_Bnf_content_1;
+   end Scan_Hyper_content_1;
 
-   function Scan_Bnf_content_2 (S : String; Pos, Len : Natural) return Natural is
+   function Scan_Hyper_content_2 (S : String; Pos, Len : Natural) return Natural is
       type Table is array (Natural range <>) of Natural;
-      Lo    : constant Table := (33, 1, 11, 14, 1, 11, 14, 1, 11, 14, 1, 11, 14, 1, 1);
-      Hi    : constant Table := (1114111, 9, 12, 1114111, 9, 12, 1114111, 9, 12, 1114111, 9, 12, 1114111, 0, 0);
-      To    : constant Table := (1, 2, 3, 4, 2, 3, 4, 2, 3, 4, 2, 3, 4, 0, 0);
-      First : constant Table := (0, 1, 4, 7, 10, 13);
-      Acc   : constant Table := (1, 1, 1, 1, 1, 0);
+      Lo    : constant Table := (33, 1, 11, 14, 1, 1);
+      Hi    : constant Table := (1114111, 9, 12, 1114111, 0, 0);
+      To    : constant Table := (1, 1, 1, 1, 0, 0);
+      First : constant Table := (0, 1, 4);
+      Acc   : constant Table := (1, 1, 0);
       I     : Natural := Pos;
       Best  : Natural := 0;
       St    : Natural := 0;
@@ -429,9 +429,9 @@ package body Outline_Grammar.Parser is
          I := I + N;
       end loop;
       return Best;
-   end Scan_Bnf_content_2;
+   end Scan_Hyper_content_2;
 
-   function Scan_Bnf_directive_1 (S : String; Pos, Len : Natural) return Natural is
+   function Scan_Hyper_directive_1 (S : String; Pos, Len : Natural) return Natural is
       type Table is array (Natural range <>) of Natural;
       Lo    : constant Table := (49, 1, 1);
       Hi    : constant Table := (57, 0, 0);
@@ -459,7 +459,7 @@ package body Outline_Grammar.Parser is
          I := I + N;
       end loop;
       return Best;
-   end Scan_Bnf_directive_1;
+   end Scan_Hyper_directive_1;
 
    type Text_Access is access constant String;
 
@@ -471,6 +471,7 @@ package body Outline_Grammar.Parser is
       Text : Text_Access;
       Pos  : Natural := 1;
       Last : Natural := Natural'Last;   --  the input is cut here for a trial parse (`a - b`)
+      Failed : Boolean := False;        --  a parse that failed returns at once, up to whoever tries the next way
       --  The farthest failure (Err_Pos, 0 while there is none): what could have stood
       --  there, each told once, and the rules being read then and where each began.
       Err_Pos    : Natural := 0;
@@ -536,10 +537,11 @@ package body Outline_Grammar.Parser is
          P.Err_Stkpos := P.Stkpos;
       elsif P.Pos = P.Err_Pos then
          declare
-            Seen : Boolean := False;
+            Seen : Boolean := P.Alt_N >= 16 and then P.More;   --  a full list that has said "and more" cannot change
          begin
             for I in 1 .. P.Alt_N loop
-               if To_String (P.Alts (I)) = Expected then
+               exit when Seen;
+               if P.Alts (I) = Expected then   --  no string is made to compare
                   Seen := True;
                end if;
             end loop;
@@ -553,7 +555,7 @@ package body Outline_Grammar.Parser is
             end if;
          end;
       end if;
-      raise Parse_Error with "expected " & Expected;
+      P.Failed := True;   --  not raised: GNAT unwinds in microseconds, and a parse fails more often than it succeeds
    end Fail;
 
    --  A punctuation- or digit-led literal: compare bytes at the position (a
@@ -618,102 +620,102 @@ package body Outline_Grammar.Parser is
       return False;
    end Is_Keyword;
 
-   procedure Dealloc_Bnf_line is new Ada.Unchecked_Deallocation (Bnf_line_Type, Bnf_line_Access);
-   procedure Dealloc_Bnf_entry is new Ada.Unchecked_Deallocation (Bnf_entry_Type, Bnf_entry_Access);
-   procedure Dealloc_Bnf_content is new Ada.Unchecked_Deallocation (Bnf_content_Type, Bnf_content_Access);
-   procedure Dealloc_Bnf_directive is new Ada.Unchecked_Deallocation (Bnf_directive_Type, Bnf_directive_Access);
-   procedure Dealloc_Bnf_tail is new Ada.Unchecked_Deallocation (Bnf_tail_Type, Bnf_tail_Access);
+   procedure Dealloc_Hyper_line is new Ada.Unchecked_Deallocation (Hyper_line_Type, Hyper_line_Access);
+   procedure Dealloc_Hyper_entry is new Ada.Unchecked_Deallocation (Hyper_entry_Type, Hyper_entry_Access);
+   procedure Dealloc_Hyper_content is new Ada.Unchecked_Deallocation (Hyper_content_Type, Hyper_content_Access);
+   procedure Dealloc_Hyper_directive is new Ada.Unchecked_Deallocation (Hyper_directive_Type, Hyper_directive_Access);
+   procedure Dealloc_Hyper_tail is new Ada.Unchecked_Deallocation (Hyper_tail_Type, Hyper_tail_Access);
 
-   procedure Free_Bnf_outline (V : in out Bnf_outline_Type) is
+   procedure Free_Hyper_outline (V : in out Hyper_outline_Type) is
    begin
    for K in V.First_Index .. V.Last_Index loop
       declare
-         E : Bnf_line_Access := V (K);
+         E : Hyper_line_Access := V (K);
       begin
          if E /= null then
-            Free_Bnf_line (E.all);
+            Free_Hyper_line (E.all);
             V.Replace_Element (K, null);
-            Dealloc_Bnf_line (E);
+            Dealloc_Hyper_line (E);
          end if;
       end;
    end loop;
-   end Free_Bnf_outline;
+   end Free_Hyper_outline;
 
-   procedure Free_Bnf_line (V : in out Bnf_line_Type) is
+   procedure Free_Hyper_line (V : in out Hyper_line_Type) is
    begin
-   Free_Bnf_line_1 (V.Bnf_line_1);
-   end Free_Bnf_line;
+   Free_Hyper_line_1 (V.Hyper_line_1);
+   end Free_Hyper_line;
 
-   procedure Free_Bnf_entry (V : in out Bnf_entry_Type) is
+   procedure Free_Hyper_entry (V : in out Hyper_entry_Type) is
    begin
-   if V.Bnf_content /= null then
-      Free_Bnf_content (V.Bnf_content.all);
-      Dealloc_Bnf_content (V.Bnf_content);
+   if V.Hyper_content /= null then
+      Free_Hyper_content (V.Hyper_content.all);
+      Dealloc_Hyper_content (V.Hyper_content);
    end if;
-   if V.Bnf_directive /= null then
-      Free_Bnf_directive (V.Bnf_directive.all);
-      Dealloc_Bnf_directive (V.Bnf_directive);
+   if V.Hyper_directive /= null then
+      Free_Hyper_directive (V.Hyper_directive.all);
+      Dealloc_Hyper_directive (V.Hyper_directive);
    end if;
-   end Free_Bnf_entry;
+   end Free_Hyper_entry;
 
-   procedure Free_Bnf_content (V : in out Bnf_content_Type) is
+   procedure Free_Hyper_content (V : in out Hyper_content_Type) is
       pragma Unreferenced (V);
    begin
       null;
-   end Free_Bnf_content;
+   end Free_Hyper_content;
 
-   procedure Free_Bnf_directive (V : in out Bnf_directive_Type) is
+   procedure Free_Hyper_directive (V : in out Hyper_directive_Type) is
    begin
-   if V.Bnf_tail /= null then
-      Free_Bnf_tail (V.Bnf_tail.all);
-      Dealloc_Bnf_tail (V.Bnf_tail);
+   if V.Hyper_tail /= null then
+      Free_Hyper_tail (V.Hyper_tail.all);
+      Dealloc_Hyper_tail (V.Hyper_tail);
    end if;
-   end Free_Bnf_directive;
+   end Free_Hyper_directive;
 
-   procedure Free_Bnf_tail (V : in out Bnf_tail_Type) is
+   procedure Free_Hyper_tail (V : in out Hyper_tail_Type) is
       pragma Unreferenced (V);
    begin
       null;
-   end Free_Bnf_tail;
+   end Free_Hyper_tail;
 
-   procedure Free_Bnf_line_1 (V : in out Bnf_line_1_Type) is
+   procedure Free_Hyper_line_1 (V : in out Hyper_line_1_Type) is
    begin
    for K in V.First_Index .. V.Last_Index loop
       declare
-         E : Bnf_entry_Access := V (K);
+         E : Hyper_entry_Access := V (K);
       begin
          if E /= null then
-            Free_Bnf_entry (E.all);
+            Free_Hyper_entry (E.all);
             V.Replace_Element (K, null);
-            Dealloc_Bnf_entry (E);
+            Dealloc_Hyper_entry (E);
          end if;
       end;
    end loop;
-   end Free_Bnf_line_1;
+   end Free_Hyper_line_1;
 
-   function Parse_Bnf_outline (P : in out Parser) return Bnf_outline_Type;
-   function Parse_Bnf_line (P : in out Parser) return Bnf_line_Type;
-   function Parse_Bnf_entry (P : in out Parser) return Bnf_entry_Type;
-   function Parse_Bnf_content (P : in out Parser) return Bnf_content_Type;
-   function Parse_Bnf_directive (P : in out Parser) return Bnf_directive_Type;
-   function Parse_Bnf_shift (P : in out Parser) return Bnf_shift_Type;
-   function Parse_Bnf_tail (P : in out Parser) return Bnf_tail_Type;
-   function Parse_Bnf_value (P : in out Parser) return Bnf_value_Type;
-   function Parse_Bnf_eol (P : in out Parser) return Bnf_eol_Type;
-   function Parse_Bnf_name (P : in out Parser) return Bnf_name_Type;
-   function Parse_Bnf_prefix (P : in out Parser) return Bnf_prefix_Type;
-   function Parse_Bnf_uuid (P : in out Parser) return Bnf_uuid_Type;
-   function Parse_Bnf_COLON (P : in out Parser) return Bnf_COLON_Type;
+   function Parse_Hyper_outline (P : in out Parser) return Hyper_outline_Type;
+   function Parse_Hyper_line (P : in out Parser) return Hyper_line_Type;
+   function Parse_Hyper_entry (P : in out Parser) return Hyper_entry_Type;
+   function Parse_Hyper_content (P : in out Parser) return Hyper_content_Type;
+   function Parse_Hyper_directive (P : in out Parser) return Hyper_directive_Type;
+   function Parse_Hyper_shift (P : in out Parser) return Hyper_shift_Type;
+   function Parse_Hyper_tail (P : in out Parser) return Hyper_tail_Type;
+   function Parse_Hyper_value (P : in out Parser) return Hyper_value_Type;
+   function Parse_Hyper_line_end (P : in out Parser) return Hyper_line_end_Type;
+   function Parse_Hyper_name (P : in out Parser) return Hyper_name_Type;
+   function Parse_Hyper_prefix (P : in out Parser) return Hyper_prefix_Type;
+   function Parse_Hyper_uuid (P : in out Parser) return Hyper_uuid_Type;
+   function Parse_Hyper_COLON (P : in out Parser) return Hyper_COLON_Type;
    function Parse_Word (P : in out Parser) return Word_Type;
    function Parse_Int (P : in out Parser) return Int_Type;
    function Parse_Str (P : in out Parser) return Str_Type;
-   function Parse_Bnf_line_1 (P : in out Parser) return Bnf_line_1_Type;
-   function Parse_Bnf_content_1 (P : in out Parser) return Bnf_content_1_Type;
-   function Parse_Bnf_content_2 (P : in out Parser) return Bnf_content_2_Type;
-   function Parse_Bnf_directive_1 (P : in out Parser) return Bnf_directive_1_Type;
+   function Parse_Hyper_line_1 (P : in out Parser) return Hyper_line_1_Type;
+   function Parse_Hyper_content_1 (P : in out Parser) return Hyper_content_1_Type;
+   function Parse_Hyper_content_2 (P : in out Parser) return Hyper_content_2_Type;
+   function Parse_Hyper_directive_1 (P : in out Parser) return Hyper_directive_1_Type;
 
-   function Body_Of_Bnf_outline (P : in out Parser) return Bnf_outline_Type is
-   R : Bnf_outline_Type;
+   function Body_Of_Hyper_outline (P : in out Parser) return Hyper_outline_Type is
+   R : Hyper_outline_Type;
    Save : Natural;
    begin
       loop
@@ -722,457 +724,401 @@ package body Outline_Grammar.Parser is
          begin
             Skip_Ws (P);
             if P.Pos > Limit (P) then P.Pos := Start; exit; end if;
-            R.Append (new Bnf_line_Type'(Parse_Bnf_line (P)));
-         exception
-            when Parse_Error => P.Pos := Start; exit;
+            declare V : Hyper_line_Type := Parse_Hyper_line (P); begin if P.Failed then P.Failed := False; P.Pos := Start; exit; end if; R.Append (new Hyper_line_Type'(V)); end;
          end;
       end loop;
       return R;
-   end Body_Of_Bnf_outline;
+   end Body_Of_Hyper_outline;
 
-   function Parse_Bnf_outline (P : in out Parser) return Bnf_outline_Type is
+   function Parse_Hyper_outline (P : in out Parser) return Hyper_outline_Type is
    begin
       Enter (P, 1);
       declare
-         R : constant Bnf_outline_Type := Body_Of_Bnf_outline (P);
+         R : constant Hyper_outline_Type := Body_Of_Hyper_outline (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
-   end Parse_Bnf_outline;
+   end Parse_Hyper_outline;
 
-   function Body_Of_Bnf_line (P : in out Parser) return Bnf_line_Type is
-   R : Bnf_line_Type;
+   function Body_Of_Hyper_line (P : in out Parser) return Hyper_line_Type is
+   R : Hyper_line_Type;
    begin
       Skip_Ws (P);
-      R.Bnf_line_1 := Parse_Bnf_line_1 (P);
+      R.Hyper_line_1 := Parse_Hyper_line_1 (P); if P.Failed then return R; end if;
       Skip_Ws (P);
       declare
-         N : constant Natural := Scan_Bnf_eol (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_line_end (P.Text.all, P.Pos, Limit (P));
       begin
-         if N = 0 then Fail (P, "eol"); end if;
-         R.Bnf_eol := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+         if N = 0 then Fail (P, "line_end"); return R; end if;
+         R.Hyper_line_end := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
       end;
       return R;
-   end Body_Of_Bnf_line;
+   end Body_Of_Hyper_line;
 
-   function Parse_Bnf_line (P : in out Parser) return Bnf_line_Type is
+   function Parse_Hyper_line (P : in out Parser) return Hyper_line_Type is
    begin
       Enter (P, 2);
       declare
-         R : constant Bnf_line_Type := Body_Of_Bnf_line (P);
+         R : constant Hyper_line_Type := Body_Of_Hyper_line (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
-   end Parse_Bnf_line;
+   end Parse_Hyper_line;
 
-   function Body_Of_Bnf_entry (P : in out Parser) return Bnf_entry_Type is
-   R : Bnf_entry_Type;
+   function Body_Of_Hyper_entry (P : in out Parser) return Hyper_entry_Type is
+   R : Hyper_entry_Type;
    begin
       declare
          Save : constant Natural := P.Pos;
       begin
          declare
-            R : Bnf_entry_Type;
+            R : Hyper_entry_Type;
          begin
             Skip_Ws (P);
-            R.Bnf_content := new Bnf_content_Type'(Parse_Bnf_content (P));
+            declare V : Hyper_content_Type := Parse_Hyper_content (P); begin if P.Failed then goto Alt_Fail_1; end if; R.Hyper_content := new Hyper_content_Type'(V); end;
             return R;
-         exception
-            when Parse_Error => null;
+            <<Alt_Fail_1>> null;
          end;
-         P.Pos := Save;
+         P.Failed := False; P.Pos := Save;
          declare
-            R : Bnf_entry_Type;
+            R : Hyper_entry_Type;
          begin
             Skip_Ws (P);
-            R.Bnf_directive := new Bnf_directive_Type'(Parse_Bnf_directive (P));
+            declare V : Hyper_directive_Type := Parse_Hyper_directive (P); begin if P.Failed then goto Alt_Fail_2; end if; R.Hyper_directive := new Hyper_directive_Type'(V); end;
             return R;
-         exception
-            when Parse_Error => null;
+            <<Alt_Fail_2>> null;
          end;
-         P.Pos := Save;
+         P.Failed := False; P.Pos := Save;
          declare
-            R : Bnf_entry_Type;
+            R : Hyper_entry_Type;
          begin
             Skip_Ws (P);
             declare
-               N : constant Natural := Scan_Bnf_shift (P.Text.all, P.Pos, Limit (P));
+               N : constant Natural := Scan_Hyper_shift (P.Text.all, P.Pos, Limit (P));
             begin
-               if N = 0 then Fail (P, "shift"); end if;
-               R.Bnf_shift := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+               if N = 0 then Fail (P, "shift"); goto Alt_Fail_3; end if;
+               R.Hyper_shift := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
             end;
             return R;
-         exception
-            when Parse_Error => null;
+            <<Alt_Fail_3>> null;
          end;
+         P.Failed := False; P.Pos := Save;
          P.Pos := Save;
          Fail (P, "a entry");
          return R;
       end;
-   end Body_Of_Bnf_entry;
+   end Body_Of_Hyper_entry;
 
-   function Parse_Bnf_entry (P : in out Parser) return Bnf_entry_Type is
+   function Parse_Hyper_entry (P : in out Parser) return Hyper_entry_Type is
    begin
       Enter (P, 3);
       declare
-         R : constant Bnf_entry_Type := Body_Of_Bnf_entry (P);
+         R : constant Hyper_entry_Type := Body_Of_Hyper_entry (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
-   end Parse_Bnf_entry;
+   end Parse_Hyper_entry;
 
-   function Body_Of_Bnf_content (P : in out Parser) return Bnf_content_Type is
-   R : Bnf_content_Type;
+   function Body_Of_Hyper_content (P : in out Parser) return Hyper_content_Type is
+   R : Hyper_content_Type;
    begin
       Skip_Ws (P);
       declare
-         N : constant Natural := Scan_Bnf_prefix (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_prefix (P.Text.all, P.Pos, Limit (P));
       begin
-         if N = 0 then Fail (P, "prefix"); end if;
-         R.Bnf_prefix := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+         if N = 0 then Fail (P, "prefix"); return R; end if;
+         R.Hyper_prefix := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
       end;
       Skip_Ws (P);
       declare
-         N : constant Natural := Scan_Bnf_content_1 (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_content_1 (P.Text.all, P.Pos, Limit (P));
       begin
-         R.Bnf_content_1 := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+         R.Hyper_content_1 := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
       end;
       Skip_Ws (P);
       declare
-         N : constant Natural := Scan_Bnf_COLON (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_COLON (P.Text.all, P.Pos, Limit (P));
       begin
-         if N = 0 then Fail (P, "COLON"); end if;
-         R.Bnf_COLON := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+         if N = 0 then Fail (P, "COLON"); return R; end if;
+         R.Hyper_COLON := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
       end;
       Skip_Ws (P);
       declare
-         N : constant Natural := Scan_Bnf_uuid (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_uuid (P.Text.all, P.Pos, Limit (P));
       begin
-         if N = 0 then Fail (P, "uuid"); end if;
-         R.Bnf_uuid := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+         if N = 0 then Fail (P, "uuid"); return R; end if;
+         R.Hyper_uuid := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
       end;
       Skip_Ws (P);
       declare
-         N : constant Natural := Scan_Bnf_content_2 (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_content_2 (P.Text.all, P.Pos, Limit (P));
       begin
-         R.Bnf_content_2 := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+         R.Hyper_content_2 := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
       end;
       return R;
-   end Body_Of_Bnf_content;
+   end Body_Of_Hyper_content;
 
-   function Parse_Bnf_content (P : in out Parser) return Bnf_content_Type is
+   function Parse_Hyper_content (P : in out Parser) return Hyper_content_Type is
    begin
       Enter (P, 4);
       declare
-         R : constant Bnf_content_Type := Body_Of_Bnf_content (P);
+         R : constant Hyper_content_Type := Body_Of_Hyper_content (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
-   end Parse_Bnf_content;
+   end Parse_Hyper_content;
 
-   function Body_Of_Bnf_directive (P : in out Parser) return Bnf_directive_Type is
-   R : Bnf_directive_Type;
+   function Body_Of_Hyper_directive (P : in out Parser) return Hyper_directive_Type is
+   R : Hyper_directive_Type;
    begin
       Skip_Ws (P);
       declare
-         N : constant Natural := Scan_Bnf_prefix (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_prefix (P.Text.all, P.Pos, Limit (P));
       begin
-         if N = 0 then Fail (P, "prefix"); end if;
-         R.Bnf_prefix := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+         if N = 0 then Fail (P, "prefix"); return R; end if;
+         R.Hyper_prefix := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
       end;
       Skip_Ws (P);
       declare
-         N : constant Natural := Scan_Bnf_directive_1 (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_directive_1 (P.Text.all, P.Pos, Limit (P));
       begin
-         R.Bnf_directive_1 := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+         R.Hyper_directive_1 := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
       end;
       Skip_Ws (P);
       declare
-         N : constant Natural := Scan_Bnf_COLON (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_COLON (P.Text.all, P.Pos, Limit (P));
       begin
-         if N = 0 then Fail (P, "COLON"); end if;
-         R.Bnf_COLON := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+         if N = 0 then Fail (P, "COLON"); return R; end if;
+         R.Hyper_COLON := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
       end;
       Skip_Ws (P);
-      R.Bnf_tail := new Bnf_tail_Type'(Parse_Bnf_tail (P));
+      declare V : Hyper_tail_Type := Parse_Hyper_tail (P); begin if P.Failed then return R; end if; R.Hyper_tail := new Hyper_tail_Type'(V); end;
       return R;
-   end Body_Of_Bnf_directive;
+   end Body_Of_Hyper_directive;
 
-   function Parse_Bnf_directive (P : in out Parser) return Bnf_directive_Type is
+   function Parse_Hyper_directive (P : in out Parser) return Hyper_directive_Type is
    begin
       Enter (P, 5);
       declare
-         R : constant Bnf_directive_Type := Body_Of_Bnf_directive (P);
+         R : constant Hyper_directive_Type := Body_Of_Hyper_directive (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
-   end Parse_Bnf_directive;
+   end Parse_Hyper_directive;
 
-   function Body_Of_Bnf_shift (P : in out Parser) return Bnf_shift_Type is
-   R : Bnf_shift_Type;
+   function Body_Of_Hyper_shift (P : in out Parser) return Hyper_shift_Type is
+   R : Hyper_shift_Type;
    begin
       declare
-         N : constant Natural := Scan_Bnf_shift (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_shift (P.Text.all, P.Pos, Limit (P));
       begin
-         if N = 0 then Fail (P, "shift"); end if;
+         if N = 0 then Fail (P, "shift"); return R; end if;
          R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
          P.Pos := P.Pos + N;
          return R;
       end;
-   end Body_Of_Bnf_shift;
+   end Body_Of_Hyper_shift;
 
-   function Parse_Bnf_shift (P : in out Parser) return Bnf_shift_Type is
+   function Parse_Hyper_shift (P : in out Parser) return Hyper_shift_Type is
    begin
       Enter (P, 6);
       declare
-         R : constant Bnf_shift_Type := Body_Of_Bnf_shift (P);
+         R : constant Hyper_shift_Type := Body_Of_Hyper_shift (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
-   end Parse_Bnf_shift;
+   end Parse_Hyper_shift;
 
-   function Body_Of_Bnf_tail (P : in out Parser) return Bnf_tail_Type is
-   R : Bnf_tail_Type;
+   function Body_Of_Hyper_tail (P : in out Parser) return Hyper_tail_Type is
+   R : Hyper_tail_Type;
    begin
       Skip_Ws (P);
-      R.Bnf_name := Parse_Bnf_name (P);
+      R.Hyper_name := Parse_Hyper_name (P); if P.Failed then return R; end if;
       Skip_Ws (P);
       declare
-         N : constant Natural := Scan_Bnf_COLON (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_COLON (P.Text.all, P.Pos, Limit (P));
       begin
-         if N = 0 then Fail (P, "COLON"); end if;
-         R.Bnf_COLON := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+         if N = 0 then Fail (P, "COLON"); return R; end if;
+         R.Hyper_COLON := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
       end;
       Skip_Ws (P);
       declare
-         N : constant Natural := Scan_Bnf_value (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_value (P.Text.all, P.Pos, Limit (P));
       begin
-         R.Bnf_value := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+         R.Hyper_value := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
       end;
       return R;
-   end Body_Of_Bnf_tail;
+   end Body_Of_Hyper_tail;
 
-   function Parse_Bnf_tail (P : in out Parser) return Bnf_tail_Type is
+   function Parse_Hyper_tail (P : in out Parser) return Hyper_tail_Type is
    begin
       Enter (P, 7);
       declare
-         R : constant Bnf_tail_Type := Body_Of_Bnf_tail (P);
+         R : constant Hyper_tail_Type := Body_Of_Hyper_tail (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
-   end Parse_Bnf_tail;
+   end Parse_Hyper_tail;
 
-   function Body_Of_Bnf_value (P : in out Parser) return Bnf_value_Type is
-   R : Bnf_value_Type;
+   function Body_Of_Hyper_value (P : in out Parser) return Hyper_value_Type is
+   R : Hyper_value_Type;
    Save : Natural;
    begin
       declare
-         N : constant Natural := Scan_Bnf_value (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_value (P.Text.all, P.Pos, Limit (P));
       begin
          R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
          P.Pos := P.Pos + N;
          return R;
       end;
-   end Body_Of_Bnf_value;
+   end Body_Of_Hyper_value;
 
-   function Parse_Bnf_value (P : in out Parser) return Bnf_value_Type is
+   function Parse_Hyper_value (P : in out Parser) return Hyper_value_Type is
    begin
       Enter (P, 8);
       declare
-         R : constant Bnf_value_Type := Body_Of_Bnf_value (P);
+         R : constant Hyper_value_Type := Body_Of_Hyper_value (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
-   end Parse_Bnf_value;
+   end Parse_Hyper_value;
 
-   function Body_Of_Bnf_eol (P : in out Parser) return Bnf_eol_Type is
-   R : Bnf_eol_Type;
+   function Body_Of_Hyper_line_end (P : in out Parser) return Hyper_line_end_Type is
+   R : Hyper_line_end_Type;
    begin
       declare
-         N : constant Natural := Scan_Bnf_eol (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_line_end (P.Text.all, P.Pos, Limit (P));
       begin
-         if N = 0 then Fail (P, "eol"); end if;
+         if N = 0 then Fail (P, "line_end"); return R; end if;
          R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
          P.Pos := P.Pos + N;
          return R;
       end;
-   end Body_Of_Bnf_eol;
+   end Body_Of_Hyper_line_end;
 
-   function Parse_Bnf_eol (P : in out Parser) return Bnf_eol_Type is
+   function Parse_Hyper_line_end (P : in out Parser) return Hyper_line_end_Type is
    begin
       Enter (P, 9);
       declare
-         R : constant Bnf_eol_Type := Body_Of_Bnf_eol (P);
+         R : constant Hyper_line_end_Type := Body_Of_Hyper_line_end (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
-   end Parse_Bnf_eol;
+   end Parse_Hyper_line_end;
 
-   function Body_Of_Bnf_name (P : in out Parser) return Bnf_name_Type is
-   R : Bnf_name_Type;
+   function Body_Of_Hyper_name (P : in out Parser) return Hyper_name_Type is
+   R : Hyper_name_Type;
    begin
-      if P.Pos > Limit (P) then Fail (P, "a Bnf_name_Type"); end if;
+      if P.Pos > Limit (P) then Fail (P, "a Hyper_name_Type"); return R; end if;
       if P.Pos + 5 - 1 <= Limit (P) and then P.Text (P.Pos .. P.Pos + 5 - 1) = "label" then
-         R := Bnf_name_Label; P.Pos := P.Pos + 5;
+         R := Hyper_name_Label; P.Pos := P.Pos + 5;
       elsif P.Pos + 6 - 1 <= Limit (P) and then P.Text (P.Pos .. P.Pos + 6 - 1) = "number" then
-         R := Bnf_name_Number; P.Pos := P.Pos + 6;
+         R := Hyper_name_Number; P.Pos := P.Pos + 6;
       elsif P.Pos + 5 - 1 <= Limit (P) and then P.Text (P.Pos .. P.Pos + 5 - 1) = "count" then
-         R := Bnf_name_Count; P.Pos := P.Pos + 5;
+         R := Hyper_name_Count; P.Pos := P.Pos + 5;
       elsif P.Pos + 7 - 1 <= Limit (P) and then P.Text (P.Pos .. P.Pos + 7 - 1) = "default" then
-         R := Bnf_name_Default; P.Pos := P.Pos + 7;
+         R := Hyper_name_Default; P.Pos := P.Pos + 7;
       elsif P.Pos + 4 - 1 <= Limit (P) and then P.Text (P.Pos .. P.Pos + 4 - 1) = "none" then
-         R := Bnf_name_None; P.Pos := P.Pos + 4;
+         R := Hyper_name_None; P.Pos := P.Pos + 4;
       elsif P.Pos + 4 - 1 <= Limit (P) and then P.Text (P.Pos .. P.Pos + 4 - 1) = "root" then
-         R := Bnf_name_Root; P.Pos := P.Pos + 4;
+         R := Hyper_name_Root; P.Pos := P.Pos + 4;
       elsif P.Pos + 6 - 1 <= Limit (P) and then P.Text (P.Pos .. P.Pos + 6 - 1) = "prefix" then
-         R := Bnf_name_Prefix; P.Pos := P.Pos + 6;
+         R := Hyper_name_Hyper_prefix; P.Pos := P.Pos + 6;
       else Fail (P, "`label` or `number` or `count` or `default` or `none` or `root` or `prefix`"); end if;
       return R;
-   end Body_Of_Bnf_name;
+   end Body_Of_Hyper_name;
 
-   function Parse_Bnf_name (P : in out Parser) return Bnf_name_Type is
+   function Parse_Hyper_name (P : in out Parser) return Hyper_name_Type is
    begin
       Enter (P, 10);
       declare
-         R : constant Bnf_name_Type := Body_Of_Bnf_name (P);
+         R : constant Hyper_name_Type := Body_Of_Hyper_name (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
-   end Parse_Bnf_name;
+   end Parse_Hyper_name;
 
-   function Body_Of_Bnf_prefix (P : in out Parser) return Bnf_prefix_Type is
-   R : Bnf_prefix_Type;
+   function Body_Of_Hyper_prefix (P : in out Parser) return Hyper_prefix_Type is
+   R : Hyper_prefix_Type;
    begin
       declare
-         N : constant Natural := Scan_Bnf_prefix (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_prefix (P.Text.all, P.Pos, Limit (P));
       begin
-         if N = 0 then Fail (P, "prefix"); end if;
+         if N = 0 then Fail (P, "prefix"); return R; end if;
          R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
          P.Pos := P.Pos + N;
          return R;
       end;
-   end Body_Of_Bnf_prefix;
+   end Body_Of_Hyper_prefix;
 
-   function Parse_Bnf_prefix (P : in out Parser) return Bnf_prefix_Type is
+   function Parse_Hyper_prefix (P : in out Parser) return Hyper_prefix_Type is
    begin
       Enter (P, 11);
       declare
-         R : constant Bnf_prefix_Type := Body_Of_Bnf_prefix (P);
+         R : constant Hyper_prefix_Type := Body_Of_Hyper_prefix (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
-   end Parse_Bnf_prefix;
+   end Parse_Hyper_prefix;
 
-   function Body_Of_Bnf_uuid (P : in out Parser) return Bnf_uuid_Type is
-   R : Bnf_uuid_Type;
+   function Body_Of_Hyper_uuid (P : in out Parser) return Hyper_uuid_Type is
+   R : Hyper_uuid_Type;
    begin
       declare
-         N : constant Natural := Scan_Bnf_uuid (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_uuid (P.Text.all, P.Pos, Limit (P));
       begin
-         if N = 0 then Fail (P, "uuid"); end if;
+         if N = 0 then Fail (P, "uuid"); return R; end if;
          R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
          P.Pos := P.Pos + N;
          return R;
       end;
-   end Body_Of_Bnf_uuid;
+   end Body_Of_Hyper_uuid;
 
-   function Parse_Bnf_uuid (P : in out Parser) return Bnf_uuid_Type is
+   function Parse_Hyper_uuid (P : in out Parser) return Hyper_uuid_Type is
    begin
       Enter (P, 14);
       declare
-         R : constant Bnf_uuid_Type := Body_Of_Bnf_uuid (P);
+         R : constant Hyper_uuid_Type := Body_Of_Hyper_uuid (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
-   end Parse_Bnf_uuid;
+   end Parse_Hyper_uuid;
 
-   function Body_Of_Bnf_COLON (P : in out Parser) return Bnf_COLON_Type is
-   R : Bnf_COLON_Type;
+   function Body_Of_Hyper_COLON (P : in out Parser) return Hyper_COLON_Type is
+   R : Hyper_COLON_Type;
    begin
       declare
-         N : constant Natural := Scan_Bnf_COLON (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_COLON (P.Text.all, P.Pos, Limit (P));
       begin
-         if N = 0 then Fail (P, "COLON"); end if;
+         if N = 0 then Fail (P, "COLON"); return R; end if;
          R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
          P.Pos := P.Pos + N;
          return R;
       end;
-   end Body_Of_Bnf_COLON;
+   end Body_Of_Hyper_COLON;
 
-   function Parse_Bnf_COLON (P : in out Parser) return Bnf_COLON_Type is
+   function Parse_Hyper_COLON (P : in out Parser) return Hyper_COLON_Type is
    begin
       Enter (P, 26);
       declare
-         R : constant Bnf_COLON_Type := Body_Of_Bnf_COLON (P);
+         R : constant Hyper_COLON_Type := Body_Of_Hyper_COLON (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
-   end Parse_Bnf_COLON;
+   end Parse_Hyper_COLON;
 
    function Body_Of_Word (P : in out Parser) return Word_Type is
    R : Word_Type;
@@ -1180,7 +1126,7 @@ package body Outline_Grammar.Parser is
       declare
          N : constant Natural := Scan_Word (P.Text.all, P.Pos, Limit (P));
       begin
-         if N = 0 then Fail (P, "a word"); end if;
+         if N = 0 then Fail (P, "a word"); return R; end if;
          R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
          P.Pos := P.Pos + N;
          return R;
@@ -1196,10 +1142,6 @@ package body Outline_Grammar.Parser is
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
    end Parse_Word;
 
    function Body_Of_Int (P : in out Parser) return Int_Type is
@@ -1208,7 +1150,7 @@ package body Outline_Grammar.Parser is
       declare
          N : constant Natural := Scan_Int (P.Text.all, P.Pos, Limit (P));
       begin
-         if N = 0 then Fail (P, "a int"); end if;
+         if N = 0 then Fail (P, "a int"); return R; end if;
          R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
          P.Pos := P.Pos + N;
          return R;
@@ -1224,10 +1166,6 @@ package body Outline_Grammar.Parser is
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
    end Parse_Int;
 
    function Body_Of_Str (P : in out Parser) return Str_Type is
@@ -1236,7 +1174,7 @@ package body Outline_Grammar.Parser is
       declare
          N : constant Natural := Scan_Str (P.Text.all, P.Pos, Limit (P));
       begin
-         if N = 0 then Fail (P, "a str"); end if;
+         if N = 0 then Fail (P, "a str"); return R; end if;
          R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
          P.Pos := P.Pos + N;
          return R;
@@ -1252,14 +1190,10 @@ package body Outline_Grammar.Parser is
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
    end Parse_Str;
 
-   function Body_Of_Bnf_line_1 (P : in out Parser) return Bnf_line_1_Type is
-   R : Bnf_line_1_Type;
+   function Body_Of_Hyper_line_1 (P : in out Parser) return Hyper_line_1_Type is
+   R : Hyper_line_1_Type;
    Save : Natural;
    begin
       loop
@@ -1269,112 +1203,94 @@ package body Outline_Grammar.Parser is
          begin
             Skip_Ws (P);
             if P.Pos > Limit (P) then P.Pos := Start; exit; end if;
-            R.Append (new Bnf_entry_Type'(Parse_Bnf_entry (P)));
-         exception
-            when Parse_Error => P.Pos := Start; exit;
+            declare V : Hyper_entry_Type := Parse_Hyper_entry (P); begin if P.Failed then P.Failed := False; P.Pos := Start; exit; end if; R.Append (new Hyper_entry_Type'(V)); end;
          end;
       end loop;
       return R;
-   end Body_Of_Bnf_line_1;
+   end Body_Of_Hyper_line_1;
 
-   function Parse_Bnf_line_1 (P : in out Parser) return Bnf_line_1_Type is
+   function Parse_Hyper_line_1 (P : in out Parser) return Hyper_line_1_Type is
    begin
       Enter (P, 30);
       declare
-         R : constant Bnf_line_1_Type := Body_Of_Bnf_line_1 (P);
+         R : constant Hyper_line_1_Type := Body_Of_Hyper_line_1 (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
-   end Parse_Bnf_line_1;
+   end Parse_Hyper_line_1;
 
-   function Body_Of_Bnf_content_1 (P : in out Parser) return Bnf_content_1_Type is
-   R : Bnf_content_1_Type;
+   function Body_Of_Hyper_content_1 (P : in out Parser) return Hyper_content_1_Type is
+   R : Hyper_content_1_Type;
    Save : Natural;
    begin
       declare
-         N : constant Natural := Scan_Bnf_content_1 (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_content_1 (P.Text.all, P.Pos, Limit (P));
       begin
          R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
          P.Pos := P.Pos + N;
          return R;
       end;
-   end Body_Of_Bnf_content_1;
+   end Body_Of_Hyper_content_1;
 
-   function Parse_Bnf_content_1 (P : in out Parser) return Bnf_content_1_Type is
+   function Parse_Hyper_content_1 (P : in out Parser) return Hyper_content_1_Type is
    begin
       Enter (P, 31);
       declare
-         R : constant Bnf_content_1_Type := Body_Of_Bnf_content_1 (P);
+         R : constant Hyper_content_1_Type := Body_Of_Hyper_content_1 (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
-   end Parse_Bnf_content_1;
+   end Parse_Hyper_content_1;
 
-   function Body_Of_Bnf_content_2 (P : in out Parser) return Bnf_content_2_Type is
-   R : Bnf_content_2_Type;
+   function Body_Of_Hyper_content_2 (P : in out Parser) return Hyper_content_2_Type is
+   R : Hyper_content_2_Type;
    Save : Natural;
    begin
       declare
-         N : constant Natural := Scan_Bnf_content_2 (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_content_2 (P.Text.all, P.Pos, Limit (P));
       begin
          R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
          P.Pos := P.Pos + N;
          return R;
       end;
-   end Body_Of_Bnf_content_2;
+   end Body_Of_Hyper_content_2;
 
-   function Parse_Bnf_content_2 (P : in out Parser) return Bnf_content_2_Type is
+   function Parse_Hyper_content_2 (P : in out Parser) return Hyper_content_2_Type is
    begin
       Enter (P, 32);
       declare
-         R : constant Bnf_content_2_Type := Body_Of_Bnf_content_2 (P);
+         R : constant Hyper_content_2_Type := Body_Of_Hyper_content_2 (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
-   end Parse_Bnf_content_2;
+   end Parse_Hyper_content_2;
 
-   function Body_Of_Bnf_directive_1 (P : in out Parser) return Bnf_directive_1_Type is
-   R : Bnf_directive_1_Type;
+   function Body_Of_Hyper_directive_1 (P : in out Parser) return Hyper_directive_1_Type is
+   R : Hyper_directive_1_Type;
    Save : Natural;
    begin
       declare
-         N : constant Natural := Scan_Bnf_directive_1 (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_directive_1 (P.Text.all, P.Pos, Limit (P));
       begin
          R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
          P.Pos := P.Pos + N;
          return R;
       end;
-   end Body_Of_Bnf_directive_1;
+   end Body_Of_Hyper_directive_1;
 
-   function Parse_Bnf_directive_1 (P : in out Parser) return Bnf_directive_1_Type is
+   function Parse_Hyper_directive_1 (P : in out Parser) return Hyper_directive_1_Type is
    begin
       Enter (P, 33);
       declare
-         R : constant Bnf_directive_1_Type := Body_Of_Bnf_directive_1 (P);
+         R : constant Hyper_directive_1_Type := Body_Of_Hyper_directive_1 (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   exception
-      when Parse_Error =>
-         P.Depth := P.Depth - 1;
-         raise;
-   end Parse_Bnf_directive_1;
+   end Parse_Hyper_directive_1;
 
    function Rule_Name (I : Natural) return String is
      (case I is
@@ -1386,7 +1302,7 @@ package body Outline_Grammar.Parser is
         when 6 => "shift",
         when 7 => "tail",
         when 8 => "value",
-        when 9 => "eol",
+        when 9 => "line_end",
         when 10 => "name",
         when 11 => "prefix",
         when 12 => "depth",
@@ -1504,7 +1420,7 @@ package body Outline_Grammar.Parser is
       return To_String (Msg);
    end Render;
    
-   function Parse_Text (Text : String) return Bnf_outline_Type is
+   function Parse_Text (Text : String) return Hyper_outline_Type is
       --  A 1-based copy: positions are indexes into it, wherever the
       --  caller's string starts.
       function Rebase (S : String) return String is
@@ -1516,18 +1432,19 @@ package body Outline_Grammar.Parser is
 
       T : aliased constant String := Rebase (Text);
       P : Parser := (Text => T'Unchecked_Access, Pos => 1, Last => Natural'Last, others => <>);
-      R : Bnf_outline_Type;
+      R : Hyper_outline_Type;
    begin
       begin
       Skip_Ws (P);
-         R := Parse_Bnf_outline (P);
+         R := Parse_Hyper_outline (P);
+         if P.Failed then
+            raise Parse_Error with Render (P);
+         end if;
       Skip_Ws (P);
          if P.Pos <= T'Last then
             Fail (P, "end of config");
-         end if;
-      exception
-         when Parse_Error =>
             raise Parse_Error with Render (P);
+         end if;
       end;
       return R;
    end Parse_Text;
