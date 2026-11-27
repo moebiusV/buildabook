@@ -15,7 +15,7 @@ buildabook NEWS — user-visible changes
     all). A book with tables of at most 40 rows has the same text; where a longer table used to be cut every 40
     rows it now flows across the page boundary.
   * Scale: the volumes of a set are built in parallel (--jobs, default 4); ids may have 5 to 9 digits; files are
-    read in blocks; the work runs in a task with a large stack (a chapter of 9 MB crashed with the 8 MB stack);
+    read in blocks; the work runs in a task with a 256 MiB stack, BUILDABOOK_STACK_MB to change it (a chapter of 9 MB crashed with the 8 MB stack);
     several quadratic passes are gone (the units of each file, the file names of a directory, the headings of the files
     without a filemap). tests/scale.sh builds a synthetic work of the size of the Encyclopaedia Britannica.
   * The a: appendix kind is gone: an appendix is a chapter with c:label:Appendix|App, c:number:letter and

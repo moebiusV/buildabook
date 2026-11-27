@@ -16,6 +16,7 @@
 with Ada.Command_Line;
 with Ada.Containers;
 with Ada.Directories;
+with Ada.Environment_Variables;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -1423,15 +1424,30 @@ procedure Buildabook_Cli is
 
    --  the work runs in a task with a large stack: a chapter (the index of a set, a table of a hundred thousand
    --  rows) is one String, and Ada keeps such strings on the stack; the main thread has only the 8 MB of ulimit -s.
-   --  The memory is reserved, not used, until a text needs it.
-   task Worker with
-     Storage_Size => 8 * 1024 ** 3,
-     Secondary_Stack_Size => 8 * 1024 ** 3;
+   --  The size is 256 MiB unless BUILDABOOK_STACK_MB says otherwise (tests/scale.sh asks for 8192).  The memory is
+   --  reserved, not used, until a text needs it; the secondary stack grows on the heap by itself.
+   function Stack_Bytes return Long_Long_Integer is
+      Default_Mb : constant := 256;
+      Mb : Long_Long_Integer := Default_Mb;
+   begin
+      if Ada.Environment_Variables.Exists ("BUILDABOOK_STACK_MB") then
+         begin
+            Mb := Long_Long_Integer'Value (Ada.Environment_Variables.Value ("BUILDABOOK_STACK_MB"));
+         exception
+            when Constraint_Error => Mb := Default_Mb;
+         end;
+         if Mb < 8 or else Mb > 1_048_576 then Mb := Default_Mb; end if;
+      end if;
+      return Mb * 1024 * 1024;
+   end Stack_Bytes;
 
-   task body Worker is
+   task type Worker_Type (Size : Long_Long_Integer) with Storage_Size => Size;
+   task body Worker_Type is
    begin
       Main_Body;
-   end Worker;
+   end Worker_Type;
+
+   Worker : Worker_Type (Stack_Bytes);
 
 begin
    null;

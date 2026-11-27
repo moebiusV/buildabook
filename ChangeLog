@@ -1,3 +1,9 @@
+2026-11-27  David Walther
+
+	* buildabook_cli.adb: the worker task has a 256 MiB stack, changed with BUILDABOOK_STACK_MB (was a fixed 8 GiB stack
+	  and 8 GiB secondary stack, which failed to start under a limit on the address space); the secondary stack grows
+	  on the heap.  tests/scale.sh asks for 8192.  README, NEWS and buildabook(1) say so.
+
 2026-11-25  David Walther
 
 	* grammars/*.hbnf follow the current hbnf (main of 2026-11-14): code points are written 0x31..0x39 (the %x spelling

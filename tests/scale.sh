@@ -10,6 +10,7 @@
 # removed at the end unless KEEP=1).  BUILDABOOK names the program; JOBS the number of volumes built at once.
 # The PDF stage is run for one volume only (typst compiles tens of thousands of pages slowly: see the output).
 BUILDABOOK=${BUILDABOOK:-./buildabook}
+export BUILDABOOK_STACK_MB=${BUILDABOOK_STACK_MB:-8192}   # chapters of hundreds of MB
 case $BUILDABOOK in /*) ;; *) BUILDABOOK=$PWD/$BUILDABOOK ;; esac
 HERE=$(cd "$(dirname "$0")" && pwd)
 D=${1:-/var/tmp/buildabook-scale}
