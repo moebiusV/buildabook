@@ -48,7 +48,7 @@ package Materialize is
    --  its places agree with the places the rendering finds.
    function Source_Text
      (R : Tokens.Resolver; Src_Path : String; Units : Str_Sets.Set; Opts : Options;
-      Errors : in out Error_List; Warnings : in out Error_List) return String;
+      Errors : in out Error_List; Warnings : in out Error_List) return Unbounded_String;
 
    --  Read Src_Path, put its sections in outline order (a warning each time that moves something), replace
    --  every {{…}} token, plant the page markers, and write

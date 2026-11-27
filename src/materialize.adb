@@ -55,7 +55,7 @@ package body Materialize is
       return Lines;
    end Split_Lines;
 
-   function Join_Lines (Lines : Line_Vectors.Vector) return String is
+   function Join_Lines (Lines : Line_Vectors.Vector) return Unbounded_String is
       Acc : Unbounded_String;
    begin
       for I in 1 .. Natural (Lines.Length) loop
@@ -64,7 +64,7 @@ package body Materialize is
          end if;
          Append (Acc, Lines (I));
       end loop;
-      return To_String (Acc);
+      return Acc;
    end Join_Lines;
 
    function Is_Heading (Line : String) return Boolean is
@@ -378,7 +378,7 @@ package body Materialize is
 
    --  The plain Markdown copy has no Typst in it: the <!--raw-typst ...--> comments the author wrote (page breaks,
    --  layout) are taken out, except inside fenced code and code spans, where they are text.
-   function Strip_Raw_Typst (Text : String) return String is
+   function Strip_Raw_Typst (Text : String) return Unbounded_String is
       Fenced_P : Mask_Access := new Mask_Array (Text'Range);
       Inline_P : Mask_Access := new Mask_Array (Text'Range);
       Fenced : Mask_Array renames Fenced_P.all;
@@ -390,7 +390,7 @@ package body Materialize is
       if Text'Length = 0 then
          Free_Mask (Fenced_P);
          Free_Mask (Inline_P);
-         return Text;
+         return Null_Unbounded_String;
       end if;
       Code_Masks (Text, Fenced, Inline);
       while P <= Text'Last loop
@@ -420,7 +420,7 @@ package body Materialize is
       end loop;
       Free_Mask (Fenced_P);
       Free_Mask (Inline_P);
-      return To_String (Result);
+      return Result;
    end Strip_Raw_Typst;
 
    -- ── token substitution ───────────────────────────────────────────────────
@@ -479,7 +479,7 @@ package body Materialize is
    function Reorder_Sections
      (R : Tokens.Resolver; Text : String; Src_Path : String; Units : Str_Sets.Set;
       Literal_Code : Boolean;
-      Errors : in out Error_List; Warnings : in out Error_List) return String is
+      Errors : in out Error_List; Warnings : in out Error_List) return Unbounded_String is
 
       type Seg is record
          First : Natural;     --  1-based line of its heading
@@ -601,7 +601,7 @@ package body Materialize is
       end Find_Sections;
    begin
       if Units.Is_Empty then
-         return Text;
+         return To_Unbounded_String (Text);
       end if;
       Find_Sections;
 
@@ -614,7 +614,7 @@ package body Materialize is
          end if;
       end loop;
       if Ordered then
-         return Text;
+         return To_Unbounded_String (Text);
       end if;
 
       --  not in order: the same section twice makes the move ambiguous, so say so and leave the text alone
@@ -627,7 +627,7 @@ package body Materialize is
                   & Ada.Strings.Fixed.Trim (Natural'Image (Found (K).First), Ada.Strings.Left) & " and "
                   & Ada.Strings.Fixed.Trim (Natural'Image (Found (L).First), Ada.Strings.Left)
                   & ") and the sections are out of outline order: the sections cannot be reordered, fix the text"));
-               return Text;
+               return To_Unbounded_String (Text);
             end if;
          end loop;
       end loop;
@@ -724,11 +724,18 @@ package body Materialize is
 
    function Source_Text
      (R : Tokens.Resolver; Src_Path : String; Units : Str_Sets.Set; Opts : Options;
-      Errors : in out Error_List; Warnings : in out Error_List) return String is
-      Text0 : constant String :=
-        (if Opts.Markdown_Only then Strip_Raw_Typst (Files.Read (Src_Path)) else Files.Read (Src_Path));
+      Errors : in out Error_List; Warnings : in out Error_List) return Unbounded_String is
+      Raw : constant Unbounded_String := Files.Read_Text (Src_Path);
    begin
-      return Reorder_Sections (R, Text0, Src_Path, Units, Opts.Literal_Code, Errors, Warnings);
+      if Opts.Markdown_Only then
+         declare
+            Plain : constant Unbounded_String := Strip_Raw_Typst (Files.Chars (Raw) (1 .. Length (Raw)));
+         begin
+            return Reorder_Sections
+              (R, Files.Chars (Plain) (1 .. Length (Plain)), Src_Path, Units, Opts.Literal_Code, Errors, Warnings);
+         end;
+      end if;
+      return Reorder_Sections (R, Files.Chars (Raw) (1 .. Length (Raw)), Src_Path, Units, Opts.Literal_Code, Errors, Warnings);
    end Source_Text;
 
    procedure Materialize_File
@@ -740,7 +747,8 @@ package body Materialize is
       Errors   : in out Error_List;
       Warnings : in out Error_List) is
 
-      Text  : constant String := Source_Text (R, Src_Path, Units, Opts, Errors, Warnings);
+      Src   : constant Unbounded_String := Source_Text (R, Src_Path, Units, Opts, Errors, Warnings);
+      Text  : String renames Files.Chars (Src) (1 .. Length (Src));
 
       Marks    : Mark_Vectors.Vector;     --  planted after a section heading (the line after the blank one)
       Fig_Marks : Mark_Vectors.Vector;    --  planted at the end of the line that starts with a figure's token
@@ -796,11 +804,11 @@ package body Materialize is
            Substitute (R, Text, Src_Path, Opts.Literal_Code, Errors, Warnings);
       begin
          if Marks.Is_Empty and then Fig_Marks.Is_Empty then
-            Files.Write (Dst_Path, To_String (Acc));       --  nothing to plant: the text as it is
+            Files.Write_Text (Dst_Path, Acc);       --  nothing to plant: the text as it is
             return;
          end if;
          declare
-            Lines : Line_Vectors.Vector := Split_Lines (To_String (Acc));
+            Lines : Line_Vectors.Vector := Split_Lines (Files.Chars (Acc) (1 .. Length (Acc)));
          begin
          for M of Fig_Marks loop
             if M.Line + 1 <= Natural (Lines.Length) then
@@ -818,7 +826,7 @@ package body Materialize is
             end;
          end loop;
 
-         Files.Write (Dst_Path, Join_Lines (Lines));
+         Files.Write_Text (Dst_Path, Join_Lines (Lines));
          end;
       end;
    end Materialize_File;
@@ -832,7 +840,8 @@ package body Materialize is
       Opts     : Options;
       Errors   : in out Error_List;
       Warnings : in out Error_List) is
-      Text : constant String := Source_Text (R, Src_Path, Units, Opts, Errors, Warnings);
+      Src  : constant Unbounded_String := Source_Text (R, Src_Path, Units, Opts, Errors, Warnings);
+      Text : String renames Files.Chars (Src) (1 .. Length (Src));
       Ignored : constant Unbounded_String :=
         Substitute (R, Text, Src_Path, Opts.Literal_Code, Errors, Warnings);
    begin

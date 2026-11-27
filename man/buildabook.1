@@ -301,12 +301,6 @@ VOLUMES).
 .
 .SH ENVIRONMENT
 .TP
-.B BUILDABOOK_STACK_MB
-The size, in MiB, of the stack of the task that does the work (default 256).  A
-chapter is one string and Ada keeps strings on the stack, so a chapter of
-hundreds of megabytes needs more; the memory is reserved, not used, until it is
-needed.
-.TP
 .B BUILDABOOK_TRACE
 If set, print the time of each phase of
 .BR check .

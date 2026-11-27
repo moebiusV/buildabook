@@ -1,8 +1,10 @@
 2026-11-27  David Walther
 
-	* buildabook_cli.adb: the worker task has a 256 MiB stack, changed with BUILDABOOK_STACK_MB (was a fixed 8 GiB stack
-	  and 8 GiB secondary stack, which failed to start under a limit on the address space); the secondary stack grows
-	  on the heap.  tests/scale.sh asks for 8192.  README, NEWS and buildabook(1) say so.
+	* files.adb, materialize.adb, build.adb: a chapter is read into a heap Text (Files.Read_Text; Files.Chars is its
+	  buffer, not a copy) and written from it, and Materialize.Source_Text, Reorder_Sections, Strip_Raw_Typst and
+	  Join_Lines return heap texts, so a text of any size is never on the stack.  buildabook_cli.adb: the worker task
+	  with an 8 GiB stack and 8 GiB secondary stack is gone (it failed to start under a limit on the address space);
+	  the tests pass, and a 9 MB chapter and a set of 7 volumes build, with ulimit -s 1024.
 
 2026-11-25  David Walther
 

@@ -177,7 +177,7 @@ Limits: an id is `id` and five to nine digits (999,999,999 ids); there is no lim
 `--jobs N` are processes, four at a time by default); the tens of thousands of files of a volume are read one at a time; memory
 is about 9 KB for each row of the outline (the outline, the filemap and the page maps are in memory in each process; four volumes
 at a time are four processes: 6 GB each at this size; `--jobs 1` for less); a single chapter may be hundreds of megabytes (the
-work runs in a task with a 256 MiB stack, because Ada keeps a string on the stack; `BUILDABOOK_STACK_MB=8192` raises it). `BUILDABOOK_TRACE=1` prints
+text is held on the heap, never on the stack: the stack stays under 1 MB). `BUILDABOOK_TRACE=1` prints
 the time of each phase of `check`.
 
 Configuration

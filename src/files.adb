@@ -1,38 +1,47 @@
 --  files.adb — raw byte file I/O: whole files through a stream, in heap buffers (so that a file of
 --  hundreds of megabytes does not meet the stack limit).
 
+with Ada.IO_Exceptions;
 with Ada.Streams.Stream_IO;
-with Ada.Unchecked_Deallocation;
+with Ada.Strings.Unbounded.Aux;
 
 package body Files is
 
    use Ada.Streams;
 
-   type Element_Access is access Stream_Element_Array;
-   type String_Access is access String;
-   procedure Free is new Ada.Unchecked_Deallocation (Stream_Element_Array, Element_Access);
-   procedure Free is new Ada.Unchecked_Deallocation (String, String_Access);
+   function Chars (T : Text) return Ada.Strings.Unbounded.Aux.Big_String_Access is
+      Big : Ada.Strings.Unbounded.Aux.Big_String_Access;
+      Len : Natural;
+   begin
+      Ada.Strings.Unbounded.Aux.Get_String (T, Big, Len);
+      return Big;
+   end Chars;
 
-   function Read (Path : String) return String is
+   function Read_Text (Path : String) return Text is
       F : Stream_IO.File_Type;
+      T : Text;
    begin
       Stream_IO.Open (F, Stream_IO.In_File, Path);
       declare
-         Len  : constant Natural := Natural (Stream_IO.Size (F));
-         Str  : String_Access := new String (1 .. Len);
-         Buf  : Stream_Element_Array (1 .. Stream_Element_Offset (Len));
-         for Buf'Address use Str.all'Address;     --  the bytes are read straight into the string
-         pragma Import (Ada, Buf);
-         Last : Stream_Element_Offset;
-      begin
-         Stream_IO.Read (F, Buf, Last);
-         Stream_IO.Close (F);
-         declare
-            Result : constant String := Str (1 .. Natural (Last));
+         Len : constant Natural := Natural (Stream_IO.Size (F));
+
+         procedure Fill (S : out String) is      --  the bytes are read straight into the text's own buffer
+            Buf  : Stream_Element_Array (1 .. Stream_Element_Offset (S'Length));
+            for Buf'Address use S'Address;
+            pragma Import (Ada, Buf);
+            Last : Stream_Element_Offset;
          begin
-            Free (Str);
-            return Result;
-         end;
+            Stream_IO.Read (F, Buf, Last);
+            if Natural (Last) /= S'Length then
+               raise Ada.IO_Exceptions.Data_Error with Path & ": short read";
+            end if;
+         end Fill;
+      begin
+         if Len > 0 then
+            Ada.Strings.Unbounded.Aux.Set_String (T, Len, Fill'Access);
+         end if;
+         Stream_IO.Close (F);
+         return T;
       end;
    exception
       when others =>
@@ -40,19 +49,33 @@ package body Files is
             Stream_IO.Close (F);
          end if;
          raise;
+   end Read_Text;
+
+   function Read (Path : String) return String is
+      T : constant Text := Read_Text (Path);
+   begin
+      return Chars (T) (1 .. Ada.Strings.Unbounded.Length (T));
    end Read;
 
    procedure Write (Path : String; Content : String) is
-      F   : Stream_IO.File_Type;
-      Buf : Element_Access := new Stream_Element_Array (1 .. Stream_Element_Offset (Content'Length));
+      F : Stream_IO.File_Type;
    begin
-      for I in Content'Range loop
-         Buf (Stream_Element_Offset (I - Content'First + 1)) := Stream_Element (Character'Pos (Content (I)));
-      end loop;
       Stream_IO.Create (F, Stream_IO.Out_File, Path);
-      Stream_IO.Write (F, Buf.all);
+      if Content'Length > 0 then
+         declare
+            Buf : Stream_Element_Array (1 .. Stream_Element_Offset (Content'Length));
+            for Buf'Address use Content'Address;      --  written from the caller's characters, with no copy
+            pragma Import (Ada, Buf);
+         begin
+            Stream_IO.Write (F, Buf);
+         end;
+      end if;
       Stream_IO.Close (F);
-      Free (Buf);
    end Write;
+
+   procedure Write_Text (Path : String; T : Text) is
+   begin
+      Write (Path, Chars (T) (1 .. Ada.Strings.Unbounded.Length (T)));
+   end Write_Text;
 
 end Files;

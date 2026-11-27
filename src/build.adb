@@ -490,7 +490,8 @@ package body Build is
                   end loop;
                   declare
                      Dummy_E, Dummy_W : Materialize.Error_List;
-                     Text : constant String := Materialize.Source_Text (R, Path, Units, Q.Opts, Dummy_E, Dummy_W);
+                     Src  : constant Unbounded_String := Materialize.Source_Text (R, Path, Units, Q.Opts, Dummy_E, Dummy_W);
+                     Text : String renames Files.Chars (Src) (1 .. Length (Src));
                   begin
                      for Sg of Materialize.Scan (Text, Q.Opts.Literal_Code, Want_Text => False) loop
                         if Sg.Is_Token then
