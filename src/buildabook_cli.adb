@@ -911,7 +911,7 @@ procedure Buildabook_Cli is
       begin
          Readme.Write_Readme
            (To_String (C.Description), To_String (C.Src), To_String (C.Slug), To_String (C.Readme_Out),
-            To_String (C.Filemap));
+            To_String (C.Filemap), To_String (C.Outline), To_String (C.Volume));
       exception
          when E : Readme.Readme_Error =>
             Err (Ada.Exceptions.Exception_Message (E));

@@ -116,6 +116,21 @@ package Build is
    procedure Write_Number_Maps
      (Outline_Path : String; Whole : String; Volumes : Volume_Vectors.Vector; Paths : Path_Vectors.Vector);
 
+   --  The documents of a book, or of one volume of a set (Volume is its uuid; "" = all): the files of the filemap
+   --  that the outline gives a place to, in outline order, once each, with the first entry that names the file (a
+   --  chapter, an appendix, a division ...).  This is the list that render and check walk, so a listing made from it
+   --  (the readme) has the same documents in the same order with the same numbers as the book.  A book with no
+   --  filemap takes its files from the headings, as the build does.
+   type Document is record
+      File : Unbounded_String;     -- the file name, as the filemap gives it
+      Row  : Outline.Row;
+   end record;
+   package Document_Vectors is new Ada.Containers.Vectors (Positive, Document);
+
+   function Documents
+     (Outline_Path : String; Src_Dir : String; Filemap_Path : String; Volume : String := "")
+      return Document_Vectors.Vector;
+
    --  The outline, parsed (for the CLI, which needs the volumes).
    function Parse_Outline (Outline_Path : String) return Outline.Outline_Type;
 

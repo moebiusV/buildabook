@@ -103,20 +103,8 @@ package body Tokens is
    -- ── TOC ──────────────────────────────────────────────────────────────────
 
    function Toc_Text (E : Outline.Row) return String is
-      Disp  : constant String :=
-        (if E.K in Outline.Division | Outline.Front_Matter | Outline.Unlisted then ""
-         else Outline.Display (E));
-      Title : constant String :=
-        (if E.Suppress_Title then "" else To_String (E.Title));
    begin
-      if Disp /= "" and then Title /= "" and then Disp /= Title then
-         return Disp & " " & Em_Dash & " " & Title;
-      end if;
-      if Disp /= "" then
-         return Disp;
-      else
-         return Title;
-      end if;
+      return Outline.Heading (E, Separator => " " & Em_Dash & " ", With_Title => not E.Suppress_Title);
    end Toc_Text;
 
    function Generate_Toc (R : Resolver; All_Volumes : Boolean := False) return String is

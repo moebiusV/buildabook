@@ -635,22 +635,31 @@ rendered designation.
 
 ## README sidecars
 
-`buildabook readme` rebuilds `README.md` from two sources:
+`buildabook readme` rebuilds `README.md` from the outline, `DESCRIPTION.md` and the sidecars:
 
+* **the outline and the filemap** say which documents the book has, in what order, and what each is called: the
+  contents lines are `Outline.Heading` of each entry, the same designation `number_map.csv` and the table of contents
+  use (`Chapter 1: Intelligence Needs Bodies`, `Appendix A: The Recovered Word`; a division or front-matter entry is
+  its title).  Numbers, labels and letters therefore come from the outline's own settings (`c:label:Appendix|App`,
+  `c:number:letter` ...), and are written nowhere else: change the directives and the README follows.
 * **`DESCRIPTION.md`** — the book header: `Title`, `Tagline`, and
   `Creation-Date` front matter, then a blank line, then the intro prose.
-* **`<chapter>.md.desc`** — one per chapter source, `Key: value` lines:
+* **`<chapter>.md.desc`** — one per chapter source, `Key: value` lines, for what an outline cannot know:
 
 ```
-Title: Chapter 1: Intelligence Needs Bodies
 Creation-Date: 2026-07-03
 Last-Modified: 2026-10-04
-Output-Formats:
 Tagline: A brain without a body is a brain without an error-correction mechanism.
 ```
 
+A `Title:` line in the sidecar of a document of the outline is not used: if it differs from the outline's name it is
+noted on standard error (and may be deleted).  A `.md` in the source directory with a sidecar that the outline does not
+place (a jacket copy) is listed after the documents, under its sidecar's `Title:` (its file name when there is none).
+With no outline the old way still holds: every sidecar is one entry, sorted by file name, under its own `Title:`.
+
 The dates are self-contained; `git commit dates are authoritative` for the
-initial population.  A chapter whose `.desc` is missing is skipped and noted on
-standard error, never an error.
+initial population.  A document whose `.desc` is missing is listed without a tagline and dates and noted on standard
+error; a file the outline does not place and that has none is skipped, never an error.  In a set of volumes `readme`
+does each volume, from that volume's entries.
 
 <!-- {% endraw %} -->

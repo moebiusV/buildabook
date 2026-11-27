@@ -66,6 +66,13 @@ package Outline is
       Short_Form : Boolean := False;
       Path_Only  : Boolean := False) return String;
 
+   --  How an entry is named in a listing: its designation, a separator, its title ("Chapter 1: Intelligence Needs
+   --  Bodies", "Appendix A: The Recovered Word"); a division, front matter or unlisted entry has no designation of its
+   --  own and is its title; an entry whose designation is its title, or that has no title, is one of them.  The table
+   --  of contents and the readme both use it, so a number is worked out in one place (Display), from the outline.
+   function Heading
+     (E : Row; Separator : String := ": "; With_Title : Boolean := True) return String;
+
    --  The two number formatters, exported for the token resolver's use in
    --  number-only and list forms.
    function Roman (N : Natural) return String;

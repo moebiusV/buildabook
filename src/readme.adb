@@ -8,7 +8,9 @@ with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
 
+with Build;
 with Files;
+with Outline;
 
 package body Readme is
 
@@ -33,6 +35,7 @@ package body Readme is
       Creation : Unbounded_String;
       Modified : Unbounded_String;
       Tagline  : Unbounded_String;
+      In_Book  : Boolean := False;   -- placed by the outline: its contents line links to its chapter in the HTML
    end record;
 
    package Str_Sets        is new Ada.Containers.Indefinite_Ordered_Sets (String);
@@ -169,8 +172,11 @@ package body Readme is
       Src_Dir          : String;
       Slug             : String;
       Out_Path         : String;
-      Filemap          : String := "")
+      Filemap          : String := "";
+      Outline_Path     : String := "";
+      Volume           : String := "")
    is
+      From_Outline : constant Boolean := Outline_Path /= "" and then Ada.Directories.Exists (Outline_Path);
       Book    : Meta;
       Md      : Str_Sets.Set;
       Entries : Chapter_Vectors.Vector;
@@ -246,6 +252,44 @@ package body Readme is
       begin
          Append (Out_Buf, NL);
       end Blank;
+
+      --  the sidecar of a file
+      function Desc_Path_Of (File : String) return String is
+        (if Ada.Strings.Fixed.Index (File, "/") = 0 then Src_Dir & "/" & File & ".desc" else File & ".desc");
+
+      --  One entry.  Derived: the title is the outline's (Title), the sidecar gives the tagline and the dates and
+      --  its own title is only compared; otherwise the title is the sidecar's, and a file with none is skipped.
+      procedure Add (File : String; Title : String; In_Book : Boolean; Derived : Boolean) is
+         Dp : constant String := Desc_Path_Of (File);
+         M  : Meta;
+         E  : Chapter;
+      begin
+         if Ada.Directories.Exists (Dp) then
+            Parse_Meta (Files.Read (Dp), M);
+         elsif Derived then
+            Put_Line (Standard_Error, "buildabook: readme: no .desc for " & File
+              & " — listed without a tagline and dates");
+         else
+            Put_Line (Standard_Error, "buildabook: readme: no .desc for " & File & " — skipped");
+            return;
+         end if;
+         E.File     := To_Unbounded_String (File);
+         E.Title    := (if Derived then To_Unbounded_String (Title)
+                        elsif Length (M.Title) > 0 then M.Title
+                        else To_Unbounded_String (Stem (File)));      --  not in the outline, no title written: its file
+         E.Creation := M.Creation;
+         E.Modified := M.Modified;
+         E.Tagline  := M.Tagline;
+         E.In_Book  := In_Book;
+         if Derived and then Length (M.Title) > 0 and then To_String (M.Title) /= Title then
+            Put_Line (Standard_Error, "buildabook: readme: " & Dp & ": its title is """ & To_String (M.Title)
+              & """, the outline names it """ & Title & """ (the outline is used)");
+         end if;
+         Entries.Append (E);
+         if E.Modified > Max_Mod then
+            Max_Mod := E.Modified;
+         end if;
+      end Add;
    begin
       if not Ada.Directories.Exists (Description_Path) then
          raise Readme_Error with "missing " & Description_Path;
@@ -254,33 +298,31 @@ package body Readme is
       Parse_Meta (Files.Read (Description_Path), Book);
       Collect_Md (Src_Dir, Md);
 
-      for Name of Md loop
+      if From_Outline then
          declare
-            Desc_Path : constant String :=
-              Src_Dir & "/" & Name & ".desc";
+            Listed : Str_Sets.Set;
          begin
-            if not Ada.Directories.Exists (Desc_Path) then
-               Put_Line (Standard_Error,
-                 "buildabook: readme: no .desc for " & Name & " — skipped");
-            else
+            for D of Build.Documents (Outline_Path, Src_Dir, Filemap, Volume) loop
                declare
-                  M : Meta;
-                  E : Chapter;
+                  File : constant String := To_String (D.File);
                begin
-                  Parse_Meta (Files.Read (Desc_Path), M);
-                  E.File     := To_Unbounded_String (Name);
-                  E.Title    := M.Title;
-                  E.Creation := M.Creation;
-                  E.Modified := M.Modified;
-                  E.Tagline  := M.Tagline;
-                  Entries.Append (E);
-                  if E.Modified > Max_Mod then
-                     Max_Mod := E.Modified;
+                  if File'Length > 3 and then File (File'Last - 2 .. File'Last) = ".md" then
+                     Add (File, Outline.Heading (D.Row), In_Book => True, Derived => True);
+                     Listed.Include (File);
                   end if;
                end;
-            end if;
+            end loop;
+            for Name of Md loop
+               if not Listed.Contains (Name) then
+                  Add (Name, "", In_Book => False, Derived => False);
+               end if;
+            end loop;
          end;
-      end loop;
+      else
+         for Name of Md loop
+            Add (Name, "", In_Book => False, Derived => False);
+         end loop;
+      end if;
 
       if Has_Html and then Filemap /= "" and then Ada.Directories.Exists (Filemap) then
          Read_Book_Files;
@@ -323,7 +365,7 @@ package body Readme is
             E : Chapter renames Entries (I);
          begin
             if Has_Html
-              and then (not Have_Map or else Book_Files.Contains (To_String (E.File)))
+              and then (E.In_Book or else (not From_Outline and then (not Have_Map or else Book_Files.Contains (To_String (E.File)))))
             then
                Line ("**[" & To_String (E.Title) & "](" & Html_Name & "#"
                  & Anchor (To_String (E.File)) & ")** — " & To_String (E.Tagline));

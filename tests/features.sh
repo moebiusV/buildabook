@@ -478,5 +478,60 @@ expect_status "files matched by the token in the first heading (ids of 5 to 9 di
 if [ -f rendered/x.md ] && [ -f rendered/y.md ] && [ -f rendered/z.md ]; then pass; else fail "heading matching: files missing"; fi
 expect_has "the long id is in the book" rendered/book.typ 'token: "c:id0000001"'
 
+# -- readme: the contents come from the outline (numbers, labels, order), the sidecars give tagline and dates ------------
+D=$T/readme; cd "$T"; new_book "$D"; cd "$D" || exit 1
+cat > outline.txt <<'O'
+d:id00001  Introduction: The Question
+c:id00101  First
+c:id00102  Second
+c:label:Appendix|App
+c:number:letter
+c:count:1
+c:id00201  Extra
+c:id00202  More
+O
+cat > filemap.txt <<'F'
+id00001:00_intro.md
+id00101:01_first.md
+id00102:02_second.md
+id00201:09_extra.md
+id00202:10_more.md
+F
+printf '# {{c:id00001}}\n' > chapters/00_intro.md; printf '# {{c:id00101}}\n' > chapters/01_first.md
+printf '# {{c:id00102}}\n' > chapters/02_second.md; printf '# {{c:id00201}}\n' > chapters/09_extra.md
+printf '# {{c:id00202}}\n' > chapters/10_more.md; printf '# Jacket\n' > chapters/jacket.md
+printf 'Title: A Book\nTagline: t\nCreation-Date: 2026-01-01\n\nProse.\n' > DESCRIPTION.md
+desc() { printf 'Title: %s\nCreation-Date: 2026-01-0%s\nLast-Modified: 2026-02-0%s\nTagline: %s\n' "$2" "$3" "$3" "$4" > "chapters/$1.desc"; }
+desc 00_intro.md "Introduction: The Question" 1 "tag intro"
+desc 01_first.md "Chapter 1: First" 2 "tag first"
+desc 02_second.md "Chapter 9: Second, with a number the outline does not give" 3 "tag second"   # stale
+desc 09_extra.md "Appendix 1: Extra" 4 "tag extra"                                            # stale prefix
+printf 'Creation-Date: 2026-01-05\nLast-Modified: 2026-02-05\nTagline: tag more\n' > chapters/10_more.md.desc   # no Title at all
+desc jacket.md "Jacket Copy" 6 "tag jacket"
+B readme > "$T/readme.out" 2>&1
+expect_has "readme: a chapter's number is the outline's" README.md "**[Chapter 1: First](chapters/01_first.md)** — tag first"
+expect_has "readme: a stale number in a sidecar is not used" README.md "**[Chapter 2: Second]"
+expect_not "readme: the stale number is gone" README.md "Chapter 9"
+expect_has "readme: an appendix is lettered by the outline's settings" README.md "**[Appendix A: Extra]"
+expect_has "readme: the next appendix is B, with no title in its sidecar" README.md "**[Appendix B: More](chapters/10_more.md)** — tag more"
+expect_has "readme: a division is its title" README.md "**[Introduction: The Question]"
+expect_has "readme: a file the outline does not place is listed, under its sidecar's title" README.md "**[Jacket Copy](chapters/jacket.md)** — tag jacket"
+expect_has "readme: the count is the documents and the extra" README.md "(6 documents)"
+expect_has "readme: a stale title is noted" "$T/readme.out" "the outline names it \"Chapter 2: Second\""
+expect_has "readme: the dates are the sidecar's" README.md "Created: 2026-01-04 · Updated: 2026-02-04"
+if [ "$(grep -o '^\*\*\[[^]]*' README.md | sed 's/^\*\*\[//' | tr '\n' '|')" = "Introduction: The Question|Chapter 1: First|Chapter 2: Second|Appendix A: Extra|Appendix B: More|Jacket Copy|" ]
+then pass; else fail "readme: the entries are not in outline order" "$(grep -o '^\*\*\[[^]]*' README.md)"; fi
+# change the settings: the appendices follow, with no sidecar edited
+sed -i 's/^c:label:Appendix|App/c:label:Annex|Ann/; s/^c:number:letter/c:number:roman/' outline.txt
+B readme > "$T/readme.out" 2>&1
+expect_has "readme: a new label and numbering flow from the outline" README.md "**[Annex II: More]"
+# no outline: the sidecars alone, sorted by file name, under their own titles (as before)
+mv outline.txt outline.off; B readme --outline "$D/no-such-outline.txt" > "$T/readme.out" 2>&1
+expect_has "readme: without an outline the sidecar's title is used" README.md "**[Chapter 9: Second, with a number the outline does not give]"
+mv outline.off outline.txt
+# a file the outline does not place and a sidecar with no title: the file's name
+sed -i '/^Title:/d' chapters/jacket.md.desc; B readme > "$T/readme.out" 2>&1
+expect_has "readme: an unplaced file with no title in its sidecar is listed under its file name" README.md "**[jacket](chapters/jacket.md)**"
+
 echo "features: $ok passed, $bad failed, $skipped skipped"
 [ "$bad" -eq 0 ]

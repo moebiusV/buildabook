@@ -1,5 +1,13 @@
 2026-11-27  David Walther
 
+	* readme.adb, build.adb, outline.adb: the README's contents come from the outline: Build.Documents (the work list
+	  render and check walk, in outline order, by volume) and Outline.Heading ("Appendix A: ...", the designation of
+	  number_map.csv and the table of contents, which now uses Heading too), so numbers and labels are not written in the
+	  sidecars; a .desc gives tagline and dates, its Title: is compared and noted when it differs, a file the outline
+	  does not place follows the documents, no outline means the old sidecar listing.  tests/features.sh: 13 tests.
+
+2026-11-27  David Walther
+
 	* files.adb, materialize.adb, build.adb: a chapter is read into a heap Text (Files.Read_Text; Files.Chars is its
 	  buffer, not a copy) and written from it, and Materialize.Source_Text, Reorder_Sections, Strip_Raw_Typst and
 	  Join_Lines return heap texts, so a text of any size is never on the stack.  buildabook_cli.adb: the worker task

@@ -109,7 +109,7 @@ Usage
     buildabook number-map    write number_map.csv only
     buildabook markdown      resolve every token, write plain Markdown to rendered-md/ (for GitHub)
     buildabook uuid [c|p|d|n|u|s|v|f]  print the next free UUID
-    buildabook readme        rebuild README.md from DESCRIPTION.md + .desc sidecars
+    buildabook readme        rebuild README.md from the outline, DESCRIPTION.md and the .desc sidecars (tagline, dates)
 
 A command-line flag overrides `book.conf`, which overrides the built-in
 default. The default (`buildabook` with no subcommand) builds all three stages

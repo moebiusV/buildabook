@@ -125,13 +125,18 @@ does not resolve.
 .BR readme
 Rebuild
 .I README.md
-from
+from the outline and filemap (which documents, in what order, and how each is named: "Chapter 1: ...",
+"Appendix A: ...", worked out from the outline's own settings, as in
+.IR number_map.csv ),
 .I DESCRIPTION.md
 (the book title, tagline, creation date, and intro prose) and the per-chapter
 .I .md.desc
-sidecars (title, tagline, creation date, last-modified date).  A chapter whose
-.I .desc
-sidecar is missing is skipped and noted on standard error, never an error.
+sidecars (tagline, creation date, last-modified date).  A
+.B Title:
+in the sidecar of a document of the outline is not used; a difference from the outline's name is noted on standard
+error.  A file with a sidecar that the outline does not place is listed after the documents, under its sidecar's title.
+Without an outline every sidecar is one entry, sorted by file name, under its own title.  A document whose sidecar is
+missing is listed without tagline and dates and noted on standard error, never an error.
 .
 .SH OPTIONS
 A command-line flag overrides

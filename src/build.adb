@@ -253,13 +253,13 @@ package body Build is
               else Fname);
    end Resolve_Path;
 
-   --  The ordered, deduplicated list of non-.typ filenames, in outline row
-   --  order: the work list both the render and the check pass walk.  Volume (a uuid) keeps the entries of
-   --  that volume only.
-   function Ordered_Files
-     (O : Outline.Outline_Type; FM : Emit.File_Maps.Map; Volume : String := "") return Str_Vectors.Vector is
+   --  The documents in outline row order, each file once, under the first entry that names it (a section or a
+   --  figure never does): the work list the render, the check and the readme all walk.  Volume (a uuid) keeps the
+   --  entries of that volume only.
+   function Document_List
+     (O : Outline.Outline_Type; FM : Emit.File_Maps.Map; Volume : String := "") return Document_Vectors.Vector is
       Seen   : Emit.File_Maps.Map;   -- (ab)used as a set: filename → ""
-      Result : Str_Vectors.Vector;
+      Result : Document_Vectors.Vector;
    begin
       for I in 1 .. Natural (O.Rows.Length) loop
          declare
@@ -278,12 +278,23 @@ package body Build is
                   Fname : constant String := FM.Element (To_String (E.Token));
                begin
                   Seen.Insert (Fname, "");
-                  if not Ends_With (Fname, ".typ") then
-                     Result.Append (To_Unbounded_String (Fname));
-                  end if;
+                  Result.Append (Document'(File => To_Unbounded_String (Fname), Row => E));
                end;
             end if;
          end;
+      end loop;
+      return Result;
+   end Document_List;
+
+   --  The ordered, deduplicated list of non-.typ filenames, in outline row order.
+   function Ordered_Files
+     (O : Outline.Outline_Type; FM : Emit.File_Maps.Map; Volume : String := "") return Str_Vectors.Vector is
+      Result : Str_Vectors.Vector;
+   begin
+      for D of Document_List (O, FM, Volume) loop
+         if not Ends_With (To_String (D.File), ".typ") then
+            Result.Append (D.File);
+         end if;
       end loop;
       return Result;
    end Ordered_Files;
@@ -977,6 +988,17 @@ package body Build is
          Emit.Write_Number_Map (O, To_String (Paths (I)), To_String (Volumes (I).Uuid));
       end loop;
    end Write_Number_Maps;
+
+   function Documents
+     (Outline_Path : String; Src_Dir : String; Filemap_Path : String; Volume : String := "")
+      return Document_Vectors.Vector
+   is
+      O  : constant Outline.Outline_Type := Parse_Outline (Outline_Path);
+      FM : constant Emit.File_Maps.Map :=
+        Build_File_Map (O, Src_Dir, Read_Filemap (Filemap_Path));
+   begin
+      return Document_List (O, FM, Volume);
+   end Documents;
 
    function Parse_Outline (Outline_Path : String) return Outline.Outline_Type is
    begin

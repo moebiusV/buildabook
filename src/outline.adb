@@ -763,4 +763,19 @@ package body Outline is
       end case;
    end Display;
 
+   function Heading
+     (E : Row; Separator : String := ": "; With_Title : Boolean := True) return String is
+      Disp  : constant String :=
+        (if E.K in Division | Front_Matter | Unlisted then "" else Display (E));
+      Title : constant String := (if With_Title then To_String (E.Title) else "");
+   begin
+      if Disp /= "" and then Title /= "" and then Disp /= Title then
+         return Disp & Separator & Title;
+      elsif Disp /= "" then
+         return Disp;
+      else
+         return Title;
+      end if;
+   end Heading;
+
 end Outline;

@@ -1,6 +1,10 @@
 buildabook NEWS — user-visible changes
 
 0.1.0  (unreleased)
+  * readme: the contents of README.md come from the outline (documents, order, "Chapter 1: ...", "Appendix A: ..." from
+    the outline's own settings), not from a Title: written into each .desc sidecar; a sidecar now needs only Tagline,
+    Creation-Date and Last-Modified, and a Title: that disagrees with the outline is noted and not used.  A file the
+    outline does not place (a jacket copy) is listed after the documents; with no outline the sidecars are listed as before.
   * A set of volumes gets: a title page of its own (a set block in book.conf, `buildabook set`, an optional
     half-title in each volume, a template hook, PDF and HTML); one combined index ({{ix:term}}, {{ix:main!sub}},
     sort keys with @, see:/seealso:/start/end, {{index}} prints it with the volume and exact page of every
