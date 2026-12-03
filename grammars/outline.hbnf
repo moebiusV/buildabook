@@ -1,4 +1,7 @@
 ; outline.hbnf — the book outline language, as an hbnf grammar.
+;
+; Regenerate src/outline_grammar* from it:  make regen-parsers  (grammars/regen.sh; needs hbnf).
+;
 ; One entry per line: content (c:id00001  Title) or directive (c:label:Warrant|Wt).
 ; The grammar is line-oriented: `ws` skips blanks, CR and `#` comments but NOT
 ; the line feed, so a title or a value (free text to end of line) can never run

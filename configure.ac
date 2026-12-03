@@ -61,7 +61,7 @@ AS_IF([test -z "$TYPST"],
 # Only grammars/regen.sh uses it, to regenerate the checked-in parsers.
 AC_PATH_PROG([HBNF], [hbnf])
 AS_IF([test -z "$HBNF"],
-      [AC_MSG_NOTICE([hbnf not found; fine for building, needed only for grammars/regen.sh])])
+      [AC_MSG_NOTICE([hbnf not found; fine for building, needed only for make regen-parsers])])
 
 # -- aunit (for `make check`) ------------------------------------------------
 # The test harness links aunit (tests/tests.gpr `with "aunit"`); it is needed

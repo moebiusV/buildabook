@@ -1,4 +1,7 @@
 ; book_conf.hbnf — book.conf, the per-book configuration, as an hbnf grammar.
+;
+; Regenerate src/book_conf_grammar* from it:  make regen-parsers  (grammars/regen.sh; needs hbnf).
+;
 ; obconf style: a directive is a bareword key followed by a value (a bareword,
 ; a "quoted string" or an integer) or by a { } block of directives; `#` starts
 ; a comment; an entry may end with `;` and a newline is white space.  Example:

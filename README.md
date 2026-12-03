@@ -84,7 +84,7 @@ Building
 
 buildabook is Ada 2022, built with gprbuild. It does not need hbnf to build:
 the two parsers hbnf generates (the outline and `book.conf`, from
-`grammars/*.hbnf`) are checked in, and `grammars/regen.sh` regenerates them
+`grammars/*.hbnf`) are checked in, and `make regen-parsers` (`grammars/regen.sh`) regenerates them
 with hbnf 0.7.0 or later. The canonical toolchain is the ada-on-alpine overlay,
 packaged as the `ada-toolchain:edge` container image.
 
@@ -94,7 +94,7 @@ packaged as the `ada-toolchain:edge` container image.
     make install      # installs buildabook and its man page
 
 `configure` checks for gprbuild and the GNAT compiler (and that aunit is
-visible, for `make check`; hbnf is optional, for `grammars/regen.sh`). `build.sh` wraps the whole build in the container if you prefer
+visible, for `make check`; hbnf is optional, for `make regen-parsers`). `build.sh` wraps the whole build in the container if you prefer
 that to a host toolchain.
 
 Usage

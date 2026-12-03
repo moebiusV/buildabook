@@ -1,3 +1,8 @@
+2026-12-02  David Walther
+
+	* Makefile.in: make regen-parsers (runs grammars/regen.sh).  grammars/book_conf.hbnf, outline.hbnf: the command
+	  at the top.  INSTALL, README.md, configure.ac: name it.
+
 2026-11-27  David Walther
 
 	* readme.adb, build.adb, outline.adb: the README's contents come from the outline: Build.Documents (the work list

@@ -78,6 +78,11 @@ install-hooks:
 		$(INSTALL) -m 0755 $(HOOKS_DIR)/$$h .git/hooks/$$h; \
 	done
 
+# regenerate the checked-in parsers from grammars/*.hbnf (needs hbnf and gnatchop, which the build does not;
+# HBNF_TEMPLATES may name hbnf's template directory):  make regen-parsers
+regen-parsers:
+	sh grammars/regen.sh
+
 clean:
 	-$(GPRBUILD) -P $(PROJECT) clean
 	rm -rf obj
@@ -92,4 +97,4 @@ dist: distclean
 			-czf $(PACKAGE)-$(VERSION).tar.gz \
 			--transform 's,^,$(PACKAGE)-$(VERSION)/,' .
 
-.PHONY: all check install uninstall install-hooks clean distclean dist
+.PHONY: all check install uninstall install-hooks regen-parsers clean distclean dist
