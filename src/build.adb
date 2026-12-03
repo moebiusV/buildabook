@@ -782,6 +782,10 @@ package body Build is
       R.Current_Vol := Q.Volume;
       R.Plain := Q.Opts.Markdown_Only;
       R.Pages := (if Q.Opts.Markdown_Only then Tokens.Plain_Pages else Tokens.Typst_Pages);
+      --  The settings of the set block.  Here, and not only in Pre_Scan, because a volume that is rendered from
+      --  the registry never runs Pre_Scan: without these lines cite-style and notes-numbering were ignored there.
+      R.Notes_Per_Volume := Q.Notes_Per_Volume;
+      R.Cite_Numbered := Q.Cite_Numbered;
       if O.Has_Volumes then
          if Natural (Q.Volumes.Length) = 0 then
             raise Build_Error with

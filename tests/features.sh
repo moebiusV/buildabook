@@ -458,6 +458,26 @@ printf '# {{c:id00005}} — References\n\n{{bib:knuth74 author=K; title=T; year=
 expect_status "--jobs 1 builds the same" 0 B typst --jobs 1
 else skipped=$((skipped+38)); fi
 
+# -- the set block's cite-style numbered and notes-numbering volume reach every volume (rendered from the registry) ---
+D=$T/numbered; cd "$T"; new_book "$D"; cd "$D" || exit 1
+cat >> book.conf <<'C'
+set {
+  title "Numbered"
+  cite-style numbered
+  notes-numbering volume
+}
+C
+printf 'v:id00900  One\nc:id00001  A\nc:id00002  B\nc:id00003  Refs\n' > outline.txt
+printf 'id00001:a.md\nid00002:b.md\nid00003:r.md\n' > filemap.txt
+printf '# {{c:id00001}} A\n\nSee {{cite:zed99,abe01|p:4}}.{{fn:One.}}\n' > chapters/a.md
+printf '# {{c:id00002}} B\n\nAgain {{cite:abe01}}.{{fn:Two.}}\n' > chapters/b.md
+printf '# {{c:id00003}} Refs\n\n{{bib:zed99 author=Zed, Z.; title=Last; year=1999}}{{bib:abe01 author=Abe, A.; title=First; year=2001}}\n\n{{notes}}\n\n{{references}}\n' > chapters/r.md
+expect_status "numbered set: markdown" 0 B markdown
+expect_has "numbered citations, numbers from the sorted list" rendered-md/*/a.md "See [2, 1, p. 4]."
+expect_has "numbered citation in a second chapter" rendered-md/*/b.md "Again [1]."
+expect_has "notes numbered through the volume" rendered-md/*/b.md "<sup>2</sup>"
+expect_has "the reference list is numbered" rendered-md/*/r.md "1. Abe, A. (2001)"
+
 # -- a scaled set: 2 volumes of 500 articles (1,000 articles, thousands of sections and tokens) in bounded time --------
 if command -v python3 >/dev/null 2>&1; then
 D=$T/scale; cd "$T" || exit 1
