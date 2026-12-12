@@ -97,6 +97,7 @@ package body Config is
                         C.Number_Map := To_Unbounded_String (Block_Text (B, "number-map"));
                         C.Literal_Code := To_Unbounded_String (Block_Text (B, "literal-code"));
                         C.Markdown_Out := To_Unbounded_String (Block_Text (B, "markdown-out"));
+                        C.Cf_Label := To_Unbounded_String (Block_Text (B, "cf"));
                      elsif K = "set" and then not C.Set_Present then
                         C.Set_Present := True;
                         C.Set_Title := To_Unbounded_String (Block_Text (B, "title"));

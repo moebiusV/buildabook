@@ -553,5 +553,19 @@ mv outline.off outline.txt
 sed -i '/^Title:/d' chapters/jacket.md.desc; B readme > "$T/readme.out" 2>&1
 expect_has "readme: an unplaced file with no title in its sidecar is listed under its file name" README.md "**[jacket](chapters/jacket.md)**"
 
+# -- the |cf flag: a reference with its page ---------------------------------------------------------------
+D=$T/cf; cd "$T"; new_book "$D"; cd "$D" || exit 1
+printf 'c:id00001  Alpha\nc:id00002  Beta\n' > outline.txt; printf 'id00001:a.md\nid00002:b.md\n' > filemap.txt
+printf '# {{c:id00001}} Alpha\n\nSee {{c:id00002|cf}} and {{c:id00002|n|cf}}.\n' > chapters/a.md
+printf '# {{c:id00002}} Beta\n\nBack to {{c:id00001|cf}}.\n' > chapters/b.md
+B typst >/dev/null 2>&1
+expect_has "cf: the reference carries its page" rendered/a.md 'Chapter 2 (cf. page <!--raw-typst #pageof("id00002")-->)'
+expect_has "cf: a flag for a fragment ignores it" rendered/a.md 'and 2.'
+printf 'title "Fixture"\nbuild {\n  template template.typ\n  cf "see page"\n}\n' > book.conf
+B typst >/dev/null 2>&1
+expect_has "cf: the wording is the cf of the build block" rendered/b.md 'Chapter 1 (see page <!--raw-typst'
+B markdown >/dev/null 2>&1
+expect_has "cf: the plain Markdown copy has the bare reference" rendered-md/b.md 'Back to Chapter 1.'
+
 echo "features: $ok passed, $bad failed, $skipped skipped"
 [ "$bad" -eq 0 ]

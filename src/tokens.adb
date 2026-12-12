@@ -1200,11 +1200,19 @@ package body Tokens is
                  R.O.Has_Volumes and then E.K /= Outline.Volume and then not Has_Flag (Flags, "local")
                  and then not Has_Flag (Flags, "n") and then not Has_Flag (Flags, "p")
                  and then (Has_Flag (Flags, "v") or else Length (Vol_Id) > 0 or else E.Volume /= R.Current_Vol);
+               --  |cf adds the page: "Chapter 5 (cf. page 87)"; the words come from the cf of the build block.  The
+               --  plain Markdown copy has no pages, so it keeps the bare reference when no page map is there.
+               Cf : constant Boolean :=
+                 Has_Flag (Flags, "cf") and then not Has_Flag (Flags, "n") and then not Has_Flag (Flags, "p")
+                 and then not (R.Pages = Plain_Pages and then not R.Page_Map.Contains (To_String (Uuid)));
+               Tail : constant String :=
+                 (if Cf then " (" & To_String (R.Cf_Label) & " " & Page_Text (To_String (Uuid), Is_Foreign (To_String (Uuid))) & ")"
+                  else "");
             begin
                if Qualify then
-                  return Outline.Display (R.O.Rows (R.O.By_Uuid.Element (To_String (E.Volume)))) & ", " & Shown;
+                  return Outline.Display (R.O.Rows (R.O.By_Uuid.Element (To_String (E.Volume)))) & ", " & Shown & Tail;
                end if;
-               return Shown;
+               return Shown & Tail;
             end;
          end;
       end;

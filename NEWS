@@ -1,6 +1,8 @@
 buildabook NEWS — user-visible changes
 
 0.1.0  (unreleased)
+  * The token flag |cf writes a reference with its page, "Chapter 7 (cf. page 83)"; the wording is the cf key of the
+    build block of book.conf (default "cf. page").
   * readme: the contents of README.md come from the outline (documents, order, "Chapter 1: ...", "Appendix A: ..." from
     the outline's own settings), not from a Title: written into each .desc sidecar; a sidecar now needs only Tagline,
     Creation-Date and Last-Modified, and a Title: that disagrees with the outline is noted and not used.  A file the

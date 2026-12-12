@@ -288,6 +288,11 @@ Page numbers are never written by hand:
 {{page:id90001}}        → the page that anchor landed on
 ```
 
+`{{c:id10042|cf}}` writes the reference and its page together, "Chapter 7 (cf. page 83)", and works for a section
+(`§3 (cf. page 41)`), an appendix and any other entry; the words before the number are the `cf` of the `build` block
+of `book.conf` (`cf "see page"` gives "Chapter 7 (see page 83)"; the default is `cf. page`). The flags `|n` and `|p`
+give fragments and ignore `|cf`; in the plain Markdown copy, which has no pages, a `|cf` reference is the bare reference.
+
 Page refs compile to native Typst `locate()` lookups: one document, one pass,
 always exact. (A page in another volume of a set is the number from that volume's page map; see Volumes.)
 

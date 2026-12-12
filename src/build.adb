@@ -483,6 +483,9 @@ package body Build is
    begin
       R.Notes_Per_Volume := Q.Notes_Per_Volume;
       R.Cite_Numbered := Q.Cite_Numbered;
+      if Length (Q.Cf_Label) > 0 then
+         R.Cf_Label := Q.Cf_Label;
+      end if;
       for V of Q.Volumes loop
          for Fname of Ordered_Files (O, FM, To_String (V.Uuid)) loop
             declare
@@ -786,6 +789,9 @@ package body Build is
       --  the registry never runs Pre_Scan: without these lines cite-style and notes-numbering were ignored there.
       R.Notes_Per_Volume := Q.Notes_Per_Volume;
       R.Cite_Numbered := Q.Cite_Numbered;
+      if Length (Q.Cf_Label) > 0 then
+         R.Cf_Label := Q.Cf_Label;
+      end if;
       if O.Has_Volumes then
          if Natural (Q.Volumes.Length) = 0 then
             raise Build_Error with

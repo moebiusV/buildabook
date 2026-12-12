@@ -39,6 +39,7 @@ package Build is
       Opts          : Materialize.Options;
       Notes_Per_Volume : Boolean := False;   -- footnotes numbered per volume (default: per chapter)
       Cite_Numbered    : Boolean := False;   -- citations as [3] (default: author-year)
+      Cf_Label         : Unbounded_String;   -- the build block's cf: the words before the page of a |cf reference ("" = the default)
       Half_Title    : Unbounded_String;     -- raw Typst of the half-title of this volume ("" = none)
       Registry_Path : Unbounded_String;     -- a registry file written by Make_Registry: the pre-scan of the set, read instead of repeated
    end record;
