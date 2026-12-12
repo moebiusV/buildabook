@@ -437,11 +437,11 @@ package body Materialize is
       Segs : constant Segment_Vectors.Vector := Scan (Text, Literal_Code);
       Paged : Unbounded_String;   -- the ids that carry their page in the paragraph being written (xref of the build block)
 
-      --  one reference of c, s, a, p or f with nothing after the id: {{c:id00042}}, {{s2:id00101}}
+      --  one reference of a chapter or a section (the entries that carry a page marker) with nothing after the id: {{c:id00042}}, {{s2:id00101}}
       function Plain_Ref (B : String) return Boolean is
          I : Natural := B'First;
       begin
-         if B'Length < 8 or else not (B (I) in 'c' | 's' | 'a' | 'p' | 'f') then
+         if B'Length < 8 or else not (B (I) in 'c' | 's') then
             return False;
          end if;
          I := I + 1;
