@@ -71,7 +71,9 @@ package Tokens is
       Bib        : Bib_Maps.Map;           -- the bibliography entries declared with {{bib:...}}
       Notes_Per_Volume : Boolean := False; -- footnotes numbered per volume (default: per chapter)
       Cite_Numbered    : Boolean := False; -- citations as [3] (default: author-year)
-      Cf_Label         : Unbounded_String := To_Unbounded_String ("cf. page");   -- the words before the page of a |cf reference
+      Cf_Label         : Unbounded_String := To_Unbounded_String ("cf.");   -- the lead word of a |cf reference: (cf. Chapter 8, page 70)
+      Page_Word        : Unbounded_String := To_Unbounded_String ("page");   -- the word before the page number
+      Xref_Auto        : Boolean := False;   -- every plain reference carries its page (the xref of the build block is set)
       Vol_Rows   : Id_Vectors.Vector;      -- the indexes of the volume rows of the outline, in order (set by the pre-scan)
       Note_Count : Natural := 0;           -- pre-scan state of the numbering of the notes
       Note_Scope : Unbounded_String;

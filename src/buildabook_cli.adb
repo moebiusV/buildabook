@@ -466,6 +466,8 @@ procedure Buildabook_Cli is
       Q.Notes_Per_Volume := To_String (C.Cfg_All.Notes_Numbering) = "volume";
       Q.Cite_Numbered := To_String (C.Cfg_All.Cite_Style) = "numbered";
       Q.Cf_Label := C.Cfg_All.Cf_Label;
+      Q.Page_Word := C.Cfg_All.Page_Word;
+      Q.Xref_Pages := To_String (C.Cfg_All.Xref_Pages) in "yes" | "true" | "on";
       if C.Is_Set and then not Plain and then To_String (C.Cfg_All.Set_Half_Title) in "yes" | "true" | "on" then
          for V of C.Vols loop
             if V.Uuid = C.Volume then

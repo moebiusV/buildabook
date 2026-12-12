@@ -288,10 +288,16 @@ Page numbers are never written by hand:
 {{page:id90001}}        → the page that anchor landed on
 ```
 
-`{{c:id10042|cf}}` writes the reference and its page together, "Chapter 7 (cf. page 83)", and works for a section
-(`§3 (cf. page 41)`), an appendix and any other entry; the words before the number are the `cf` of the `build` block
-of `book.conf` (`cf "see page"` gives "Chapter 7 (see page 83)"; the default is `cf. page`). The flags `|n` and `|p`
-give fragments and ignore `|cf`; in the plain Markdown copy, which has no pages, a `|cf` reference is the bare reference.
+**A reference with its page.** `{{c:id10042|cf}}` writes a see-also aside, `(cf. Chapter 7, page 83)`, and works for a
+section (`(cf. §3, page 41)`), an appendix and any other entry; inside parentheses already it is `cf. Chapter 7, page 83`
+with no second pair. The lead word is the `cf` of the `build` block of `book.conf` (`cf "see also"` gives `(see also
+Chapter 7, page 83)`), the word before the number its `page-word` (`page-word "p."`; default `page`). The flags `|n` and
+`|p` give fragments and ignore it; in the plain Markdown copy, which has no pages, the reference stays bare.
+
+With `xref-pages yes` in the `build` block every plain reference (`{{c:id}}`, `{{s:id}}`, ...) in running prose carries
+its page without a flag: `Chapter 7 (page 83)`, and `Chapter 7, page 83` inside parentheses. Not in headings, not a
+chapter followed by its section (`Chapter 7 §3 (page 85)`: the section carries it), not a possessive (`{{c:id}}'s`), and
+once to a paragraph for each target. `|pg` and `|pgi` ask for the same by hand.
 
 Page refs compile to native Typst `locate()` lookups: one document, one pass,
 always exact. (A page in another volume of a set is the number from that volume's page map; see Volumes.)

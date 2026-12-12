@@ -1,8 +1,9 @@
 2026-12-11  David Walther
 
-	* tokens.adb, tokens.ads, build.adb, build.ads, config.adb, config.ads, buildabook_cli.adb: the |cf flag of a
-	  reference ({{c:ID|cf}}, {{s:ID|cf}}) adds " (cf. page N)"; the words are the cf of the build block.  LANGUAGE.md,
-	  man/buildabook-conf.5, NEWS, tests/features.sh.
+	* tokens.adb, materialize.adb, build.adb, config.adb and the specs: page references.  |cf gives "(cf. Chapter 7, page 83)";
+	  the build block's cf, page-word and xref-pages (every plain reference in prose carries its page, once to a
+	  paragraph, in a comma form inside parentheses, never in a heading or a possessive).  LANGUAGE.md, man, NEWS,
+	  tests/features.sh.
 
 2026-12-02  David Walther
 

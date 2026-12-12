@@ -72,7 +72,9 @@ package Config is
       Number_Map : Unbounded_String;
       Literal_Code : Unbounded_String;   --  "yes": {{ }} in code fences and code spans is left as it is
       Markdown_Out : Unbounded_String;   --  the directory of the plain Markdown copy (`buildabook markdown`)
-      Cf_Label   : Unbounded_String;     --  the words before the page of a {{...|cf}} reference (default "cf. page")
+      Cf_Label   : Unbounded_String;     --  the lead word of a {{...|cf}} reference (default "cf.")
+      Page_Word  : Unbounded_String;     --  the word before a page number (default "page")
+      Xref_Pages : Unbounded_String;     --  "yes": every plain reference carries its page
 
       Volumes    : Volume_Vectors.Vector;
 

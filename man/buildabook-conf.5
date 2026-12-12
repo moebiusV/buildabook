@@ -106,12 +106,25 @@ inside fenced code and inline code spans as it is (see
 ESCAPING);
 .TP
 .B cf
-the words before the page number of a reference written with the
+the lead word of a reference written with the
 .B |cf
 flag, which gives
-.IR "Chapter 7 (cf. page 83)" :
+.IR "(cf. Chapter 7, page 83)" :
 the default is
-.BR "cf. page" ;
+.BR cf. ;
+.B see also
+is another;
+.TP
+.B page-word
+the word before a page number (default
+.BR page );
+.TP
+.B xref-pages
+.B yes
+puts the page after every plain reference in running prose,
+.I "Chapter 7 (page 83)"
+(see
+.BR buildabook-outline (5));
 .TP
 .B markdown-out
 the directory of

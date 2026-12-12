@@ -486,6 +486,10 @@ package body Build is
       if Length (Q.Cf_Label) > 0 then
          R.Cf_Label := Q.Cf_Label;
       end if;
+      if Length (Q.Page_Word) > 0 then
+         R.Page_Word := Q.Page_Word;
+      end if;
+      R.Xref_Auto := Q.Xref_Pages;
       for V of Q.Volumes loop
          for Fname of Ordered_Files (O, FM, To_String (V.Uuid)) loop
             declare
@@ -792,6 +796,10 @@ package body Build is
       if Length (Q.Cf_Label) > 0 then
          R.Cf_Label := Q.Cf_Label;
       end if;
+      if Length (Q.Page_Word) > 0 then
+         R.Page_Word := Q.Page_Word;
+      end if;
+      R.Xref_Auto := Q.Xref_Pages;
       if O.Has_Volumes then
          if Natural (Q.Volumes.Length) = 0 then
             raise Build_Error with

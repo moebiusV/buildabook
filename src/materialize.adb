@@ -435,9 +435,70 @@ package body Materialize is
 
       Acc  : Unbounded_String;
       Segs : constant Segment_Vectors.Vector := Scan (Text, Literal_Code);
+      Paged : Unbounded_String;   -- the ids that carry their page in the paragraph being written (xref of the build block)
+
+      --  one reference of c, s, a, p or f with nothing after the id: {{c:id00042}}, {{s2:id00101}}
+      function Plain_Ref (B : String) return Boolean is
+         I : Natural := B'First;
+      begin
+         if B'Length < 8 or else not (B (I) in 'c' | 's' | 'a' | 'p' | 'f') then
+            return False;
+         end if;
+         I := I + 1;
+         while I <= B'Last and then B (I) in '0' .. '9' loop
+            I := I + 1;
+         end loop;
+         if I + 2 > B'Last or else B (I) /= ':' or else B (I + 1 .. I + 2) /= "id" then
+            return False;
+         end if;
+         for K in I + 3 .. B'Last loop
+            if B (K) not in '0' .. '9' then
+               return False;
+            end if;
+         end loop;
+         return True;
+      end Plain_Ref;
+
+      function Id_Of (B : String) return String is
+      begin
+         return "," & B (B'First + Ada.Strings.Fixed.Index (B, ":") .. B'Last) & ",";
+      end Id_Of;
+
+      --  the line being written begins with # : a heading of any level
+      function In_Heading_Line return Boolean is
+         S : constant String := To_String (Acc);
+         K : Natural := S'Last;
+      begin
+         while K >= S'First and then S (K) /= Character'Val (10) loop
+            K := K - 1;
+         end loop;
+         return K < S'Last and then S (K + 1) = '#';
+      end In_Heading_Line;
+
+      --  more "(" than ")" on the line being written: the page goes in as ", see page N", not as a second parenthesis
+      function In_Parens return Boolean is
+         S : constant String := To_String (Acc);
+         Depth : Integer := 0;
+      begin
+         for K in reverse S'Range loop
+            exit when S (K) = Character'Val (10);
+            if S (K) = ')' then
+               Depth := Depth - 1;
+            elsif S (K) = '(' then
+               Depth := Depth + 1;
+            end if;
+         end loop;
+         return Depth > 0;
+      end In_Parens;
    begin
-      for S of Segs loop
+      for Ix in Segs.First_Index .. Segs.Last_Index loop
+         declare
+            S : constant Segment := Segs (Ix);
+         begin
          if not S.Is_Token then
+            if Ada.Strings.Fixed.Index (To_String (S.Text), (1 => Character'Val (10), 2 => Character'Val (10))) > 0 then
+               Paged := Null_Unbounded_String;
+            end if;
             Append (Acc, S.Text);
          else
             declare
@@ -446,7 +507,43 @@ package body Materialize is
             begin
                begin
                   Tokens.Set_Position (Src_Path, S.Line, S.Col);
-                  Append (Rendered, Tokens.Resolve (R, To_String (S.Text)));
+                  declare
+                     Body_Text : constant String := To_String (S.Text);
+                     Flagged   : Unbounded_String := To_Unbounded_String (Body_Text);
+                  begin
+                     --  xref in the build block: every reference in running prose carries its page, once to the
+                     --  paragraph; not in headings, not the chapter of "Chapter 3 §2" (the section carries it), not
+                     --  a possessive ("{{c:id}}'s").
+                     if R.Xref_Auto and then not S.Heading and then not In_Heading_Line and then Plain_Ref (Body_Text)
+                       and then Ada.Strings.Fixed.Index (To_String (Paged), Id_Of (Body_Text)) = 0
+                     then
+                        declare
+                           Nxt  : constant String :=
+                             (if Ix < Segs.Last_Index and then not Segs (Ix + 1).Is_Token
+                              then To_String (Segs (Ix + 1).Text) else "");
+                           Poss : constant Boolean :=
+                             Nxt'Length > 0 and then (Nxt (Nxt'First) = ''' or else
+                               (Nxt'Length >= 3 and then Nxt (Nxt'First .. Nxt'First + 2)
+                                  = Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#99#)));
+                           Comp : constant Boolean :=
+                             Body_Text (Body_Text'First) = 'c' and then Nxt = " " and then Ix + 1 < Segs.Last_Index
+                             and then Segs (Ix + 2).Is_Token
+                             and then To_String (Segs (Ix + 2).Text) (1) = 's';
+                        begin
+                           if not Poss and then not Comp then
+                              Flagged := To_Unbounded_String (Body_Text & (if In_Parens then "|pgi" else "|pg"));
+                              Append (Paged, Id_Of (Body_Text));
+                           end if;
+                        end;
+                     end if;
+                     --  an explicit |cf inside parentheses is "cf. ..." without a second pair
+                     if Body_Text'Length > 3 and then Body_Text (Body_Text'Last - 2 .. Body_Text'Last) = "|cf"
+                       and then In_Parens
+                     then
+                        Flagged := To_Unbounded_String (Body_Text & "i");
+                     end if;
+                     Append (Rendered, Tokens.Resolve (R, To_String (Flagged)));
+                  end;
                   declare
                      W : constant String := Tokens.Take_Warning;
                   begin
@@ -466,6 +563,7 @@ package body Materialize is
                Append (Acc, Rendered);
             end;
          end if;
+         end;
       end loop;
       return Acc;
    end Substitute;

@@ -98,6 +98,8 @@ package body Config is
                         C.Literal_Code := To_Unbounded_String (Block_Text (B, "literal-code"));
                         C.Markdown_Out := To_Unbounded_String (Block_Text (B, "markdown-out"));
                         C.Cf_Label := To_Unbounded_String (Block_Text (B, "cf"));
+                        C.Page_Word := To_Unbounded_String (Block_Text (B, "page-word"));
+                        C.Xref_Pages := To_Unbounded_String (Block_Text (B, "xref-pages"));
                      elsif K = "set" and then not C.Set_Present then
                         C.Set_Present := True;
                         C.Set_Title := To_Unbounded_String (Block_Text (B, "title"));

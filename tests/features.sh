@@ -553,19 +553,32 @@ mv outline.off outline.txt
 sed -i '/^Title:/d' chapters/jacket.md.desc; B readme > "$T/readme.out" 2>&1
 expect_has "readme: an unplaced file with no title in its sidecar is listed under its file name" README.md "**[jacket](chapters/jacket.md)**"
 
-# -- the |cf flag: a reference with its page ---------------------------------------------------------------
+# -- page references: the |cf flag and the xref-pages of the build block ----------------------------------
 D=$T/cf; cd "$T"; new_book "$D"; cd "$D" || exit 1
-printf 'c:id00001  Alpha\nc:id00002  Beta\n' > outline.txt; printf 'id00001:a.md\nid00002:b.md\n' > filemap.txt
-printf '# {{c:id00001}} Alpha\n\nSee {{c:id00002|cf}} and {{c:id00002|n|cf}}.\n' > chapters/a.md
+printf 'c:id00001  Alpha\ns:id00101  Part one\nc:id00002  Beta\n' > outline.txt; printf 'id00001:a.md\nid00002:b.md\n' > filemap.txt
+printf '# {{c:id00001}} Alpha\n\n## {{s:id00101}} Part one\n\nSee {{c:id00002|cf}} and ({{c:id00002|cf}}) and {{c:id00002|n|cf}}.\n' > chapters/a.md
 printf '# {{c:id00002}} Beta\n\nBack to {{c:id00001|cf}}.\n' > chapters/b.md
 B typst >/dev/null 2>&1
-expect_has "cf: the reference carries its page" rendered/a.md 'Chapter 2 (cf. page <!--raw-typst #pageof("id00002")-->)'
-expect_has "cf: a flag for a fragment ignores it" rendered/a.md 'and 2.'
-printf 'title "Fixture"\nbuild {\n  template template.typ\n  cf "see page"\n}\n' > book.conf
+expect_has "cf: a parenthetical with the lead word and the page" rendered/a.md 'See (cf. Chapter 2, page <!--raw-typst #pageof("id00002")-->) and'
+expect_has "cf: inside parentheses there is no second pair" rendered/a.md 'and (cf. Chapter 2, page <!--raw-typst #pageof("id00002")-->) and 2.'
+printf 'title "Fixture"\nbuild {\n  template template.typ\n  cf "see also"\n  page-word "p."\n}\n' > book.conf
 B typst >/dev/null 2>&1
-expect_has "cf: the wording is the cf of the build block" rendered/b.md 'Chapter 1 (see page <!--raw-typst'
+expect_has "cf: the lead word and the page word are the author's" rendered/b.md '(see also Chapter 1, p. <!--raw-typst'
 B markdown >/dev/null 2>&1
 expect_has "cf: the plain Markdown copy has the bare reference" rendered-md/b.md 'Back to Chapter 1.'
+# xref-pages: every plain reference in prose carries its page, once to a paragraph; not in headings,
+# not the chapter of "Chapter 1 §1", not a possessive; inside parentheses the page follows a comma
+Q="'"; printf '# {{c:id00001}} Alpha\n\n## {{s:id00101}} Part one\n\nSee {{c:id00002}} and again {{c:id00002}}; ({{c:id00002|n}} and {{s:id00101}}); {{c:id00001}}%ss rule.\n\nNext paragraph: {{c:id00002}} (via {{c:id00001}}); see {{c:id00001}} {{s:id00101}}.\n' "$Q" > chapters/a.md
+printf 'title "Fixture"\nbuild {\n  template template.typ\n  xref-pages yes\n}\n' > book.conf
+B typst >/dev/null 2>&1
+expect_has "xref-pages: a reference carries its page" rendered/a.md 'See Chapter 2 (page <!--raw-typst #pageof("id00002")-->) and again Chapter 2;'
+expect_has "xref-pages: inside parentheses a comma" rendered/a.md '(2 and §1, page'
+expect_has "xref-pages: a possessive has none" rendered/a.md "Chapter 1's rule."
+expect_has "xref-pages: the section of Chapter n §m carries the page" rendered/a.md 'see Chapter 1 §1 (page'
+expect_has "xref-pages: the next paragraph pages it again" rendered/a.md 'Next paragraph: Chapter 2 (page'
+expect_not "xref-pages: not in a heading" rendered/a.md '## §1 (page'
+expect_has "xref-pages: after text inside parentheses" rendered/a.md '(via Chapter 1, page'
+expect_not "xref-pages: not in the chapter heading" rendered/a.md '# Chapter 1 (page'
 
 echo "features: $ok passed, $bad failed, $skipped skipped"
 [ "$bad" -eq 0 ]
