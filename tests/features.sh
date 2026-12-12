@@ -579,6 +579,9 @@ expect_has "xref-pages: the next paragraph pages it again" rendered/a.md 'Next p
 expect_not "xref-pages: not in a heading" rendered/a.md '## §1 (page'
 expect_has "xref-pages: after text inside parentheses" rendered/a.md '(via Chapter 1, page'
 expect_not "xref-pages: not in the chapter heading" rendered/a.md '# Chapter 1 (page'
+printf '# {{c:id00001}} Alpha\n\n<!--raw-typst #box(render("raw {{c:id00002}} here"))-->\n' > chapters/a.md
+B typst >/dev/null 2>&1
+expect_has "xref-pages: not inside raw Typst" rendered/a.md 'raw Chapter 2 here'
 
 echo "features: $ok passed, $bad failed, $skipped skipped"
 [ "$bad" -eq 0 ]

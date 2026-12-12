@@ -464,6 +464,35 @@ package body Materialize is
          return "," & B (B'First + Ada.Strings.Fixed.Index (B, ":") .. B'Last) & ",";
       end Id_Of;
 
+      --  inside an HTML comment still open on the line being written (raw Typst: <!--raw-typst ... -->), where a page
+      --  marker, with its quotes, would break the Typst string the author wrote there
+      function In_Comment return Boolean is
+         S : constant String := To_String (Acc);
+         Start : Natural := S'First;
+         Open_At : Natural := 0;
+      begin
+         for K in reverse S'Range loop
+            if S (K) = Character'Val (10) then
+               Start := K + 1;
+               exit;
+            end if;
+         end loop;
+         for K in Start .. S'Last - 3 loop
+            if S (K .. K + 3) = "<!--" then
+               Open_At := K;
+            end if;
+         end loop;
+         if Open_At = 0 then
+            return False;
+         end if;
+         for K in Open_At .. S'Last - 2 loop
+            if S (K .. K + 2) = "-->" then
+               return False;
+            end if;
+         end loop;
+         return True;
+      end In_Comment;
+
       --  the line being written begins with # : a heading of any level
       function In_Heading_Line return Boolean is
          S : constant String := To_String (Acc);
@@ -514,7 +543,8 @@ package body Materialize is
                      --  xref in the build block: every reference in running prose carries its page, once to the
                      --  paragraph; not in headings, not the chapter of "Chapter 3 §2" (the section carries it), not
                      --  a possessive ("{{c:id}}'s").
-                     if R.Xref_Auto and then not S.Heading and then not In_Heading_Line and then Plain_Ref (Body_Text)
+                     if R.Xref_Auto and then not S.Heading and then not In_Heading_Line and then not In_Comment
+                       and then Plain_Ref (Body_Text)
                        and then Ada.Strings.Fixed.Index (To_String (Paged), Id_Of (Body_Text)) = 0
                      then
                         declare
