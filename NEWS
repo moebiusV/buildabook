@@ -1,6 +1,7 @@
 buildabook NEWS — user-visible changes
 
 0.1.0  (unreleased)
+  * readme: when <slug>-full.pdf exists (buildabook full) the Download table gets a "PDF with covers" row.
   * full: `buildabook full` (or --with-full) writes <slug>-full.pdf, the front cover, the book and the back cover in one PDF, cut
     from the cover spread at trim size (needs qpdf).  The default build is unchanged: cover spread and book PDF stay separate.
   * Page references: the flag |cf writes "(cf. Chapter 7, page 83)" (the lead word is the cf of the build block, "see also" will

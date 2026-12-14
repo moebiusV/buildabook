@@ -188,6 +188,8 @@ package body Readme is
       --  names without ".md"; without one the links go to the Markdown sources.
       Html_Name : constant String := Slug & ".html";
       Has_Html  : constant Boolean := Ada.Directories.Exists (Html_Name);
+      Full_Name : constant String := Slug & "-full.pdf";     -- the book with its covers (buildabook full)
+      Has_Full  : constant Boolean := Ada.Directories.Exists (Full_Name);
 
       function Stem (File : String) return String is
       begin
@@ -351,6 +353,10 @@ package body Readme is
       Line ("|---|---|---|---|");
       Line ("| PDF | [" & Slug & ".pdf](" & Slug & ".pdf) | "
         & To_String (Book.Creation) & " | " & To_String (Max_Mod) & " |");
+      if Has_Full then
+         Line ("| PDF with covers | [" & Full_Name & "](" & Full_Name & ") | "
+           & To_String (Book.Creation) & " | " & To_String (Max_Mod) & " |");
+      end if;
       if Has_Html then
          Line ("| HTML | [" & Html_Name & "](" & Html_Name & ") | "
            & To_String (Book.Creation) & " | " & To_String (Max_Mod) & " |");

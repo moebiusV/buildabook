@@ -1,5 +1,9 @@
 2026-12-13  David Walther
 
+	* readme.adb: the Download table links <slug>-full.pdf ("PDF with covers") when that file exists.
+
+2026-12-13  David Walther
+
 	* buildabook_cli.adb: the full stage (buildabook full, --with-full, --full FILE): crops the cover spread into a front and a
 	  back page with a Typst wrapper and joins them to the book PDF with qpdf.  README.md, man/buildabook.1, NEWS.
 
