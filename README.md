@@ -74,6 +74,10 @@ What it does
 * **Escaping** `{{` with a backslash (`\{{`), and an option that leaves code literal.
 * **Sections in outline order**: a chapter whose sections stand in another order than the outline is written in
   outline order, with a warning.
+* **One PDF with the cover.** The default build keeps the cover (one wide spread for the printer) and the book PDF
+  apart. `buildabook full` (or `--with-full` on the default run) adds a third file, `<slug>-full.pdf`, with the front
+  cover as page 1 and the back cover as the last page, cut from the spread at trim size; the book's outline, links
+  and page labels carry over. Needs `qpdf`; the cover source must give `tw`, `th`, `bd` and `sw` in inches.
 * **Cover spine.** `buildabook cover` rewrites the spine width in `cover.typ`
   from the PDF page count, then compiles the cover.
 
@@ -105,6 +109,7 @@ Usage
     buildabook pdf           compile rendered/book.typ with Typst
     buildabook html          render with the HTML template, compile to <slug>.html
     buildabook cover         update the cover spine, compile cover.typ
+    buildabook full          the cover and the book in one PDF: front cover, the book, back cover (<slug>-full.pdf)
     buildabook check         validate outline, filemap, and tokens; emit nothing
     buildabook number-map    write number_map.csv only
     buildabook markdown      resolve every token, write plain Markdown to rendered-md/ (for GitHub)

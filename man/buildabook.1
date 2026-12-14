@@ -5,7 +5,7 @@ buildabook \- build a typeset book from a plain-text outline
 .
 .SH SYNOPSIS
 .B buildabook
-.RI [ typst | pdf | html | cover | check | number-map | uuid | readme | markdown ]
+.RI [ typst | pdf | html | cover | full | check | number-map | uuid | readme | markdown ]
 .RI [ options ]
 .
 .SH DESCRIPTION
@@ -74,6 +74,26 @@ Update the cover spine width from the book PDF's page count (via
 .BR pdfinfo (1)),
 then compile the cover with Typst.  Skipped with a warning when there is no
 cover source or no book PDF.
+.TP
+.B full
+Build the cover (as above), then join it to the book in one PDF,
+.IR slug -full.pdf :
+the front cover as the first page, the book, the back cover as the last page.
+The printer's cover and the book PDF are not changed.  The cover spread is cut at trim size using the
+.BR tw ,
+.BR th ,
+.B bd
+and
+.B sw
+lines of the cover source (in inches); the book's outline, links and page labels are kept.  Needs
+.BR qpdf .
+.TP
+.B \-\-with\-full
+With no subcommand, also build the combined PDF.
+.TP
+.BI \-\-full " file"
+The combined PDF (default
+.IR <slug> -full.pdf).
 .TP
 .B check
 Validate the outline, the file map, and every token reference.  Emit nothing;

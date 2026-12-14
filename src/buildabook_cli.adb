@@ -54,6 +54,7 @@ procedure Buildabook_Cli is
       Html       : Unbounded_String;
       Cover_Src  : Unbounded_String;
       Cover_Out  : Unbounded_String;
+      Full_Out   : Unbounded_String;   -- the cover and the book in one PDF (buildabook full)
       Description : Unbounded_String;  -- the readme's header file
       Readme_Out : Unbounded_String;
       Md_Out     : Unbounded_String;   -- the plain Markdown copy
@@ -118,7 +119,7 @@ procedure Buildabook_Cli is
       return False;
    end Has_Flag;
 
-   type Stage is (S_Typst, S_Pdf, S_Html, S_Cover, S_Check, S_Number_Map, S_Uuid, S_Readme, S_Markdown, S_Set, S_All);
+   type Stage is (S_Typst, S_Pdf, S_Html, S_Cover, S_Full, S_Check, S_Number_Map, S_Uuid, S_Readme, S_Markdown, S_Set, S_All);
 
    function Subcommand return Stage is
    begin
@@ -134,6 +135,8 @@ procedure Buildabook_Cli is
                return S_Html;
             elsif A = "cover" then
                return S_Cover;
+            elsif A = "full" then
+               return S_Full;
             elsif A = "check" then
                return S_Check;
             elsif A = "number-map" then
@@ -161,7 +164,7 @@ procedure Buildabook_Cli is
         [new String'("config"), new String'("outline"), new String'("src"), new String'("out"),
          new String'("filemap"), new String'("template"), new String'("html-template"),
          new String'("number-map"), new String'("slug"), new String'("pdf"), new String'("html"),
-         new String'("cover-src"), new String'("cover"), new String'("description"),
+         new String'("cover-src"), new String'("cover"), new String'("full"), new String'("description"),
          new String'("readme"), new String'("md-out"), new String'("volume"), new String'("jobs"), new String'("registry")];
       I : Positive := 1;
       Positionals : Natural := 0;
@@ -178,7 +181,7 @@ procedure Buildabook_Cli is
                   Known : Boolean := False;
                begin
                   if Name = "help" or else Name = "literal-code" or else Name = "print-set-template"
-                    or else Name = "print-set-html-template" or else Name = "quiet-pages" or else Name = "with-html"
+                    or else Name = "print-set-html-template" or else Name = "quiet-pages" or else Name = "with-html" or else Name = "with-full"
                   then
                      if Eq /= 0 then
                         raise Usage_Error with "option --" & Name & " takes no value";
@@ -281,6 +284,7 @@ procedure Buildabook_Cli is
                          (V ("cover-src", To_String (Cfg.Cover_Src), "cover.typ")),
          Cover_Out  => To_Unbounded_String
                          (V ("cover", To_String (Cfg.Cover_Out), Slug & "-cover.pdf")),
+         Full_Out   => To_Unbounded_String (V ("full", "", Slug & "-full.pdf")),
          Description => To_Unbounded_String (Argument_Value ("description", "DESCRIPTION.md")),
          Readme_Out => To_Unbounded_String (Argument_Value ("readme", "README.md")),
          Md_Out     => To_Unbounded_String (V ("md-out", To_String (Cfg.Markdown_Out), "rendered-md")),
@@ -390,6 +394,7 @@ procedure Buildabook_Cli is
       R.Html := To_Unbounded_String (To_String (Slug) & ".html");
       R.Cover_Src := To_Unbounded_String (To_String (Slug) & "-cover.typ");
       R.Cover_Out := To_Unbounded_String (To_String (Slug) & "-cover.pdf");
+      R.Full_Out := To_Unbounded_String (To_String (Slug) & "-full.pdf");
       R.Description := To_Unbounded_String ("DESCRIPTION-" & To_String (Slug) & ".md");
       R.Readme_Out := To_Unbounded_String ("README-" & To_String (Slug) & ".md");
       R.Md_Out := To_Unbounded_String (To_String (C.Md_Out) & "/" & To_String (Slug));
@@ -514,6 +519,8 @@ procedure Buildabook_Cli is
       Put_Line ("  pdf         compile rendered/book.typ to a PDF");
       Put_Line ("  html        render the book with the HTML template and compile it to one HTML file");
       Put_Line ("  cover       update the cover spine and compile cover.typ");
+      Put_Line ("  full        the cover and the book in one PDF: front cover, the book, back cover");
+      Put_Line ("              (the default build keeps them apart, the cover as one spread for the printer)");
       Put_Line ("  check       validate outline + filemap + tokens, emit nothing");
       Put_Line ("  number-map  write number_map.csv only");
       Put_Line ("  markdown    resolve every token, write plain Markdown (no page markers, no raw Typst)");
@@ -538,6 +545,8 @@ procedure Buildabook_Cli is
       Put_Line ("  --html PATH         book HTML output (default <slug>.html)");
       Put_Line ("  --cover-src PATH    cover source (default cover.typ)");
       Put_Line ("  --cover PATH        cover PDF output (default <slug>-cover.pdf)");
+      Put_Line ("  --full PATH         combined cover + book PDF (default <slug>-full.pdf)");
+      Put_Line ("  --with-full         also build the combined PDF in the default run");
       Put_Line ("  --description PATH  book header for the readme (default DESCRIPTION.md)");
       Put_Line ("  --readme PATH       readme output (default README.md)");
       Put_Line ("  --md-out DIR        plain Markdown output (default rendered-md)");
@@ -802,6 +811,106 @@ procedure Buildabook_Cli is
       Msg ("built " & To_String (C.Cover_Out));
       Ok := True;
    end Run_Cover;
+
+
+   --  the value of a "#let NAME = 1.25in" line of the cover source, in thousandths of an inch; -1 if not found
+   function Thousandths (Text, Name : String) return Integer is
+      Key : constant String := "#let " & Name & " =";
+      P   : constant Natural := Ada.Strings.Fixed.Index (Text, Key);
+      Q, R : Natural;
+   begin
+      if P = 0 then
+         return -1;
+      end if;
+      Q := P + Key'Length;
+      while Q <= Text'Last and then Text (Q) = ' ' loop
+         Q := Q + 1;
+      end loop;
+      R := Q;
+      while R <= Text'Last and then (Text (R) in '0' .. '9' or else Text (R) = '.') loop
+         R := R + 1;
+      end loop;
+      if R = Q or else R + 1 > Text'Last or else Text (R .. R + 1) /= "in" then
+         return -1;
+      end if;
+      return Integer (Long_Float'Rounding (Long_Float'Value (Text (Q .. R - 1)) * 1000.0));
+   exception
+      when others => return -1;
+   end Thousandths;
+
+   function Inches (N : Integer) return String is
+      A    : constant Natural := abs N;
+      Frac : constant String := Ada.Strings.Fixed.Trim (Natural'Image (1000 + A mod 1000), Ada.Strings.Left);
+   begin
+      return (if N < 0 then "-" else "")
+        & Ada.Strings.Fixed.Trim (Natural'Image (A / 1000), Ada.Strings.Left)
+        & "." & Frac (Frac'First + 1 .. Frac'First + 3) & "in";
+   end Inches;
+
+   --  One PDF with the cover and the book: the front cover, the book's pages, the back cover.  The
+   --  printer's cover (one wide spread: back, spine, front) and the book PDF stay as they are; this is
+   --  a third file, cut from them at trim size, for reading and sharing.  The book PDF is the primary
+   --  input of qpdf, so its outline, links and page labels carry over.
+   procedure Run_Full (C : Run_Config; Ok : out Boolean) is
+      Cover    : constant String := To_String (C.Cover_Out);
+      Wrap     : constant String := Dir_Of (Cover) & ".buildabook-panels.typ";
+      Panels   : constant String := Dir_Of (Cover) & ".buildabook-panels.pdf";
+      Cover_Ok : Boolean;
+   begin
+      Run_Cover (C, Cover_Ok);
+      if not Cover_Ok then
+         Ok := False;
+         return;
+      end if;
+      if Shell.Run ("command -v qpdf >/dev/null 2>&1") /= 0 then
+         Err ("missing qpdf (needed to join the cover and the book — install qpdf)");
+         Ok := False;
+         return;
+      end if;
+      declare
+         Src : constant String := Files.Read (To_String (C.Cover_Src));
+         Tw  : constant Integer := Thousandths (Src, "tw");
+         Th  : constant Integer := Thousandths (Src, "th");
+         Bd  : constant Integer := Thousandths (Src, "bd");
+         Sw  : constant Integer := Thousandths (Src, "sw");
+         W   : constant Integer := 2 * Tw + Sw + 2 * Bd;
+         Img : constant String := "image(""" & Base_Of (Cover) & """, width: " & Inches (W) & ")";
+      begin
+         if Tw < 0 or else Th < 0 or else Bd < 0 or else Sw < 0 then
+            Err ("cannot read tw, th, bd and sw (in inches) from " & To_String (C.Cover_Src)
+                 & " — needed to cut the cover into pages");
+            Ok := False;
+            return;
+         end if;
+         Files.Write
+           (Wrap,
+            "#set page(width: " & Inches (Tw) & ", height: " & Inches (Th) & ", margin: 0pt)" & ASCII.LF
+            & "#place(top + left, dx: " & Inches (-(Bd + Tw + Sw)) & ", dy: " & Inches (-Bd) & ", " & Img & ")" & ASCII.LF
+            & "#pagebreak()" & ASCII.LF
+            & "#place(top + left, dx: " & Inches (-Bd) & ", dy: " & Inches (-Bd) & ", " & Img & ")" & ASCII.LF);
+      end;
+      if Shell.Run ("typst compile " & Sh_Quote (Wrap) & " " & Sh_Quote (Panels)) /= 0 then
+         Err ("typst failed to cut the cover into pages");
+         Ok := False;
+         Ada.Directories.Delete_File (Wrap);
+         return;
+      end if;
+      declare
+         Rc : constant Integer :=
+           Shell.Run ("qpdf " & Sh_Quote (To_String (C.Pdf)) & " --pages " & Sh_Quote (Panels) & " 1 . "
+                      & Sh_Quote (Panels) & " 2 -- " & Sh_Quote (To_String (C.Full_Out)));
+      begin
+         Ada.Directories.Delete_File (Wrap);
+         Ada.Directories.Delete_File (Panels);
+         if Rc /= 0 then
+            Err ("qpdf failed to join the cover and " & To_String (C.Pdf));
+            Ok := False;
+            return;
+         end if;
+      end;
+      Msg ("built " & To_String (C.Full_Out));
+      Ok := True;
+   end Run_Full;
 
    procedure Run_Number_Map (C : Run_Config; Ok : out Boolean) is
    begin
@@ -1355,6 +1464,8 @@ procedure Buildabook_Cli is
             end if;
          when S_Cover =>
             For_Each (Run_Cover'Access, "", C, Ok);
+         when S_Full =>
+            For_Each (Run_Full'Access, "", C, Ok);
          when S_Check =>
             Run_Check (C, Ok);
          when S_Number_Map =>
@@ -1405,6 +1516,9 @@ procedure Buildabook_Cli is
                      if Pdf_Ok then
                         Run_Cover (C, Cover_Ok);
                         Ok := Cover_Ok or else Cover_Skipped;
+                        if Cover_Ok and then Has_Flag ("with-full") then
+                           Run_Full (C, Ok);
+                        end if;
                      end if;
                   end if;
                end;

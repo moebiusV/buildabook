@@ -1,3 +1,8 @@
+2026-12-13  David Walther
+
+	* buildabook_cli.adb: the full stage (buildabook full, --with-full, --full FILE): crops the cover spread into a front and a
+	  back page with a Typst wrapper and joins them to the book PDF with qpdf.  README.md, man/buildabook.1, NEWS.
+
 2026-12-11  David Walther
 
 	* tokens.adb, materialize.adb, build.adb, config.adb and the specs: page references.  |cf gives "(cf. Chapter 7, page 83)";

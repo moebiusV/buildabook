@@ -1,6 +1,8 @@
 buildabook NEWS — user-visible changes
 
 0.1.0  (unreleased)
+  * full: `buildabook full` (or --with-full) writes <slug>-full.pdf, the front cover, the book and the back cover in one PDF, cut
+    from the cover spread at trim size (needs qpdf).  The default build is unchanged: cover spread and book PDF stay separate.
   * Page references: the flag |cf writes "(cf. Chapter 7, page 83)" (the lead word is the cf of the build block, "see also" will
     do; page-word changes "page"); xref-pages yes in the build block gives every plain reference in prose its page,
     "Chapter 7 (page 83)", once to a paragraph, not in headings.
