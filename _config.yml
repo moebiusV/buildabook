@@ -1,7 +1,6 @@
 # GitHub Pages (https://moebiusv.github.io/buildabook/): README.md is the front page.
 title: buildabook
 description: Build a printable book from Markdown and Typst files, with cover, table of contents, and footnotes
-theme: jekyll-theme-minimal
 exclude:
   - HANDOFF.md
   - tests
@@ -15,3 +14,8 @@ exclude:
   - "*.in"
   - configure.ac
   - build.sh
+theme: jekyll-theme-cayman
+show_downloads: false
+markdown: kramdown
+kramdown:
+  parse_block_html: true
