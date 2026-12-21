@@ -223,8 +223,56 @@ the cover's Typst source (default
 .TP
 .B output
 the cover PDF (default
-.IR slug -cover.pdf).
+.IR slug -cover.pdf);
+.TP
+.B printer
+whose spine width formula is used:
+.BR lulu ,
+.BR kdp ,
+.B rapido
+or
+.BR sureprint ,
+all for paperbacks (default: the page count divided by 399);
+.TP
+.B paper
+the interior paper:
+.B cream
+(the default) or
+.BR white ;
+.B kdp
+also takes
+.B standard-color
+and
+.BR premium-color .
+Without a
+.B printer
+only
+.B cream
+is accepted.
 .RE
+.
+.SH SPINE WIDTHS
+The width in inches of the spine of a paperback of
+.I n
+pages:
+.PP
+.nf
+printer     paper                    width
+(none)      cream                    n / 399
+lulu        cream, white             n / 444 + 0.06
+kdp         cream                    n x 0.0025
+kdp         white, standard-color    n x 0.002252
+kdp         premium-color            n x 0.002347
+rapido      cream                    n x 0.002167 + 0.025
+rapido      white                    n x 0.002289 + 0.025
+sureprint   cream, white             (leaves x 0.108 mm + 0.87 mm) / 25.4
+.fi
+.PP
+Lulu's formula is from its Book Creation Guide and KDP's from its paperback cover help page.  Rapido's was fitted
+to the output of its spine calculator (60 lb interior, 10 or 12 pt cover; within 0.01 in), and Sure Print's is the
+arithmetic of its calculator (60 lb interior, 12 pt cardstock cover).  All were read in December 2026: check the
+printer's own tool before ordering a run.  A printer or paper that is not in the table is an error, and the cover
+is not built.
 .
 .SH EXAMPLE
 .nf

@@ -583,5 +583,21 @@ printf '# {{c:id00001}} Alpha\n\n<!--raw-typst #box(render("raw {{c:id00002}} he
 B typst >/dev/null 2>&1
 expect_has "xref-pages: not inside raw Typst" rendered/a.md 'raw Chapter 2 here'
 
+# the cover spine by printer: 1 page, so the widths round to what each formula's fixed part gives
+if [ $HAVE_TYPST = 1 ] && command -v pdfinfo >/dev/null 2>&1; then
+	rm -rf spine; mkdir spine; cd spine
+	printf 'one page' > one.typ; typst compile one.typ spine.pdf
+	cover() { printf '#let sw = 9in\n#set page(width: 2in, height: 2in)\nx\n' > cover.typ; B cover --slug spine "$@" >out.txt 2>&1; }
+	cover;                          expect_has "spine: no printer is pages/399" cover.typ '#let sw = 0.00in   // spine width (1 pp, 50# cream)'
+	cover --printer lulu;           expect_has "spine: lulu" cover.typ '#let sw = 0.06in   // spine width (1 pp, lulu, cream)'
+	cover --printer sureprint;      expect_has "spine: sureprint" cover.typ '#let sw = 0.04in'
+	printf 'cover {\n  printer rapido\n  paper white\n}\n' > book.conf
+	cover;                          expect_has "spine: printer and paper from book.conf" cover.typ '#let sw = 0.03in   // spine width (1 pp, rapido, white)'
+	cover --printer kdp;            expect_has "spine: --printer overrides book.conf" cover.typ '(1 pp, kdp, white)'
+	cover --printer nobody;         expect_has "spine: an unknown printer is reported" out.txt "unknown printer 'nobody'"
+	expect_has "spine: and the cover is left alone" cover.typ '#let sw = 9in'
+	cd ..
+fi
+
 echo "features: $ok passed, $bad failed, $skipped skipped"
 [ "$bad" -eq 0 ]

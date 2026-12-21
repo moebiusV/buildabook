@@ -79,7 +79,8 @@ What it does
   cover as page 1 and the back cover as the last page, cut from the spread at trim size; the book's outline, links
   and page labels carry over. Needs `qpdf`; the cover source must give `tw`, `th`, `bd` and `sw` in inches.
 * **Cover spine.** `buildabook cover` rewrites the spine width in `cover.typ`
-  from the PDF page count, then compiles the cover.
+  from the PDF page count, then compiles the cover.  `printer lulu|kdp|rapido|sureprint` in the cover block of
+  `book.conf` (or `--printer`) uses that printer's formula; see buildabook-conf(5).
 
 The input language is specified in `LANGUAGE.md`.
 

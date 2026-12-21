@@ -54,6 +54,8 @@ procedure Buildabook_Cli is
       Html       : Unbounded_String;
       Cover_Src  : Unbounded_String;
       Cover_Out  : Unbounded_String;
+      Printer    : Unbounded_String;   -- whose spine formula the cover uses
+      Paper      : Unbounded_String;
       Full_Out   : Unbounded_String;   -- the cover and the book in one PDF (buildabook full)
       Description : Unbounded_String;  -- the readme's header file
       Readme_Out : Unbounded_String;
@@ -164,7 +166,7 @@ procedure Buildabook_Cli is
         [new String'("config"), new String'("outline"), new String'("src"), new String'("out"),
          new String'("filemap"), new String'("template"), new String'("html-template"),
          new String'("number-map"), new String'("slug"), new String'("pdf"), new String'("html"),
-         new String'("cover-src"), new String'("cover"), new String'("full"), new String'("description"),
+         new String'("cover-src"), new String'("cover"), new String'("printer"), new String'("paper"), new String'("full"), new String'("description"),
          new String'("readme"), new String'("md-out"), new String'("volume"), new String'("jobs"), new String'("registry")];
       I : Positive := 1;
       Positionals : Natural := 0;
@@ -284,6 +286,8 @@ procedure Buildabook_Cli is
                          (V ("cover-src", To_String (Cfg.Cover_Src), "cover.typ")),
          Cover_Out  => To_Unbounded_String
                          (V ("cover", To_String (Cfg.Cover_Out), Slug & "-cover.pdf")),
+         Printer    => To_Unbounded_String (V ("printer", To_String (Cfg.Cover_Printer), "")),
+         Paper      => To_Unbounded_String (V ("paper", To_String (Cfg.Cover_Paper), "")),
          Full_Out   => To_Unbounded_String (V ("full", "", Slug & "-full.pdf")),
          Description => To_Unbounded_String (Argument_Value ("description", "DESCRIPTION.md")),
          Readme_Out => To_Unbounded_String (Argument_Value ("readme", "README.md")),
@@ -545,6 +549,8 @@ procedure Buildabook_Cli is
       Put_Line ("  --html PATH         book HTML output (default <slug>.html)");
       Put_Line ("  --cover-src PATH    cover source (default cover.typ)");
       Put_Line ("  --cover PATH        cover PDF output (default <slug>-cover.pdf)");
+      Put_Line ("  --printer NAME      spine formula: lulu, kdp, rapido, sureprint (default pages/399)");
+      Put_Line ("  --paper NAME        cream (default), white; kdp also standard-color, premium-color");
       Put_Line ("  --full PATH         combined cover + book PDF (default <slug>-full.pdf)");
       Put_Line ("  --with-full         also build the combined PDF in the default run");
       Put_Line ("  --description PATH  book header for the readme (default DESCRIPTION.md)");
@@ -784,7 +790,8 @@ procedure Buildabook_Cli is
       end if;
 
       begin
-         Updated := Spine.Update (To_String (C.Pdf), To_String (C.Cover_Src));
+         Updated := Spine.Update (To_String (C.Pdf), To_String (C.Cover_Src),
+                                  To_String (C.Printer), To_String (C.Paper));
       exception
          when E : Spine.Spine_Error =>
             Err (Ada.Exceptions.Exception_Message (E) & " — skipping cover");

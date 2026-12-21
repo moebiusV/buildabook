@@ -13,6 +13,9 @@
 ;         src        chapters
 ;     }
 ;
+; The cover block takes source, output, printer (lulu, kdp, rapido,
+; sureprint) and paper (cream, white, ...); see buildabook-conf(5).
+;
 ; The tree is generic (a key, then a value or a block), so config.adb looks
 ; the directives up by name and a new directive needs no change here.  The
 ; lexer rules (int, word, str, comment, ws) are obconf's, copied rather than

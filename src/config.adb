@@ -136,6 +136,8 @@ package body Config is
                      elsif K = "cover" and then Length (C.Cover_Src) = 0 then
                         C.Cover_Src := To_Unbounded_String (Block_Text (B, "source"));
                         C.Cover_Out := To_Unbounded_String (Block_Text (B, "output"));
+                        C.Cover_Printer := To_Unbounded_String (Block_Text (B, "printer"));
+                        C.Cover_Paper := To_Unbounded_String (Block_Text (B, "paper"));
                      end if;
                   end;
                elsif K = "title" and then Length (C.Title) = 0 then

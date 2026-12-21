@@ -77,9 +77,51 @@ package body Spine is
       return To_String (Acc);
    end Rewrite_Sw;
 
+   function Width
+     (Pages : Positive; Printer : String; Paper : String) return Long_Float
+   is
+      N     : constant Long_Float := Long_Float (Pages);
+      Stock : constant String := (if Paper = "" then "cream" else Paper);
+
+      procedure Need (Ok : Boolean) is
+      begin
+         if not Ok then
+            raise Spine_Error with
+              "no spine formula for paper '" & Stock & "' of printer '" &
+              (if Printer = "" then "(none)" else Printer) & "'";
+         end if;
+      end Need;
+   begin
+      if Printer = "" then
+         Need (Stock = "cream");
+         return N / 399.0;
+      elsif Printer = "lulu" then
+         Need (Stock in "cream" | "white");
+         return N / 444.0 + 0.06;
+      elsif Printer = "kdp" then
+         if Stock = "cream" then
+            return N * 0.0025;
+         elsif Stock = "premium-color" then
+            return N * 0.002347;
+         end if;
+         Need (Stock in "white" | "standard-color");
+         return N * 0.002252;
+      elsif Printer = "rapido" then
+         Need (Stock in "cream" | "white");
+         return N * (if Stock = "cream" then 0.002167 else 0.002289) + 0.025;
+      elsif Printer = "sureprint" then
+         Need (Stock in "cream" | "white");
+         return (Long_Float ((Pages + 1) / 2) * 0.108 + 0.87) / 25.4;
+      end if;
+      raise Spine_Error with
+        "unknown printer '" & Printer & "' (lulu, kdp, rapido, sureprint)";
+   end Width;
+
    function Update
      (Pdf_Path   : String;
-      Cover_Path : String := "cover.typ") return Boolean is
+      Cover_Path : String := "cover.typ";
+      Printer    : String := "";
+      Paper      : String := "") return Boolean is
 
       Pages      : Natural;
       Hundredths : Natural;
@@ -103,13 +145,18 @@ package body Spine is
       end if;
 
       Hundredths :=
-        Integer (Long_Float'Rounding (Long_Float (Pages) * 100.0 / 399.0));
+        Integer (Long_Float'Rounding (Width (Pages, Printer, Paper) * 100.0));
 
       Append (New_Line, "#let sw = ");
       Append (New_Line, Format_Hundredths (Hundredths));
       Append (New_Line, "in   // spine width (");
       Append (New_Line, Ada.Strings.Fixed.Trim (Natural'Image (Pages), Ada.Strings.Left));
-      Append (New_Line, " pp, 50# cream)");
+      if Printer = "" then
+         Append (New_Line, " pp, 50# cream)");
+      else
+         Append (New_Line, " pp, " & Printer & ", " &
+                 (if Paper = "" then "cream" else Paper) & ")");
+      end if;
 
       declare
          Replaced : constant String :=

@@ -95,6 +95,8 @@ package Config is
       --  the cover block
       Cover_Src  : Unbounded_String;
       Cover_Out  : Unbounded_String;
+      Cover_Printer : Unbounded_String;   --  whose spine formula (spine.ads); "" = pages / 399
+      Cover_Paper   : Unbounded_String;   --  the interior paper; "" = cream
    end record;
 
    --  Load book.conf.  Path = "" or a missing file returns an all-empty

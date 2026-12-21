@@ -250,6 +250,28 @@ Cover source (default
 .BI \-\-cover " file"
 Cover PDF output (default
 .IR <slug> -cover.pdf).
+.TP
+.BI \-\-printer " name"
+Compute the cover spine for this printer:
+.BR lulu ,
+.BR kdp ,
+.B rapido
+or
+.BR sureprint
+(see
+.BR buildabook-conf (5),
+SPINE WIDTHS).
+.TP
+.BI \-\-paper " name"
+The interior paper:
+.B cream
+(default),
+.BR white ,
+or for
+.B kdp
+.B standard-color
+or
+.BR premium-color .
 .
 .SH FILES
 .TP
