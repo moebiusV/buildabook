@@ -54,6 +54,20 @@ on a line of its own after the table of contents and before the body-page switch
 .RB ( "#show: body-pages" ).
 The engine replaces it with the front-matter calls; a template without front matter leaves it out.
 .PP
+The page size is set from two definitions, each on a line of its own,
+.B #let trim-width = 6in
+and
+.BR "#let trim-height = 9in" ,
+which the page rules use.  buildabook rewrites them from
+.B trim
+in the print block of
+.I book.conf
+(see
+.BR buildabook-conf (5));
+a template without them can only be 6x9.  A watermark is a page
+.B foreground
+set ahead of the template, which should therefore not set one of its own.
+.PP
 A line
 .B // {{HALF-TITLE}}
 (in a template used for a set of volumes with

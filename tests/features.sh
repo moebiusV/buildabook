@@ -599,5 +599,91 @@ if [ $HAVE_TYPST = 1 ] && command -v pdfinfo >/dev/null 2>&1; then
 	cd ..
 fi
 
+# the print block and the watermark
+if [ $HAVE_TYPST = 1 ] && command -v pdfinfo >/dev/null 2>&1; then
+	rm -rf print; mkdir print; cd print
+	# 100 pages
+	printf '#for i in range(100) [page #i #pagebreak(weak: true)]' > many.typ; typst compile many.typ print.pdf
+	cover() {
+		printf '#let tw = 1in\n#let th = 1in\n#let bd = 1in\n#let sw = 9in\n#let fl = 1in\nx\n' > cover.typ
+		B cover --slug print "$@" >out.txt 2>&1
+	}
+	conf() { printf 'print {\n%s\n}\n' "$1" > book.conf; }
+	conf 'printer lulu'
+	cover;  expect_has "print: paperback width" cover.typ '#let tw = 6.000in   // panel width'
+		expect_has "print: paperback bleed" cover.typ '#let bd = 0.125in   // bleed'
+		expect_has "print: paperback spine" cover.typ '#let sw = 0.29in   // spine width (100 pp, lulu, cream)'
+		expect_has "print: paperback has no flap" cover.typ '#let fl = 0.000in'
+	conf 'printer lulu
+	binding hardcover'
+	cover;  expect_has "print: lulu case width" cover.typ '#let tw = 6.250in'
+		expect_has "print: lulu case height" cover.typ '#let th = 9.500in'
+		expect_has "print: lulu case wrap" cover.typ '#let bd = 0.625in   // wrap'
+		expect_has "print: lulu case spine" cover.typ '#let sw = 0.500in   // spine width (100 pp, lulu, hardcover, cream)'
+	conf 'printer lulu
+	binding dust-jacket'
+	cover;  expect_has "print: jacket flap" cover.typ '#let fl = 3.375in'
+		expect_has "print: jacket bleed" cover.typ '#let bd = 0.250in'
+	conf 'printer kdp
+	binding hardcover
+	trim 6x9'
+	cover;  expect_has "print: kdp case width" cover.typ '#let tw = 6.197in'
+		expect_has "print: kdp case spine" cover.typ '#let sw = 0.439in'
+	conf 'printer sureprint
+	binding hardcover'
+	cover;  expect_has "print: unpublished figures are asked for" out.txt 'set `panel`, `wrap` in the print block'
+		expect_has "print: and the cover is left alone" cover.typ '#let sw = 9in'
+	conf 'printer sureprint
+	binding hardcover
+	panel 6.1x9.2
+	wrap 0.75in'
+	cover;  expect_has "print: the given wrap" cover.typ '#let bd = 0.750in'
+		expect_has "print: the given panel" cover.typ '#let th = 9.200in'
+	conf 'printer lulu
+	spine 0.5
+	trim 148x210mm'
+	cover;  expect_has "print: given spine" cover.typ '#let sw = 0.50in'
+		expect_has "print: millimetre trim" cover.typ '#let tw = 5.827in'
+	cover --binding hardcover --trim 5.5x8.5
+		expect_has "print: flags override the block" cover.typ '#let th = 9.000in'
+	conf 'printer lulu
+	bindign hardcover'
+	cover;  expect_has "print: a misspelt directive is reported" out.txt "unknown directive 'bindign'"
+	conf 'printer lulu
+	paper blue'
+	cover;  expect_has "print: an unknown value is reported" out.txt "unknown paper 'blue'"
+	rm book.conf
+	cover --binding paperback --printer lulu
+		expect_has "print: --binding alone sets all the sizes" cover.typ '#let tw = 6.000in'
+	cover --printer lulu
+		expect_has "print: --printer alone sets only the spine" cover.typ '#let tw = 1in'
+	cd ..
+
+	new_book mark; cd mark
+	rm book.conf
+	printf 'c:id00001  Alpha\n' > outline.txt
+	printf 'id00001:a.md\n' > filemap.txt
+	printf '# {{c:id00001}} Alpha\n\nBody text.\n' > chapters/a.md
+	cp template.typ book.header.typ
+	B typst >out.txt 2>&1
+	expect_not "watermark: none without a block" rendered/book.typ 'set page(foreground'
+	printf 'watermark {\n  # keep this { nested } and \\} too\n  #place(center, text(20pt)[PROOF])\n}\n' > book.conf
+	expect_status "watermark: builds" 0 B typst
+	expect_has "watermark: set ahead of the template" rendered/book.typ '#set page(foreground: ['
+	expect_has "watermark: the code is taken as it stands" rendered/book.typ '  # keep this { nested } and \} too'
+	expect_status "watermark: --no-watermark" 0 B typst --no-watermark
+	expect_not "watermark: --no-watermark leaves it out" rendered/book.typ 'set page(foreground'
+	printf 'watermark { }\n' > book.conf
+	B typst >out.txt 2>&1
+	expect_not "watermark: an empty block is none" rendered/book.typ 'set page(foreground'
+	printf 'print {\n  trim 5.5x8.5\n}\n' > book.conf
+	expect_status "trim: builds" 0 B typst
+	expect_has "trim: width" rendered/book.typ '#let trim-width = 5.500in'
+	expect_has "trim: height" rendered/book.typ '#let trim-height = 8.500in'
+	printf 'no trim lines here\n' > book.header.typ
+	expect_status "trim: a template without the lines is an error" 1 B typst
+	cd ..
+fi
+
 echo "features: $ok passed, $bad failed, $skipped skipped"
 [ "$bad" -eq 0 ]

@@ -54,8 +54,8 @@ procedure Buildabook_Cli is
       Html       : Unbounded_String;
       Cover_Src  : Unbounded_String;
       Cover_Out  : Unbounded_String;
-      Printer    : Unbounded_String;   -- whose spine formula the cover uses
-      Paper      : Unbounded_String;
+      Print      : Spine.Print_Spec;   -- the print settings: the print block, the flags over it
+      Watermark  : Unbounded_String;   -- Typst laid over every interior page, "" = none
       Full_Out   : Unbounded_String;   -- the cover and the book in one PDF (buildabook full)
       Description : Unbounded_String;  -- the readme's header file
       Readme_Out : Unbounded_String;
@@ -166,7 +166,7 @@ procedure Buildabook_Cli is
         [new String'("config"), new String'("outline"), new String'("src"), new String'("out"),
          new String'("filemap"), new String'("template"), new String'("html-template"),
          new String'("number-map"), new String'("slug"), new String'("pdf"), new String'("html"),
-         new String'("cover-src"), new String'("cover"), new String'("printer"), new String'("paper"), new String'("full"), new String'("description"),
+         new String'("cover-src"), new String'("cover"), new String'("printer"), new String'("paper"), new String'("binding"), new String'("trim"), new String'("full"), new String'("description"),
          new String'("readme"), new String'("md-out"), new String'("volume"), new String'("jobs"), new String'("registry")];
       I : Positive := 1;
       Positionals : Natural := 0;
@@ -184,6 +184,7 @@ procedure Buildabook_Cli is
                begin
                   if Name = "help" or else Name = "literal-code" or else Name = "print-set-template"
                     or else Name = "print-set-html-template" or else Name = "quiet-pages" or else Name = "with-html" or else Name = "with-full"
+                    or else Name = "no-watermark"
                   then
                      if Eq /= 0 then
                         raise Usage_Error with "option --" & Name & " takes no value";
@@ -260,6 +261,25 @@ procedure Buildabook_Cli is
       end V;
 
       Slug : constant String := V ("slug", To_String (Cfg.Slug), Slug_Default);
+
+      function Print_Settings return Spine.Print_Spec is
+         P : Spine.Print_Spec := Cfg.Print;
+         procedure Over (Field : in out Unbounded_String; Flag : String; Older : Unbounded_String) is
+         begin
+            if Has_Flag (Flag) then
+               Field := To_Unbounded_String (Argument_Value (Flag, ""));
+            elsif Length (Field) = 0 then
+               Field := Older;
+            end if;
+         end Over;
+      begin
+         Over (P.Printer, "printer", Cfg.Cover_Printer);
+         Over (P.Paper, "paper", Cfg.Cover_Paper);
+         Over (P.Binding, "binding", Null_Unbounded_String);
+         Over (P.Trim, "trim", Null_Unbounded_String);
+         P.Full := Cfg.Print_Present or else Has_Flag ("binding") or else Has_Flag ("trim");
+         return P;
+      end Print_Settings;
    begin
       return Run_Config'
         (Outline    => To_Unbounded_String
@@ -286,8 +306,8 @@ procedure Buildabook_Cli is
                          (V ("cover-src", To_String (Cfg.Cover_Src), "cover.typ")),
          Cover_Out  => To_Unbounded_String
                          (V ("cover", To_String (Cfg.Cover_Out), Slug & "-cover.pdf")),
-         Printer    => To_Unbounded_String (V ("printer", To_String (Cfg.Cover_Printer), "")),
-         Paper      => To_Unbounded_String (V ("paper", To_String (Cfg.Cover_Paper), "")),
+         Print      => Print_Settings,
+         Watermark  => (if Has_Flag ("no-watermark") then Null_Unbounded_String else Cfg.Watermark),
          Full_Out   => To_Unbounded_String (V ("full", "", Slug & "-full.pdf")),
          Description => To_Unbounded_String (Argument_Value ("description", "DESCRIPTION.md")),
          Readme_Out => To_Unbounded_String (Argument_Value ("readme", "README.md")),
@@ -550,7 +570,10 @@ procedure Buildabook_Cli is
       Put_Line ("  --cover-src PATH    cover source (default cover.typ)");
       Put_Line ("  --cover PATH        cover PDF output (default <slug>-cover.pdf)");
       Put_Line ("  --printer NAME      spine formula: lulu, kdp, rapido, sureprint (default pages/399)");
-      Put_Line ("  --paper NAME        cream (default), white; kdp also standard-color, premium-color");
+      Put_Line ("  --paper NAME        cream (default), white");
+      Put_Line ("  --binding NAME      paperback (default), hardcover, dust-jacket");
+      Put_Line ("  --trim WxH          trim size, e.g. 6x9 or 148x210mm (pages and cover)");
+      Put_Line ("  --no-watermark      leave out the watermark { } of book.conf");
       Put_Line ("  --full PATH         combined cover + book PDF (default <slug>-full.pdf)");
       Put_Line ("  --with-full         also build the combined PDF in the default run");
       Put_Line ("  --description PATH  book header for the readme (default DESCRIPTION.md)");
@@ -593,6 +616,64 @@ procedure Buildabook_Cli is
          Err (To_String (Errors (I)));
       end loop;
    end Print_Problems;
+
+   function Inches (N : Integer) return String is
+      A    : constant Natural := abs N;
+      Frac : constant String := Ada.Strings.Fixed.Trim (Natural'Image (1000 + A mod 1000), Ada.Strings.Left);
+   begin
+      return (if N < 0 then "-" else "")
+        & Ada.Strings.Fixed.Trim (Natural'Image (A / 1000), Ada.Strings.Left)
+        & "." & Frac (Frac'First + 1 .. Frac'First + 3) & "in";
+   end Inches;
+
+   --  The watermark as a page foreground, ahead of the template: its own `set page` rules do not name the
+   --  foreground, so every page has it.
+   function Watermark_Rule (C : Run_Config) return String is
+   begin
+      if Length (C.Watermark) = 0 then
+         return "";
+      end if;
+      return "#set page(foreground: [" & ASCII.LF & To_String (C.Watermark) & ASCII.LF & "])" & ASCII.LF;
+   end Watermark_Rule;
+
+   --  book.typ as the template made it, then the trim size and the watermark of book.conf.
+   procedure Finish_Book_Typ (C : Run_Config; Path : String) is
+      T : Files.Text;
+
+      --  replace the line "#let Name = ..." of the template
+      procedure Set (Name : String; Value : Long_Float) is
+         Key  : constant String := "#let " & Name & " =";
+         From : constant Natural := Index (T, Key);
+         To   : Natural;
+      begin
+         if From = 0 or else (From > 1 and then Element (T, From - 1) /= ASCII.LF) then
+            if abs (Value - (if Name = "trim-width" then 6.0 else 9.0)) > 0.0005 then
+               raise Build.Build_Error with
+                 "trim " & To_String (C.Print.Trim) & ": the template has no `" & Key & "` line to set";
+            end if;
+            return;
+         end if;
+         To := Index (T, String'(1 => ASCII.LF), From);
+         Replace_Slice (T, From, (if To = 0 then Length (T) else To - 1),
+                        Key & " " & Inches (Integer (Long_Float'Rounding (Value * 1000.0))));
+      end Set;
+   begin
+      if Length (C.Watermark) = 0 and then Length (C.Print.Trim) = 0 then
+         return;
+      end if;
+      T := Files.Read_Text (Path);
+      if Length (C.Print.Trim) > 0 then
+         declare
+            W, H : Long_Float;
+         begin
+            Spine.Parse_Size (To_String (C.Print.Trim), W, H);
+            Set ("trim-width", W);
+            Set ("trim-height", H);
+         end;
+      end if;
+      Insert (T, 1, Watermark_Rule (C));
+      Files.Write_Text (Path, T);
+   end Finish_Book_Typ;
 
    procedure Run_Typst (C : Run_Config; Ok : out Boolean) is
       Errors   : Materialize.Error_List;
@@ -643,6 +724,14 @@ procedure Buildabook_Cli is
          Ok := False;
          return;
       end if;
+      begin
+         Finish_Book_Typ (C, To_String (C.Out_Dir) & "/book.typ");
+      exception
+         when E : others =>
+            Err (Ada.Exceptions.Exception_Message (E));
+            Ok := False;
+            return;
+      end;
       Msg ("built " & To_String (C.Out_Dir) & "/book.typ");
       Ok := True;
    end Run_Typst;
@@ -790,8 +879,11 @@ procedure Buildabook_Cli is
       end if;
 
       begin
-         Updated := Spine.Update (To_String (C.Pdf), To_String (C.Cover_Src),
-                                  To_String (C.Printer), To_String (C.Paper));
+         Updated := Spine.Update (To_String (C.Pdf), To_String (C.Cover_Src), C.Print);
+         if Length (C.Print.Finish) > 0 or else Length (C.Print.Stock) > 0 then
+            Msg ("order with: " & (if Length (C.Print.Stock) > 0 then "cover stock " & To_String (C.Print.Stock) & "  " else "")
+                 & (if Length (C.Print.Finish) > 0 then "finish " & To_String (C.Print.Finish) else ""));
+         end if;
       exception
          when E : Spine.Spine_Error =>
             Err (Ada.Exceptions.Exception_Message (E) & " — skipping cover");
@@ -845,14 +937,6 @@ procedure Buildabook_Cli is
       when others => return -1;
    end Thousandths;
 
-   function Inches (N : Integer) return String is
-      A    : constant Natural := abs N;
-      Frac : constant String := Ada.Strings.Fixed.Trim (Natural'Image (1000 + A mod 1000), Ada.Strings.Left);
-   begin
-      return (if N < 0 then "-" else "")
-        & Ada.Strings.Fixed.Trim (Natural'Image (A / 1000), Ada.Strings.Left)
-        & "." & Frac (Frac'First + 1 .. Frac'First + 3) & "in";
-   end Inches;
 
    --  One PDF with the cover and the book: the front cover, the book's pages, the back cover.  The
    --  printer's cover (one wide spread: back, spine, front) and the book PDF stay as they are; this is
@@ -880,7 +964,8 @@ procedure Buildabook_Cli is
          Th  : constant Integer := Thousandths (Src, "th");
          Bd  : constant Integer := Thousandths (Src, "bd");
          Sw  : constant Integer := Thousandths (Src, "sw");
-         W   : constant Integer := 2 * Tw + Sw + 2 * Bd;
+         Fl  : constant Integer := Integer'Max (0, Thousandths (Src, "fl"));
+         W   : constant Integer := 2 * (Tw + Fl) + Sw + 2 * Bd;
          Img : constant String := "image(""" & Base_Of (Cover) & """, width: " & Inches (W) & ")";
       begin
          if Tw < 0 or else Th < 0 or else Bd < 0 or else Sw < 0 then
@@ -892,9 +977,9 @@ procedure Buildabook_Cli is
          Files.Write
            (Wrap,
             "#set page(width: " & Inches (Tw) & ", height: " & Inches (Th) & ", margin: 0pt)" & ASCII.LF
-            & "#place(top + left, dx: " & Inches (-(Bd + Tw + Sw)) & ", dy: " & Inches (-Bd) & ", " & Img & ")" & ASCII.LF
+            & "#place(top + left, dx: " & Inches (-(Bd + Fl + Tw + Sw)) & ", dy: " & Inches (-Bd) & ", " & Img & ")" & ASCII.LF
             & "#pagebreak()" & ASCII.LF
-            & "#place(top + left, dx: " & Inches (-Bd) & ", dy: " & Inches (-Bd) & ", " & Img & ")" & ASCII.LF);
+            & "#place(top + left, dx: " & Inches (-(Bd + Fl)) & ", dy: " & Inches (-Bd) & ", " & Img & ")" & ASCII.LF);
       end;
       if Shell.Run ("typst compile " & Sh_Quote (Wrap) & " " & Sh_Quote (Panels)) /= 0 then
          Err ("typst failed to cut the cover into pages");
@@ -1162,7 +1247,7 @@ procedure Buildabook_Cli is
          Book : constant String := Dir & (if Html then "/book-html.typ" else "/book.typ");
       begin
          Files.Write
-           (Book, Set_Bindings (C)
+           (Book, (if Html then "" else Watermark_Rule (C)) & Set_Bindings (C)
             & (if Tmpl_Path /= "" then Files.Read (Tmpl_Path)
                elsif Html then Set_Templates.Html_Template else Set_Templates.Pdf_Template));
          if Shell.Run ("command -v typst >/dev/null 2>&1") /= 0 then

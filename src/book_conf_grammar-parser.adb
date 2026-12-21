@@ -44,6 +44,36 @@ package body Book_Conf_Grammar.Parser is
       Cp := Natural (C); return N;
    end Decode_Utf8;
 
+   function Scan_Hyper_raw (S : String; Pos, Len : Natural) return Natural is
+      type Table is array (Natural range <>) of Natural;
+      Lo    : constant Table := (123, 0, 92, 93, 123, 124, 125, 126, 0, 0, 92, 93, 123, 124, 125, 126, 0, 0, 92, 93, 123, 124, 125, 126, 0, 0, 92, 93, 123, 124, 125, 126, 0, 0, 92, 93, 123, 124, 125, 126, 0, 0, 92, 93, 124, 125, 126, 0, 1, 1);
+      Hi    : constant Table := (123, 91, 92, 122, 123, 124, 125, 1114111, 1114111, 91, 92, 122, 123, 124, 125, 1114111, 1114111, 91, 92, 122, 123, 124, 125, 1114111, 1114111, 91, 92, 122, 123, 124, 125, 1114111, 1114111, 91, 92, 122, 123, 124, 125, 1114111, 1114111, 91, 92, 122, 124, 125, 1114111, 1114111, 0, 0);
+      To    : constant Table := (1, 1, 2, 1, 3, 1, 4, 1, 1, 3, 5, 3, 6, 3, 1, 3, 3, 6, 7, 6, 8, 6, 3, 6, 6, 8, 9, 8, 10, 8, 6, 8, 8, 10, 11, 10, 12, 10, 8, 10, 10, 12, 13, 12, 12, 10, 12, 12, 0, 0);
+      First : constant Table := (0, 1, 8, 9, 16, 16, 17, 24, 25, 32, 33, 40, 41, 47, 48);
+      Acc   : constant Table := (0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+      I     : Natural := Pos;
+      Best  : Natural := 0;
+      St    : Natural := 0;
+      Cp, N, K : Natural;
+   begin
+      loop
+         if Acc (St) /= 0 then Best := I - Pos; end if;
+         exit when I > Len;
+         N := Decode_Utf8 (S, I, Len, Cp);
+         exit when N = 0;
+         K := First (St);
+         while K < First (St + 1)
+           and then not (Cp >= Lo (K) and then Cp <= Hi (K))
+         loop
+            K := K + 1;
+         end loop;
+         exit when K = First (St + 1);
+         St := To (K);
+         I := I + N;
+      end loop;
+      return Best;
+   end Scan_Hyper_raw;
+
    function Scan_Word (S : String; Pos, Len : Natural) return Natural is
       Cp  : Natural;
       N   : Natural;
@@ -183,94 +213,11 @@ package body Book_Conf_Grammar.Parser is
    end Scan_Str;
 
    function Scan_Ws (S : String; Pos, Len : Natural) return Natural is
-      Cp   : Natural;
-      N    : Natural;
-      Best : Natural := 0;
-      Off  : Natural;
-      Ok   : Boolean;
-   begin
-      Off := 0;
-      Ok := True;
-      if Ok then
-         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 32 and then Cp <= 32);
-         if Ok then Off := Off + N; end if;
-      end if;
-      if Ok and then Off > Best then Best := Off; end if;
-      Off := 0;
-      Ok := True;
-      if Ok then
-         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 9 and then Cp <= 9);
-         if Ok then Off := Off + N; end if;
-      end if;
-      if Ok and then Off > Best then Best := Off; end if;
-      Off := 0;
-      Ok := True;
-      if Ok then
-         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 13 and then Cp <= 13);
-         if Ok then Off := Off + N; end if;
-      end if;
-      if Ok and then Off > Best then Best := Off; end if;
-      Off := 0;
-      Ok := True;
-      if Ok then
-         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 10 and then Cp <= 10);
-         if Ok then Off := Off + N; end if;
-      end if;
-      if Ok and then Off > Best then Best := Off; end if;
-      Off := 0;
-      Ok := True;
-      if Ok then
-         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 35 and then Cp <= 35);
-         if Ok then Off := Off + N; end if;
-      end if;
-      if Ok then
-         declare
-            Cnt : Natural := 0;
-         begin
-            loop
-               declare
-                  Br    : Natural := 0;
-                  O     : Natural;
-                  Match : Boolean;
-               begin
-                  O := 0;
-                  Match := True;
-                  if Match then
-                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
-                     Match := N > 0 and then (Cp >= 1 and then Cp <= 9);
-                     if Match then O := O + N; end if;
-                  end if;
-                  if Match and then O > Br then Br := O; end if;
-                  O := 0;
-                  Match := True;
-                  if Match then
-                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
-                     Match := N > 0 and then (Cp >= 11 and then Cp <= 1114111);
-                     if Match then O := O + N; end if;
-                  end if;
-                  if Match and then O > Br then Br := O; end if;
-                  exit when Br = 0;
-                  Off := Off + Br;
-                  Cnt := Cnt + 1;
-               end;
-            end loop;
-         end;
-      end if;
-      if Ok and then Off > Best then Best := Off; end if;
-      return Best;
-   end Scan_Ws;
-
-   function Scan_Hyper_item_1 (S : String; Pos, Len : Natural) return Natural is
       type Table is array (Natural range <>) of Natural;
-      Lo    : constant Table := (59, 1, 1);
-      Hi    : constant Table := (59, 0, 0);
-      To    : constant Table := (1, 0, 0);
-      First : constant Table := (0, 1, 1);
+      Lo    : constant Table := (9, 13, 32, 35, 1, 10, 11, 1, 1);
+      Hi    : constant Table := (10, 13, 32, 35, 9, 10, 1114111, 0, 0);
+      To    : constant Table := (0, 0, 0, 1, 1, 0, 1, 0, 0);
+      First : constant Table := (0, 4, 7);
       Acc   : constant Table := (1, 1, 0);
       I     : Natural := Pos;
       Best  : Natural := 0;
@@ -293,7 +240,97 @@ package body Book_Conf_Grammar.Parser is
          I := I + N;
       end loop;
       return Best;
-   end Scan_Hyper_item_1;
+   end Scan_Ws;
+
+   function Scan_Hyper_mark_1 (S : String; Pos, Len : Natural) return Natural is
+      type Table is array (Natural range <>) of Natural;
+      Lo    : constant Table := (59, 9, 13, 32, 35, 1, 10, 11, 1, 1);
+      Hi    : constant Table := (59, 10, 13, 32, 35, 9, 10, 1114111, 0, 0);
+      To    : constant Table := (1, 1, 1, 1, 2, 2, 1, 2, 0, 0);
+      First : constant Table := (0, 1, 5, 8);
+      Acc   : constant Table := (1, 1, 1, 0);
+      I     : Natural := Pos;
+      Best  : Natural := 0;
+      St    : Natural := 0;
+      Cp, N, K : Natural;
+   begin
+      loop
+         if Acc (St) /= 0 then Best := I - Pos; end if;
+         exit when I > Len;
+         N := Decode_Utf8 (S, I, Len, Cp);
+         exit when N = 0;
+         K := First (St);
+         while K < First (St + 1)
+           and then not (Cp >= Lo (K) and then Cp <= Hi (K))
+         loop
+            K := K + 1;
+         end loop;
+         exit when K = First (St + 1);
+         St := To (K);
+         I := I + N;
+      end loop;
+      return Best;
+   end Scan_Hyper_mark_1;
+
+   function Scan_Hyper_entry_1 (S : String; Pos, Len : Natural) return Natural is
+      type Table is array (Natural range <>) of Natural;
+      Lo    : constant Table := (59, 9, 13, 32, 35, 1, 10, 11, 1, 1);
+      Hi    : constant Table := (59, 10, 13, 32, 35, 9, 10, 1114111, 0, 0);
+      To    : constant Table := (1, 1, 1, 1, 2, 2, 1, 2, 0, 0);
+      First : constant Table := (0, 1, 5, 8);
+      Acc   : constant Table := (1, 1, 1, 0);
+      I     : Natural := Pos;
+      Best  : Natural := 0;
+      St    : Natural := 0;
+      Cp, N, K : Natural;
+   begin
+      loop
+         if Acc (St) /= 0 then Best := I - Pos; end if;
+         exit when I > Len;
+         N := Decode_Utf8 (S, I, Len, Cp);
+         exit when N = 0;
+         K := First (St);
+         while K < First (St + 1)
+           and then not (Cp >= Lo (K) and then Cp <= Hi (K))
+         loop
+            K := K + 1;
+         end loop;
+         exit when K = First (St + 1);
+         St := To (K);
+         I := I + N;
+      end loop;
+      return Best;
+   end Scan_Hyper_entry_1;
+
+   function Scan_Hyper_ws_2 (S : String; Pos, Len : Natural) return Natural is
+      type Table is array (Natural range <>) of Natural;
+      Lo    : constant Table := (9, 13, 32, 35, 1, 10, 11, 1, 1);
+      Hi    : constant Table := (10, 13, 32, 35, 9, 10, 1114111, 0, 0);
+      To    : constant Table := (0, 0, 0, 1, 1, 0, 1, 0, 0);
+      First : constant Table := (0, 4, 7);
+      Acc   : constant Table := (1, 1, 0);
+      I     : Natural := Pos;
+      Best  : Natural := 0;
+      St    : Natural := 0;
+      Cp, N, K : Natural;
+   begin
+      loop
+         if Acc (St) /= 0 then Best := I - Pos; end if;
+         exit when I > Len;
+         N := Decode_Utf8 (S, I, Len, Cp);
+         exit when N = 0;
+         K := First (St);
+         while K < First (St + 1)
+           and then not (Cp >= Lo (K) and then Cp <= Hi (K))
+         loop
+            K := K + 1;
+         end loop;
+         exit when K = First (St + 1);
+         St := To (K);
+         I := I + N;
+      end loop;
+      return Best;
+   end Scan_Hyper_ws_2;
 
    type Text_Access is access constant String;
 
@@ -450,35 +487,47 @@ package body Book_Conf_Grammar.Parser is
 
    function Is_Keyword (S : String) return Boolean is
    begin
-      return S = "_";
+      return S = "watermark"
+        or else S = "_";
    end Is_Keyword;
 
+   procedure Dealloc_Hyper_book is new Ada.Unchecked_Deallocation (Hyper_book_Type, Hyper_book_Access);
    procedure Dealloc_Hyper_item is new Ada.Unchecked_Deallocation (Hyper_item_Type, Hyper_item_Access);
+   procedure Dealloc_Hyper_mark is new Ada.Unchecked_Deallocation (Hyper_mark_Type, Hyper_mark_Access);
+   procedure Dealloc_Hyper_entry is new Ada.Unchecked_Deallocation (Hyper_entry_Type, Hyper_entry_Access);
    procedure Dealloc_Hyper_body is new Ada.Unchecked_Deallocation (Hyper_body_Type, Hyper_body_Access);
    procedure Dealloc_Hyper_block is new Ada.Unchecked_Deallocation (Hyper_block_Type, Hyper_block_Access);
 
    procedure Free_Hyper_book (V : in out Hyper_book_Type) is
    begin
-   for K in V.First_Index .. V.Last_Index loop
-      declare
-         E : Hyper_item_Access := V (K);
-      begin
-         if E /= null then
-            Free_Hyper_item (E.all);
-            V.Replace_Element (K, null);
-            Dealloc_Hyper_item (E);
-         end if;
-      end;
-   end loop;
+   Free_Hyper_book_1 (V.Hyper_book_1);
    end Free_Hyper_book;
 
    procedure Free_Hyper_item (V : in out Hyper_item_Type) is
+   begin
+   if V.Hyper_mark /= null then
+      Free_Hyper_mark (V.Hyper_mark.all);
+      Dealloc_Hyper_mark (V.Hyper_mark);
+   end if;
+   if V.Hyper_entry /= null then
+      Free_Hyper_entry (V.Hyper_entry.all);
+      Dealloc_Hyper_entry (V.Hyper_entry);
+   end if;
+   end Free_Hyper_item;
+
+   procedure Free_Hyper_mark (V : in out Hyper_mark_Type) is
+      pragma Unreferenced (V);
+   begin
+      null;
+   end Free_Hyper_mark;
+
+   procedure Free_Hyper_entry (V : in out Hyper_entry_Type) is
    begin
    if V.Hyper_body /= null then
       Free_Hyper_body (V.Hyper_body.all);
       Dealloc_Hyper_body (V.Hyper_body);
    end if;
-   end Free_Hyper_item;
+   end Free_Hyper_entry;
 
    procedure Free_Hyper_body (V : in out Hyper_body_Type) is
    begin
@@ -492,6 +541,21 @@ package body Book_Conf_Grammar.Parser is
    begin
    Free_Hyper_block_1 (V.Hyper_block_1);
    end Free_Hyper_block;
+
+   procedure Free_Hyper_book_1 (V : in out Hyper_book_1_Type) is
+   begin
+   for K in V.First_Index .. V.Last_Index loop
+      declare
+         E : Hyper_item_Access := V (K);
+      begin
+         if E /= null then
+            Free_Hyper_item (E.all);
+            V.Replace_Element (K, null);
+            Dealloc_Hyper_item (E);
+         end if;
+      end;
+   end loop;
+   end Free_Hyper_book_1;
 
    procedure Free_Hyper_block_1 (V : in out Hyper_block_1_Type) is
    begin
@@ -510,27 +574,30 @@ package body Book_Conf_Grammar.Parser is
 
    function Parse_Hyper_book (P : in out Parser) return Hyper_book_Type;
    function Parse_Hyper_item (P : in out Parser) return Hyper_item_Type;
+   function Parse_Hyper_mark (P : in out Parser) return Hyper_mark_Type;
+   function Parse_Hyper_entry (P : in out Parser) return Hyper_entry_Type;
    function Parse_Hyper_key (P : in out Parser) return Hyper_key_Type;
    function Parse_Hyper_body (P : in out Parser) return Hyper_body_Type;
    function Parse_Hyper_block (P : in out Parser) return Hyper_block_Type;
    function Parse_Hyper_value (P : in out Parser) return Hyper_value_Type;
+   function Parse_Hyper_raw (P : in out Parser) return Hyper_raw_Type;
+   function Parse_Ws (P : in out Parser) return Ws_Type;
    function Parse_Int (P : in out Parser) return Int_Type;
-   function Parse_Hyper_item_1 (P : in out Parser) return Hyper_item_1_Type;
+   function Parse_Hyper_book_1 (P : in out Parser) return Hyper_book_1_Type;
+   function Parse_Hyper_mark_1 (P : in out Parser) return Hyper_mark_1_Type;
+   function Parse_Hyper_entry_1 (P : in out Parser) return Hyper_entry_1_Type;
    function Parse_Hyper_block_1 (P : in out Parser) return Hyper_block_1_Type;
+   function Parse_Hyper_ws_2 (P : in out Parser) return Hyper_ws_2_Type;
 
    function Body_Of_Hyper_book (P : in out Parser) return Hyper_book_Type is
    R : Hyper_book_Type;
-   Save : Natural;
    begin
-      loop
-         declare
-            Start : constant Natural := P.Pos;
-         begin
-            Skip_Ws (P);
-            if P.Pos > Limit (P) then P.Pos := Start; exit; end if;
-            declare V : Hyper_item_Type := Parse_Hyper_item (P); begin if P.Failed then P.Failed := False; P.Pos := Start; exit; end if; R.Append (new Hyper_item_Type'(V)); end;
-         end;
-      end loop;
+      declare
+         N : constant Natural := Scan_Ws (P.Text.all, P.Pos, Limit (P));
+      begin
+         R.Ws := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+      end;
+      R.Hyper_book_1 := Parse_Hyper_book_1 (P); if P.Failed then return R; end if;
       return R;
    end Body_Of_Hyper_book;
 
@@ -548,17 +615,29 @@ package body Book_Conf_Grammar.Parser is
    function Body_Of_Hyper_item (P : in out Parser) return Hyper_item_Type is
    R : Hyper_item_Type;
    begin
-      Skip_Ws (P);
-      R.Hyper_key := Parse_Hyper_key (P); if P.Failed then return R; end if;
-      Skip_Ws (P);
-      declare V : Hyper_body_Type := Parse_Hyper_body (P); begin if P.Failed then return R; end if; R.Hyper_body := new Hyper_body_Type'(V); end;
-      Skip_Ws (P);
       declare
-         N : constant Natural := Scan_Hyper_item_1 (P.Text.all, P.Pos, Limit (P));
+         Save : constant Natural := P.Pos;
       begin
-         R.Hyper_item_1 := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+         declare
+            R : Hyper_item_Type;
+         begin
+            declare V : Hyper_mark_Type := Parse_Hyper_mark (P); begin if P.Failed then goto Alt_Fail_1; end if; R.Hyper_mark := new Hyper_mark_Type'(V); end;
+            return R;
+            <<Alt_Fail_1>> null;
+         end;
+         P.Failed := False; P.Pos := Save;
+         declare
+            R : Hyper_item_Type;
+         begin
+            declare V : Hyper_entry_Type := Parse_Hyper_entry (P); begin if P.Failed then goto Alt_Fail_2; end if; R.Hyper_entry := new Hyper_entry_Type'(V); end;
+            return R;
+            <<Alt_Fail_2>> null;
+         end;
+         P.Failed := False; P.Pos := Save;
+         P.Pos := Save;
+         Fail (P, "a item");
+         return R;
       end;
-      return R;
    end Body_Of_Hyper_item;
 
    function Parse_Hyper_item (P : in out Parser) return Hyper_item_Type is
@@ -571,6 +650,74 @@ package body Book_Conf_Grammar.Parser is
          return R;
       end;
    end Parse_Hyper_item;
+
+   function Body_Of_Hyper_mark (P : in out Parser) return Hyper_mark_Type is
+   R : Hyper_mark_Type;
+   begin
+      Expect_Word (P, "watermark"); if P.Failed then return R; end if;
+      declare
+         N : constant Natural := Scan_Ws (P.Text.all, P.Pos, Limit (P));
+      begin
+         R.Ws := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+      end;
+      declare
+         N : constant Natural := Scan_Hyper_raw (P.Text.all, P.Pos, Limit (P));
+      begin
+         if N = 0 then Fail (P, "raw"); return R; end if;
+         R.Hyper_raw := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+      end;
+      declare
+         N : constant Natural := Scan_Hyper_ws_2 (P.Text.all, P.Pos, Limit (P));
+      begin
+         R.Hyper_ws_2 := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+      end;
+      declare
+         N : constant Natural := Scan_Hyper_mark_1 (P.Text.all, P.Pos, Limit (P));
+      begin
+         R.Hyper_mark_1 := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+      end;
+      return R;
+   end Body_Of_Hyper_mark;
+
+   function Parse_Hyper_mark (P : in out Parser) return Hyper_mark_Type is
+   begin
+      Enter (P, 3);
+      declare
+         R : constant Hyper_mark_Type := Body_Of_Hyper_mark (P);
+      begin
+         P.Depth := P.Depth - 1;
+         return R;
+      end;
+   end Parse_Hyper_mark;
+
+   function Body_Of_Hyper_entry (P : in out Parser) return Hyper_entry_Type is
+   R : Hyper_entry_Type;
+   begin
+      R.Hyper_key := Parse_Hyper_key (P); if P.Failed then return R; end if;
+      declare
+         N : constant Natural := Scan_Ws (P.Text.all, P.Pos, Limit (P));
+      begin
+         R.Ws := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+      end;
+      declare V : Hyper_body_Type := Parse_Hyper_body (P); begin if P.Failed then return R; end if; R.Hyper_body := new Hyper_body_Type'(V); end;
+      declare
+         N : constant Natural := Scan_Hyper_entry_1 (P.Text.all, P.Pos, Limit (P));
+      begin
+         R.Hyper_entry_1 := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+      end;
+      return R;
+   end Body_Of_Hyper_entry;
+
+   function Parse_Hyper_entry (P : in out Parser) return Hyper_entry_Type is
+   begin
+      Enter (P, 4);
+      declare
+         R : constant Hyper_entry_Type := Body_Of_Hyper_entry (P);
+      begin
+         P.Depth := P.Depth - 1;
+         return R;
+      end;
+   end Parse_Hyper_entry;
 
    function Body_Of_Hyper_key (P : in out Parser) return Hyper_key_Type is
    R : Hyper_key_Type;
@@ -586,7 +733,7 @@ package body Book_Conf_Grammar.Parser is
 
    function Parse_Hyper_key (P : in out Parser) return Hyper_key_Type is
    begin
-      Enter (P, 3);
+      Enter (P, 5);
       declare
          R : constant Hyper_key_Type := Body_Of_Hyper_key (P);
       begin
@@ -604,19 +751,27 @@ package body Book_Conf_Grammar.Parser is
          declare
             R : Hyper_body_Type;
          begin
-            Skip_Ws (P);
-            declare V : Hyper_block_Type := Parse_Hyper_block (P); begin if P.Failed then goto Alt_Fail_1; end if; R.Hyper_block := new Hyper_block_Type'(V); end;
+            declare V : Hyper_block_Type := Parse_Hyper_block (P); begin if P.Failed then goto Alt_Fail_3; end if; R.Hyper_block := new Hyper_block_Type'(V); end;
+            declare
+               N : constant Natural := Scan_Ws (P.Text.all, P.Pos, Limit (P));
+            begin
+               R.Ws := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+            end;
             return R;
-            <<Alt_Fail_1>> null;
+            <<Alt_Fail_3>> null;
          end;
          P.Failed := False; P.Pos := Save;
          declare
             R : Hyper_body_Type;
          begin
-            Skip_Ws (P);
-            R.Hyper_value := Parse_Hyper_value (P); if P.Failed then goto Alt_Fail_2; end if;
+            R.Hyper_value := Parse_Hyper_value (P); if P.Failed then goto Alt_Fail_4; end if;
+            declare
+               N : constant Natural := Scan_Ws (P.Text.all, P.Pos, Limit (P));
+            begin
+               R.Ws := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+            end;
             return R;
-            <<Alt_Fail_2>> null;
+            <<Alt_Fail_4>> null;
          end;
          P.Failed := False; P.Pos := Save;
          P.Pos := Save;
@@ -627,7 +782,7 @@ package body Book_Conf_Grammar.Parser is
 
    function Parse_Hyper_body (P : in out Parser) return Hyper_body_Type is
    begin
-      Enter (P, 4);
+      Enter (P, 6);
       declare
          R : constant Hyper_body_Type := Body_Of_Hyper_body (P);
       begin
@@ -639,18 +794,20 @@ package body Book_Conf_Grammar.Parser is
    function Body_Of_Hyper_block (P : in out Parser) return Hyper_block_Type is
    R : Hyper_block_Type;
    begin
-      Skip_Ws (P);
       Expect_Lit (P, "{"); if P.Failed then return R; end if;
-      Skip_Ws (P);
+      declare
+         N : constant Natural := Scan_Ws (P.Text.all, P.Pos, Limit (P));
+      begin
+         R.Ws := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1)); P.Pos := P.Pos + N;
+      end;
       R.Hyper_block_1 := Parse_Hyper_block_1 (P); if P.Failed then return R; end if;
-      Skip_Ws (P);
       Expect_Lit (P, "}"); if P.Failed then return R; end if;
       return R;
    end Body_Of_Hyper_block;
 
    function Parse_Hyper_block (P : in out Parser) return Hyper_block_Type is
    begin
-      Enter (P, 5);
+      Enter (P, 7);
       declare
          R : constant Hyper_block_Type := Body_Of_Hyper_block (P);
       begin
@@ -682,7 +839,7 @@ package body Book_Conf_Grammar.Parser is
 
    function Parse_Hyper_value (P : in out Parser) return Hyper_value_Type is
    begin
-      Enter (P, 6);
+      Enter (P, 8);
       declare
          R : constant Hyper_value_Type := Body_Of_Hyper_value (P);
       begin
@@ -690,6 +847,54 @@ package body Book_Conf_Grammar.Parser is
          return R;
       end;
    end Parse_Hyper_value;
+
+   function Body_Of_Hyper_raw (P : in out Parser) return Hyper_raw_Type is
+   R : Hyper_raw_Type;
+   begin
+      declare
+         N : constant Natural := Scan_Hyper_raw (P.Text.all, P.Pos, Limit (P));
+      begin
+         if N = 0 then Fail (P, "raw"); return R; end if;
+         R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
+         P.Pos := P.Pos + N;
+         return R;
+      end;
+   end Body_Of_Hyper_raw;
+
+   function Parse_Hyper_raw (P : in out Parser) return Hyper_raw_Type is
+   begin
+      Enter (P, 9);
+      declare
+         R : constant Hyper_raw_Type := Body_Of_Hyper_raw (P);
+      begin
+         P.Depth := P.Depth - 1;
+         return R;
+      end;
+   end Parse_Hyper_raw;
+
+   function Body_Of_Ws (P : in out Parser) return Ws_Type is
+   R : Ws_Type;
+   Save : Natural;
+   begin
+      declare
+         N : constant Natural := Scan_Ws (P.Text.all, P.Pos, Limit (P));
+      begin
+         R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
+         P.Pos := P.Pos + N;
+         return R;
+      end;
+   end Body_Of_Ws;
+
+   function Parse_Ws (P : in out Parser) return Ws_Type is
+   begin
+      Enter (P, 19);
+      declare
+         R : constant Ws_Type := Body_Of_Ws (P);
+      begin
+         P.Depth := P.Depth - 1;
+         return R;
+      end;
+   end Parse_Ws;
 
    function Body_Of_Int (P : in out Parser) return Int_Type is
    R : Int_Type;
@@ -706,7 +911,7 @@ package body Book_Conf_Grammar.Parser is
 
    function Parse_Int (P : in out Parser) return Int_Type is
    begin
-      Enter (P, 21);
+      Enter (P, 27);
       declare
          R : constant Int_Type := Body_Of_Int (P);
       begin
@@ -715,29 +920,79 @@ package body Book_Conf_Grammar.Parser is
       end;
    end Parse_Int;
 
-   function Body_Of_Hyper_item_1 (P : in out Parser) return Hyper_item_1_Type is
-   R : Hyper_item_1_Type;
+   function Body_Of_Hyper_book_1 (P : in out Parser) return Hyper_book_1_Type is
+   R : Hyper_book_1_Type;
+   Save : Natural;
+   begin
+      loop
+         declare
+            Start : constant Natural := P.Pos;
+         begin
+            if P.Pos > Limit (P) then P.Pos := Start; exit; end if;
+            declare V : Hyper_item_Type := Parse_Hyper_item (P); begin if P.Failed then P.Failed := False; P.Pos := Start; exit; end if; R.Append (new Hyper_item_Type'(V)); end;
+         end;
+      end loop;
+      return R;
+   end Body_Of_Hyper_book_1;
+
+   function Parse_Hyper_book_1 (P : in out Parser) return Hyper_book_1_Type is
+   begin
+      Enter (P, 28);
+      declare
+         R : constant Hyper_book_1_Type := Body_Of_Hyper_book_1 (P);
+      begin
+         P.Depth := P.Depth - 1;
+         return R;
+      end;
+   end Parse_Hyper_book_1;
+
+   function Body_Of_Hyper_mark_1 (P : in out Parser) return Hyper_mark_1_Type is
+   R : Hyper_mark_1_Type;
    Save : Natural;
    begin
       declare
-         N : constant Natural := Scan_Hyper_item_1 (P.Text.all, P.Pos, Limit (P));
+         N : constant Natural := Scan_Hyper_mark_1 (P.Text.all, P.Pos, Limit (P));
       begin
          R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
          P.Pos := P.Pos + N;
          return R;
       end;
-   end Body_Of_Hyper_item_1;
+   end Body_Of_Hyper_mark_1;
 
-   function Parse_Hyper_item_1 (P : in out Parser) return Hyper_item_1_Type is
+   function Parse_Hyper_mark_1 (P : in out Parser) return Hyper_mark_1_Type is
    begin
-      Enter (P, 22);
+      Enter (P, 29);
       declare
-         R : constant Hyper_item_1_Type := Body_Of_Hyper_item_1 (P);
+         R : constant Hyper_mark_1_Type := Body_Of_Hyper_mark_1 (P);
       begin
          P.Depth := P.Depth - 1;
          return R;
       end;
-   end Parse_Hyper_item_1;
+   end Parse_Hyper_mark_1;
+
+   function Body_Of_Hyper_entry_1 (P : in out Parser) return Hyper_entry_1_Type is
+   R : Hyper_entry_1_Type;
+   Save : Natural;
+   begin
+      declare
+         N : constant Natural := Scan_Hyper_entry_1 (P.Text.all, P.Pos, Limit (P));
+      begin
+         R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
+         P.Pos := P.Pos + N;
+         return R;
+      end;
+   end Body_Of_Hyper_entry_1;
+
+   function Parse_Hyper_entry_1 (P : in out Parser) return Hyper_entry_1_Type is
+   begin
+      Enter (P, 30);
+      declare
+         R : constant Hyper_entry_1_Type := Body_Of_Hyper_entry_1 (P);
+      begin
+         P.Depth := P.Depth - 1;
+         return R;
+      end;
+   end Parse_Hyper_entry_1;
 
    function Body_Of_Hyper_block_1 (P : in out Parser) return Hyper_block_1_Type is
    R : Hyper_block_1_Type;
@@ -747,7 +1002,6 @@ package body Book_Conf_Grammar.Parser is
          declare
             Start : constant Natural := P.Pos;
          begin
-            Skip_Ws (P);
             if P.Pos > Limit (P) then P.Pos := Start; exit; end if;
             declare V : Hyper_item_Type := Parse_Hyper_item (P); begin if P.Failed then P.Failed := False; P.Pos := Start; exit; end if; R.Append (new Hyper_item_Type'(V)); end;
          end;
@@ -757,7 +1011,7 @@ package body Book_Conf_Grammar.Parser is
 
    function Parse_Hyper_block_1 (P : in out Parser) return Hyper_block_1_Type is
    begin
-      Enter (P, 23);
+      Enter (P, 31);
       declare
          R : constant Hyper_block_1_Type := Body_Of_Hyper_block_1 (P);
       begin
@@ -766,31 +1020,63 @@ package body Book_Conf_Grammar.Parser is
       end;
    end Parse_Hyper_block_1;
 
+   function Body_Of_Hyper_ws_2 (P : in out Parser) return Hyper_ws_2_Type is
+   R : Hyper_ws_2_Type;
+   begin
+      declare
+         N : constant Natural := Scan_Hyper_ws_2 (P.Text.all, P.Pos, Limit (P));
+      begin
+         R := To_Unbounded_String (P.Text (P.Pos .. P.Pos + N - 1));
+         P.Pos := P.Pos + N;
+         return R;
+      end;
+   end Body_Of_Hyper_ws_2;
+
+   function Parse_Hyper_ws_2 (P : in out Parser) return Hyper_ws_2_Type is
+   begin
+      Enter (P, 32);
+      declare
+         R : constant Hyper_ws_2_Type := Body_Of_Hyper_ws_2 (P);
+      begin
+         P.Depth := P.Depth - 1;
+         return R;
+      end;
+   end Parse_Hyper_ws_2;
+
    function Rule_Name (I : Natural) return String is
      (case I is
         when 1 => "book",
         when 2 => "item",
-        when 3 => "key",
-        when 4 => "body",
-        when 5 => "block",
-        when 6 => "value",
-        when 7 => "word",
-        when 8 => "wordchars",
-        when 9 => "str",
-        when 10 => "str_char",
-        when 11 => "comment",
-        when 12 => "comment_char",
-        when 13 => "ws",
-        when 14 => "DIGIT",
-        when 15 => "ALPHA",
-        when 16 => "LF",
-        when 17 => "CR",
-        when 18 => "SP",
-        when 19 => "HTAB",
-        when 20 => "DQUOTE",
-        when 21 => "int",
-        when 22 => "",
-        when 23 => "",
+        when 3 => "mark",
+        when 4 => "entry",
+        when 5 => "key",
+        when 6 => "body",
+        when 7 => "block",
+        when 8 => "value",
+        when 9 => "raw",
+        when 10 => "raw_c",
+        when 11 => "raw_bs",
+        when 12 => "raw_any",
+        when 13 => "word",
+        when 14 => "wordchars",
+        when 15 => "str",
+        when 16 => "str_char",
+        when 17 => "comment",
+        when 18 => "comment_char",
+        when 19 => "ws",
+        when 20 => "DIGIT",
+        when 21 => "ALPHA",
+        when 22 => "LF",
+        when 23 => "CR",
+        when 24 => "SP",
+        when 25 => "HTAB",
+        when 26 => "DQUOTE",
+        when 27 => "int",
+        when 28 => "",
+        when 29 => "",
+        when 30 => "",
+        when 31 => "",
+        when 32 => "",
         when others => "");
    
    function Render (P : Parser) return String is
@@ -899,12 +1185,10 @@ package body Book_Conf_Grammar.Parser is
       R : Hyper_book_Type;
    begin
       begin
-      Skip_Ws (P);
          R := Parse_Hyper_book (P);
          if P.Failed then
             raise Parse_Error with Render (P);
          end if;
-      Skip_Ws (P);
          if P.Pos <= T'Last then
             Fail (P, "end of config");
             raise Parse_Error with Render (P);

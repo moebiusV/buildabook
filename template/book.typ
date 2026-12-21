@@ -138,9 +138,13 @@
 //  PAGE GEOMETRY  (6 × 9 in trade paperback)
 // ─────────────────────────────────────────────────────────────────
 
+//  buildabook rewrites these two lines from `trim` in book.conf's print block
+#let trim-width = 6in
+#let trim-height = 9in
+
 #set page(
-  width:  6in,
-  height: 9in,
+  width:  trim-width,
+  height: trim-height,
   margin: (top: 0.875in, bottom: 0.875in, inside: 1in, outside: 0.75in),
 )
 

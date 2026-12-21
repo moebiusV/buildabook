@@ -1,6 +1,10 @@
 buildabook NEWS — user-visible changes
 
 0.1.0  (unreleased)
+  * book.conf: a print block (printer, binding paperback|hardcover|dust-jacket, trim, paper, ink, finish, cover-stock, and
+    a template's own bleed, wrap, spine, panel, flap) and --binding, --trim.  The cover stage sets all the cover sizes,
+    hardcovers and jackets included, and trim sets the page size.  Without a print block nothing changes.
+  * book.conf: watermark { Typst } is laid over every interior page, not the cover; --no-watermark leaves it out.
   * cover: `printer lulu|kdp|rapido|sureprint` and `paper` in the cover block (or --printer, --paper) pick the spine width
     formula of the printer.  Without a printer the width is pages/399, as before.
   * readme: when <slug>-full.pdf exists (buildabook full) the Download table gets a "PDF with covers" row.

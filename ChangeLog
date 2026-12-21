@@ -1,5 +1,11 @@
 2026-12-21  David Walther
 
+	* spine.adb, spine.ads: one cover geometry for paperback, hardcover and dust jacket; rewrites tw, th, bd, sw, fl.
+	  book_conf.hbnf and the generated parser: white space written out, watermark { } as one token.  config.adb,
+	  config.ads: the print block and watermark.  buildabook_cli.adb: --binding, --trim, --no-watermark, the watermark
+	  and trim lines of book.typ, jacket flaps in the full stage.  template/book.typ: trim-width, trim-height.
+	  man pages, README.md, NEWS, tests/features.sh, research/2026-12-21-printer-geometry.
+
 	* spine.adb, spine.ads: Width: the spine formulas of lulu, kdp, rapido and sureprint.  config.adb, config.ads,
 	  buildabook_cli.adb: printer and paper in the cover block and as --printer and --paper.  book_conf.hbnf (comment),
 	  man/buildabook.1, man/buildabook-conf.5, README.md, NEWS, tests/features.sh.

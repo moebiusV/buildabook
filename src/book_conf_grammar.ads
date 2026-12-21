@@ -12,6 +12,17 @@ package Book_Conf_Grammar is
 
    subtype Hyper_value_Type is Unbounded_String;
 
+   -- -- the watermark's block: braces nest (six deep, a recursive rule being no
+   -- token), and a backslash takes the next character with it, so \{ and \} do
+   -- not count.
+   subtype Hyper_raw_Type is Unbounded_String;
+
+   subtype Hyper_raw_c_Type is Unbounded_String;
+
+   subtype Hyper_raw_bs_Type is Unbounded_String;
+
+   subtype Hyper_raw_any_Type is Unbounded_String;
+
    subtype Hyper_wordchars_Type is Unbounded_String;
 
    subtype Str_Type is Unbounded_String;
@@ -49,43 +60,73 @@ package Book_Conf_Grammar is
 
    subtype Int_Type is Unbounded_String;
 
-   subtype Hyper_item_1_Type is Unbounded_String;
+   subtype Hyper_mark_1_Type is Unbounded_String;
 
-   -- -- the lexer: word and str are tokens; ws is matched and skipped.  A word is
+   subtype Hyper_entry_1_Type is Unbounded_String;
+
+   subtype Hyper_ws_2_Type is Unbounded_String;
+
+   -- -- the lexer: word and str are tokens; ws stands where blanks may.  A word is
    -- any run of letters, digits, `_`, `-` and `.`, so a number such as 2026 or a
    -- file name such as outline.txt is a word and keeps its text exactly (obconf
    -- makes a bare integer a separate type; book.conf has no use for one).
    subtype Word_Type is Unbounded_String;
 
+   type Hyper_book_Type;
    type Hyper_item_Type;
+   type Hyper_mark_Type;
+   type Hyper_entry_Type;
    type Hyper_body_Type;
    type Hyper_block_Type;
 
+   type Hyper_book_Access is access Hyper_book_Type;
    type Hyper_item_Access is access Hyper_item_Type;
+   type Hyper_mark_Access is access Hyper_mark_Type;
+   type Hyper_entry_Access is access Hyper_entry_Type;
    type Hyper_body_Access is access Hyper_body_Type;
    type Hyper_block_Access is access Hyper_block_Type;
 
-   package Hyper_book_Vectors is new Ada.Containers.Vectors
+   package Hyper_book_1_Vectors is new Ada.Containers.Vectors
      (Positive, Hyper_item_Access);
-   subtype Hyper_book_Type is Hyper_book_Vectors.Vector;
+   subtype Hyper_book_1_Type is Hyper_book_1_Vectors.Vector;
 
    package Hyper_block_1_Vectors is new Ada.Containers.Vectors
      (Positive, Hyper_item_Access);
    subtype Hyper_block_1_Type is Hyper_block_1_Vectors.Vector;
 
+   type Hyper_book_Type is record
+      Ws : Ws_Type;
+      Hyper_book_1 : Hyper_book_1_Type;
+   end record;
+
+   type Hyper_mark_Type is record
+      Ws : Ws_Type;
+      Hyper_raw : Hyper_raw_Type;
+      Hyper_ws_2 : Hyper_ws_2_Type;
+      Hyper_mark_1 : Hyper_mark_1_Type;
+   end record;
+
    type Hyper_block_Type is record
+      Ws : Ws_Type;
       Hyper_block_1 : Hyper_block_1_Type;
    end record;
 
    type Hyper_body_Type is record
       Hyper_block : Hyper_block_Access;
+      Ws : Ws_Type;
       Hyper_value : Hyper_value_Type;
    end record;
 
-   type Hyper_item_Type is record
+   type Hyper_entry_Type is record
       Hyper_key : Hyper_key_Type;
+      Ws : Ws_Type;
       Hyper_body : Hyper_body_Access;
-      Hyper_item_1 : Hyper_item_1_Type;
+      Hyper_entry_1 : Hyper_entry_1_Type;
+   end record;
+
+   type Hyper_item_Type is record
+      Hyper_mark : Hyper_mark_Access;
+      Hyper_entry : Hyper_entry_Access;
    end record;
 
 end Book_Conf_Grammar;

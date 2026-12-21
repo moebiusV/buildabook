@@ -12,7 +12,10 @@ package Book_Conf_Grammar.Parser is
 
    procedure Free_Hyper_book (V : in out Hyper_book_Type);
    procedure Free_Hyper_item (V : in out Hyper_item_Type);
+   procedure Free_Hyper_mark (V : in out Hyper_mark_Type);
+   procedure Free_Hyper_entry (V : in out Hyper_entry_Type);
    procedure Free_Hyper_body (V : in out Hyper_body_Type);
    procedure Free_Hyper_block (V : in out Hyper_block_Type);
+   procedure Free_Hyper_book_1 (V : in out Hyper_book_1_Type);
    procedure Free_Hyper_block_1 (V : in out Hyper_block_1_Type);
 end Book_Conf_Grammar.Parser;

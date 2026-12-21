@@ -1,0 +1,150 @@
+URL: https://sureprintanddesign.ca/content/file-specifications/
+TITLE: Book Printing File Specifications | Sure Print & Design
+
+SERVICES
+QUOTATION REQUEST
+PORTFOLIO
+FILE SPECS
+SUPPORT
+CAD
+0
+✦
+FILE SPECIFICATIONS
+File Specifications
+Customer to provide print-ready PDF format. Graphic and/or layout service available if required.
+Get a Quote
+Contact Us
+All publishers, independent authors and print brokers are welcome. We guarantee customer satisfaction for our book printing quality.
+All book printing files must be in print-ready Adobe PDF format, all content pages combined into 1 pdf file and cover file submitted separately. Please review the following specifications before submitting your artwork. If there are difficulties complying with the requirements, let us know and we will try to assist you.
+Before You Submit Your Files
+Please review the following file specifications before submitting your artwork.
+General
+Interior Page
+Cover Page
+Sample File Templates
+Bleed
+If your artwork extends to the edge of the finished piece, please extend the background colour or image beyond the trim edge to allow for trimming. We recommend adding 1/8″ (0.125″) bleed on all sides, or 1/4″ (0.25″) where required by the specific template or product.
+If your artwork does not extend to the edge, no bleed is required and the file can be submitted at the final trim size.
+Click here to learn how set up bleed and margins for your documents.
+Printer Marks
+Printer marks are not necessary. If you decided to include printer marks to your file, please make sure your have set the offset of marks to minimum 0.125” (3 mm) to ensure marks will not be printing inside the bleed area. Click here for a visual example.
+Colour
+All colors in your document are recommended to be saved in CMYK format for better color consistency and accuracy. RGB is acceptable but not recommended, as it is not the proper color format for printing and may result in inaccurate or inconsistent color output.
+PDF
+We recommend embedding all fonts in your PDF files or converting them to outlines. Please submit the cover and interior as separate PDF files and ensure that all pages in the interior PDF are consistent in size throughout the document.
+Image Quality
+For the best print quality, we recommend saving photos and scanned images in CMYK format. Scanned images should be of good quality and, where possible, saved at 300 dpi or higher for optimal reproduction of photos and illustrations.
+Text Safe Area
+To help prevent text from being cut off during trimming, we recommend keeping text at least 3/8″ (0.375″) from the trim edge. A larger margin may be recommended depending on the book size and binding method.
+Overprint / Transparency
+Do not enable the “overprint fill” feature and all transparency effects must be flattened. The feature will cause unexpected results during printing. We are not responsible for any unexpected outcomes when this feature is enabled.
+Tolerance
+Make sure to give the book design a tolerance of about 2mm for production. Foiling allowance will be 1-2mm.
+6 Most Common File Errors
+These issues account for 90% of all preflight rejections. Check your files before uploading.
+1
+Colour Space
+Convert RGB elements to CMYK before export for better control over printed colours. Use Rich Black and 100K Black appropriately, especially in mixed colour and black-and-white print files.
+2
+Missing Bleed
+Extend background colours/images 3mm beyond the trim edge on all sides.
+3
+Low-Resolution Images
+Replace with 300 DPI+ images at final print size. Upscaling does not fix resolution.
+4
+Fonts Not Embedded
+In InDesign: File > Export > PDF settings > ensure "Embed Fonts" is checked.
+5
+Incorrect Spine Width
+Use our spine calculator at the bottom of this page (no account required), or register for an account / log in to access our cover template generator. Please submit an updated cover file before production.
+6
+Crop Marks Inside Safe Zone
+Make sure cropmarks are not inside the bleed area, otherwise remove all crop marks and printer marks from your file — we add these automatically.
+✦ SPINE CALCULATOR
+Calculate Your Exact Spine Width
+Input your specs below to get the precise mechanical spine width your cover file must use.
+NUMBER OF INSIDE PAGES (1 SHEET = 2 PAGES)
+excluding front covers and inside covers
+PAPER STOCK
+45lb uncoated paper
+50lb uncoated paper
+55lb uncoated paper
+60lb uncoated paper
+65lb uncoated paper
+70lb uncoated paper
+80lb uncoated paper
+100lb uncoated paper
+70lb gloss coated
+70lb matte coated
+80lb gloss coated
+80lb matte coated
+85lb gloss coated
+85lb matte coated
+100lb gloss coated
+100lb matte coated
+105lb gloss coated
+105lb matte coated
+110lb gloss coated
+110lb matte coated
+120lb gloss coated
+120lb matte coated
+350+350 gsm - 1mm board
+350+300+350 gsm - 1.5mm board
+200+200 gsm - 0.5mm board
+250+250 gsm - 0.7mm board
+300+300 gsm - 0.9mm board
+COVER TYPE
+2.5mm hardcover
+12pt cardstock softcover
+350+300+350gsm - 1.5mm boardbook
+350+350gsm - 1mm board book
+400gsm flexi cover
+800gsm flexi cover
+0.513 in
+(13.0 mm)
+BACK COVER
+SPINE
+FRONT COVER
+0.513 in
+✦ Use this calculator for files submitted to our plant only. Third-party calculators may not match our press calibration.
+Need Help With Your Files?
+If you have difficulty with file setup, our team can provide file adjustment, graphic and layout services. Let us know and we will assist you.
+Get a Quote
+Contact Us
+Canadian-owned commercial book printer serving a global audience. Digital short-run and offset bulk printing from 1 to 50,000+ copies—fully customized, high-quality, and cost-effective.
+SERVICES
+Short-Run Printing
+Bulk Offset Printing
+Book Genre
+Finishing Options
+Design & Formatting
+Other Products
+Packaging Products
+GET A PRICE
+Instant Quote
+Custom Quote
+ACCOUNT
+Profile
+Order History
+ISBN Barcode Generator
+Cover Template Generator
+POLICY
+Shipping Policy
+Privacy Policy
+Terms of Use
+Conditions of Sale
+SUPPORT
+Portfolio
+File Specs
+File Upload
+Getting Started
+Spine Width Calculator
+Blog
+FAQ
+CONTACT
+About Us
+Contact Us
+1-866-879-8883
+Mon - Fri: 9:30 AM - 6:00 PM
+Sat & Sun: Closed
+Copyright © 2004 - 2026 Sure Print & Design. All rights reserved. Ontario, Canada.

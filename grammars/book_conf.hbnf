@@ -4,7 +4,9 @@
 ;
 ; obconf style: a directive is a bareword key followed by a value (a bareword,
 ; a "quoted string" or an integer) or by a { } block of directives; `#` starts
-; a comment; an entry may end with `;` and a newline is white space.  Example:
+; a comment; an entry may end with `;` and a newline is white space.  The one
+; exception is `watermark { }`, whose braces hold Typst code, taken as it
+; stands.  Example:
 ;
 ;     title "Telegraph to Turbo Jet"
 ;     author "David Walther"
@@ -12,29 +14,47 @@
 ;         outline    outline.txt
 ;         src        chapters
 ;     }
-;
-; The cover block takes source, output, printer (lulu, kdp, rapido,
-; sureprint) and paper (cream, white, ...); see buildabook-conf(5).
+;     print {                 # see buildabook-conf(5), PRINT SETTINGS
+;         printer lulu
+;         binding paperback
+;         trim    6x9
+;     }
+;     watermark {
+;         #rotate(-50deg, text(size: 40pt, fill: luma(200))[DRAFT])
+;     }
 ;
 ; The tree is generic (a key, then a value or a block), so config.adb looks
 ; the directives up by name and a new directive needs no change here.  The
 ; lexer rules (int, word, str, comment, ws) are obconf's, copied rather than
 ; included so the generated package holds only what book.conf needs.
+;
+; White space is written out in the rules ("whitespace none"): only so is the
+; watermark's block one token, with its blanks and its `#` signs kept.
 
 language Ada
 
 include "common.hbnf"
 
-whitespace ws
+whitespace none
 
-book    = *( item )
-item    = key body [ ";" ]
+book    = ws *( item )
+item    = mark | entry
+mark    = "watermark" ws raw ws [ ";" ws ]
+entry   = key ws body [ ";" ws ]
 key     = word
-body    = block | value
-block   = "{" *( item ) "}"
+body    = block ws | value ws
+block   = "{" ws *( item ) "}"
 value   = word | str
 
-; -- the lexer: word and str are tokens; ws is matched and skipped.  A word is
+; -- the watermark's block: braces nest (six deep, a recursive rule being no
+; token), and a backslash takes the next character with it, so \{ and \} do
+; not count.
+raw           = "{" *( raw_c | raw_bs raw_any | "{" *( raw_c | raw_bs raw_any | "{" *( raw_c | raw_bs raw_any | "{" *( raw_c | raw_bs raw_any | "{" *( raw_c | raw_bs raw_any | "{" *( raw_c | raw_bs raw_any ) "}" ) "}" ) "}" ) "}" ) "}" ) "}"
+raw_c         = 0x00..0x5B | 0x5D..0x7A | 0x7C | 0x7E..0x10FFFF
+raw_bs        = 0x5C
+raw_any       = 0x00..0x10FFFF
+
+; -- the lexer: word and str are tokens; ws stands where blanks may.  A word is
 ; any run of letters, digits, `_`, `-` and `.`, so a number such as 2026 or a
 ; file name such as outline.txt is a word and keeps its text exactly (obconf
 ; makes a bare integer a separate type; book.conf has no use for one).
@@ -44,4 +64,4 @@ str           = DQUOTE *str_char DQUOTE
 str_char      = 0x5C 0x00..0x10FFFF | 0x00..0x21 | 0x23..0x5B | 0x5D..0x10FFFF
 comment       = "#" *comment_char
 comment_char  = 0x01..0x09 | 0x0B..0x10FFFF
-ws            = SP | HTAB | CR | LF | comment
+ws            = *( SP | HTAB | CR | LF | comment )

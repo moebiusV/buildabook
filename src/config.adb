@@ -15,6 +15,8 @@ package body Config is
    use Ada.Strings.Unbounded;
    use type Book_Conf_Grammar.Hyper_body_Access;
    use type Book_Conf_Grammar.Hyper_block_Access;
+   use type Book_Conf_Grammar.Hyper_entry_Access;
+   use type Book_Conf_Grammar.Hyper_mark_Access;
 
    --  A value's text.  A word is itself; a "quoted string" arrives with its
    --  quotes and backslash escapes, which are removed here (\x is x).
@@ -37,10 +39,10 @@ package body Config is
       return S;
    end Text_Of;
 
-   --  The text of an item's value, or "" if the item has a block (or nothing).
-   function Item_Text (It : Book_Conf_Grammar.Hyper_item_Access) return String is
+   --  The text of a directive's value, or "" if it has a block (or nothing).
+   function Item_Text (It : Book_Conf_Grammar.Hyper_entry_Access) return String is
    begin
-      if It.Hyper_body /= null then
+      if It.Hyper_body /= null and then It.Hyper_body.Hyper_block = null then
          return Text_Of (It.Hyper_body.Hyper_value);
       end if;
       return "";
@@ -51,12 +53,55 @@ package body Config is
      (B : Book_Conf_Grammar.Hyper_block_Type; Name : String) return String is
    begin
       for It of B.Hyper_block_1 loop
-         if To_String (It.Hyper_key) = Name then
-            return Item_Text (It);
+         if It.Hyper_entry /= null and then To_String (It.Hyper_entry.Hyper_key) = Name then
+            return Item_Text (It.Hyper_entry);
          end if;
       end loop;
       return "";
    end Block_Text;
+
+   --  The print block: every directive in it must be one we know, so that a misspelt one is not ignored.
+   procedure Read_Print (C : in out Book_Config; B : Book_Conf_Grammar.Hyper_block_Type; Path : String) is
+      P : Spine.Print_Spec renames C.Print;
+   begin
+      C.Print_Present := True;
+      for It of B.Hyper_block_1 loop
+         declare
+            K : constant String :=
+              (if It.Hyper_entry /= null then To_String (It.Hyper_entry.Hyper_key) else "watermark");
+         begin
+            if K not in "printer" | "binding" | "trim" | "paper" | "ink" | "finish" | "cover-stock"
+                       | "bleed" | "wrap" | "spine" | "panel" | "flap"
+            then
+               raise Config_Error with Path & ": unknown directive '" & K & "' in the print block";
+            end if;
+         end;
+      end loop;
+      P.Printer := To_Unbounded_String (Block_Text (B, "printer"));
+      P.Binding := To_Unbounded_String (Block_Text (B, "binding"));
+      P.Trim    := To_Unbounded_String (Block_Text (B, "trim"));
+      P.Paper   := To_Unbounded_String (Block_Text (B, "paper"));
+      P.Ink     := To_Unbounded_String (Block_Text (B, "ink"));
+      P.Finish  := To_Unbounded_String (Block_Text (B, "finish"));
+      P.Stock   := To_Unbounded_String (Block_Text (B, "cover-stock"));
+      P.Bleed   := To_Unbounded_String (Block_Text (B, "bleed"));
+      P.Wrap    := To_Unbounded_String (Block_Text (B, "wrap"));
+      P.Spine   := To_Unbounded_String (Block_Text (B, "spine"));
+      P.Panel   := To_Unbounded_String (Block_Text (B, "panel"));
+      P.Flap    := To_Unbounded_String (Block_Text (B, "flap"));
+   end Read_Print;
+
+   --  What is between the braces of watermark { }, "" when that is only white space.
+   function Inside (Raw : String) return String is
+      S : constant String := Raw (Raw'First + 1 .. Raw'Last - 1);
+   begin
+      for Ch of S loop
+         if Ch not in ' ' | ASCII.HT | ASCII.CR | ASCII.LF then
+            return S;
+         end if;
+      end loop;
+      return "";
+   end Inside;
 
    function Load (Path : String) return Book_Config is
       C : Book_Config;
@@ -66,7 +111,8 @@ package body Config is
       end if;
 
       declare
-         Root : Book_Conf_Grammar.Hyper_book_Type;
+         Root   : Book_Conf_Grammar.Hyper_book_Type;
+         Marked : Boolean := False;
       begin
          begin
             Root := Book_Conf_Grammar.Parser.Parse_Text (Files.Read (Path));
@@ -77,8 +123,15 @@ package body Config is
          end;
 
          --  a directive that is given twice: the first one wins, as before
-         for It of Root loop
+         for Item of Root.Hyper_book_1 loop
+            if Item.Hyper_mark /= null then
+               if not Marked then
+                  Marked := True;
+                  C.Watermark := To_Unbounded_String (Inside (To_String (Item.Hyper_mark.Hyper_raw)));
+               end if;
+            else
             declare
+               It : constant Book_Conf_Grammar.Hyper_entry_Access := Item.Hyper_entry;
                K : constant String := To_String (It.Hyper_key);
                V : constant Unbounded_String :=
                  To_Unbounded_String (Item_Text (It));
@@ -115,13 +168,15 @@ package body Config is
                         C.Cite_Style := To_Unbounded_String (Block_Text (B, "cite-style"));
                      elsif K = "volumes" and then C.Volumes.Is_Empty then
                         for Vi of B.Hyper_block_1 loop
-                           if Vi.Hyper_body /= null and then Vi.Hyper_body.Hyper_block /= null then
+                           if Vi.Hyper_entry /= null and then Vi.Hyper_entry.Hyper_body /= null
+                             and then Vi.Hyper_entry.Hyper_body.Hyper_block /= null
+                           then
                               declare
-                                 VB : Book_Conf_Grammar.Hyper_block_Type renames Vi.Hyper_body.Hyper_block.all;
+                                 VB : Book_Conf_Grammar.Hyper_block_Type renames Vi.Hyper_entry.Hyper_body.Hyper_block.all;
                               begin
                                  C.Volumes.Append
                                    (Volume_Config'
-                                      (Uuid          => To_Unbounded_String (To_String (Vi.Hyper_key)),
+                                      (Uuid          => To_Unbounded_String (To_String (Vi.Hyper_entry.Hyper_key)),
                                        Slug          => To_Unbounded_String (Block_Text (VB, "slug")),
                                        Src           => To_Unbounded_String (Block_Text (VB, "src")),
                                        Template      => To_Unbounded_String (Block_Text (VB, "template")),
@@ -133,6 +188,8 @@ package body Config is
                               end;
                            end if;
                         end loop;
+                     elsif K = "print" and then not C.Print_Present then
+                        Read_Print (C, B, Path);
                      elsif K = "cover" and then Length (C.Cover_Src) = 0 then
                         C.Cover_Src := To_Unbounded_String (Block_Text (B, "source"));
                         C.Cover_Out := To_Unbounded_String (Block_Text (B, "output"));
@@ -160,6 +217,7 @@ package body Config is
                   C.Slug := V;
                end if;
             end;
+            end if;
          end loop;
       end;
 

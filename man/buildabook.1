@@ -265,13 +265,34 @@ SPINE WIDTHS).
 .BI \-\-paper " name"
 The interior paper:
 .B cream
+(default) or
+.BR white .
+.TP
+.BI \-\-binding " name"
+.B paperback
 (default),
-.BR white ,
-or for
-.B kdp
-.B standard-color
+.B hardcover
 or
-.BR premium-color .
+.BR dust-jacket .
+.TP
+.BI \-\-trim " WxH"
+The trim size of the pages and the cover, e.g.
+.B 6x9
+or
+.BR 148x210mm .
+.TP
+.B \-\-no\-watermark
+Leave out the
+.B watermark
+block of
+.IR book.conf .
+These flags override the
+.B print
+block of
+.IR book.conf ;
+see
+.BR buildabook-conf (5),
+PRINT SETTINGS and WATERMARK.
 .
 .SH FILES
 .TP

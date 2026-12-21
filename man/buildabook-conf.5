@@ -1,4 +1,4 @@
-.TH BUILDABOOK-CONF 5 "2026-11-25" "buildabook 0.1.0" "File Formats"
+.TH BUILDABOOK-CONF 5 "2026-12-21" "buildabook 0.1.0" "File Formats"
 .
 .SH NAME
 buildabook-conf \- the book configuration of buildabook (book.conf)
@@ -225,31 +225,67 @@ the cover's Typst source (default
 the cover PDF (default
 .IR slug -cover.pdf);
 .TP
-.B printer
-whose spine width formula is used:
-.BR lulu ,
-.BR kdp ,
-.B rapido
-or
-.BR sureprint ,
-all for paperbacks (default: the page count divided by 399);
-.TP
-.B paper
-the interior paper:
-.B cream
-(the default) or
-.BR white ;
-.B kdp
-also takes
-.B standard-color
-and
-.BR premium-color .
-Without a
-.B printer
-only
-.B cream
-is accepted.
+.BR printer ", " paper
+as in the
+.B print
+block, which is the place for them now; these still work, and give way to it.
 .RE
+.TP
+.B print
+How the book is printed: see
+.BR "PRINT SETTINGS" .
+.TP
+.B watermark
+Typst markup, between braces, laid over every page of the interior PDF (and the title page of a set), never
+over the cover or the HTML: see
+.BR WATERMARK .
+.
+.SH PRINT SETTINGS
+.nf
+print {
+    printer lulu          # lulu, kdp, rapido, sureprint
+    binding paperback     # paperback (default), hardcover, dust-jacket
+    trim    6x9           # WxH, inches, or mm: 148x210mm
+    paper   cream         # cream (default), white
+    ink     bw            # bw (default), premium-bw, color, premium-color
+    finish  matte         # matte, gloss: for the order, changes no file
+    cover-stock 12pt      # for the order, changes no file
+}
+.fi
+.PP
+The figures of a printer's own template can be given instead of the computed ones:
+.BR bleed " (paperback and jacket), " wrap " (hardcover), " spine ,
+.BR panel " (WxH of the front panel), and " flap " (jacket)."
+Each is in inches, or with
+.BR mm .
+An unknown directive or value is an error.  So is a combination for which buildabook has no published figure and
+book.conf gives none; the message names what to set.
+.PP
+.B trim
+also sets the page size of the book, through the
+.B "#let trim-width ="
+and
+.B "#let trim-height ="
+lines of the template (see
+.BR buildabook-template (5));
+a template without them can only be 6x9.
+.PP
+The
+.B cover
+stage rewrites these lines of
+.IR cover.typ ,
+each on a line of its own:
+.BR "#let sw" " (spine),"
+and, when there is a print block or
+.B \-\-binding
+or
+.BR \-\-trim ,
+also
+.BR "#let tw" " and " "#let th" " (front panel), " "#let bd" " (bleed, or the wrap of a hardcover)"
+and
+.B #let fl
+(jacket flap; needed only for a jacket).  Where things sit on the cover is the cover's own business: a design
+drawn for 6x9 has to be adjusted for another trim.
 .
 .SH SPINE WIDTHS
 The width in inches of the spine of a paperback of
@@ -257,22 +293,56 @@ The width in inches of the spine of a paperback of
 pages:
 .PP
 .nf
-printer     paper                    width
-(none)      cream                    n / 399
-lulu        cream, white             n / 444 + 0.06
-kdp         cream                    n x 0.0025
-kdp         white, standard-color    n x 0.002252
-kdp         premium-color            n x 0.002347
-rapido      cream                    n x 0.002167 + 0.025
-rapido      white                    n x 0.002289 + 0.025
-sureprint   cream, white             (leaves x 0.108 mm + 0.87 mm) / 25.4
+printer     paper, ink                   width
+(none)      cream                        n / 399
+lulu        any                          n / 444 + 0.06
+kdp         cream                        n x 0.0025
+kdp         white, or color              n x 0.002252
+kdp         premium-color                n x 0.002347
+rapido      cream                        n x 0.002167 + 0.025
+rapido      white                        n x 0.002289 + 0.025
+sureprint   cream, white                 (leaves x 0.108 mm + 0.87 mm) / 25.4
 .fi
 .PP
 Lulu's formula is from its Book Creation Guide and KDP's from its paperback cover help page.  Rapido's was fitted
 to the output of its spine calculator (60 lb interior, 10 or 12 pt cover; within 0.01 in), and Sure Print's is the
 arithmetic of its calculator (60 lb interior, 12 pt cardstock cover).  All were read in December 2026: check the
-printer's own tool before ordering a run.  A printer or paper that is not in the table is an error, and the cover
-is not built.
+printer's own tool before ordering a run.
+.
+.SH HARDCOVERS AND JACKETS
+Inches, for a trim of W x H:
+.PP
+.nf
+printer, binding       panel               wrap/bleed   flap    spine
+lulu hardcover         W+0.25 x H+0.5      0.625        -       table, 24 to 800 pages
+lulu dust-jacket       W+0.25 x H+0.25     0.25         3.375   the same table
+kdp hardcover          W+0.197 x H+0.236   0.591        -       paperback + 0.189
+sureprint hardcover    not published       not pub.     -       (leaves x 0.108 mm + 5 mm) / 25.4
+.fi
+.PP
+KDP binds hardcovers of 75 to 550 pages at 5.5x8.5, 6x9, 6.14x9.21, 7x10 and 8.25x11, and has no jackets.
+Any other printer and binding works when book.conf gives all the figures.
+.
+.SH WATERMARK
+.nf
+watermark {
+    #place(center + horizon, rotate(\-50deg, text(60pt, fill: black.transparentize(86%))[DRAFT]))
+}
+.fi
+.PP
+What is between the braces is Typst markup, taken as it stands (white space and
+.B #
+signs included), and set as the page
+.B foreground
+ahead of the template.  Braces may nest six deep; a backslash takes the next character with it, so
+.B \e{
+and
+.B \e}
+do not count, and a lone brace inside a Typst string has to be written
+.BR \eu{7b} .
+An empty block, or none, is no watermark.
+.B \-\-no\-watermark
+leaves it out of one build.  A template that sets its own page foreground overrides it.
 .
 .SH EXAMPLE
 .nf
@@ -294,6 +364,11 @@ build {
 cover {
     source cover.typ
     output viking-poets-cover.pdf
+}
+
+print {
+    printer lulu
+    trim    6x9
 }
 .fi
 .

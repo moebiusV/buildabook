@@ -25,6 +25,7 @@
 --      }
 
 with Ada.Containers.Vectors;
+with Spine;
 with Ada.Strings.Unbounded;
 
 package Config is
@@ -95,8 +96,14 @@ package Config is
       --  the cover block
       Cover_Src  : Unbounded_String;
       Cover_Out  : Unbounded_String;
-      Cover_Printer : Unbounded_String;   --  whose spine formula (spine.ads); "" = pages / 399
-      Cover_Paper   : Unbounded_String;   --  the interior paper; "" = cream
+      Cover_Printer : Unbounded_String;   --  the older place of the print block's printer and paper
+      Cover_Paper   : Unbounded_String;
+
+      --  the print block (spine.ads); Print_Present: there is one
+      Print         : Spine.Print_Spec;
+      Print_Present : Boolean := False;
+
+      Watermark     : Unbounded_String;   --  the Typst inside watermark { }; "" = none
    end record;
 
    --  Load book.conf.  Path = "" or a missing file returns an all-empty
