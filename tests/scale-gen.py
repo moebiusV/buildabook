@@ -42,13 +42,13 @@ def main():
             aid = newid()
             nsec = rnd.randint(2, 6)
             secs = []
-            lines = ["c:%s  Article %d.%d" % (aid, v + 1, a + 1)]
+            lines = ["c:%s  Article" % aid]
             for s in range(nsec):
-                sid = newid(); secs.append((sid, 1)); lines.append("s:%s  Section" % sid)
+                sid = newid(); secs.append((sid, 1)); lines.append("s:%s  Heading" % sid)
                 if rnd.random() < 0.5:
                     lines.append("s+")
                     for t in range(rnd.randint(1, 3)):
-                        tid = newid(); secs.append((tid, 2)); lines.append("s:%s  Subsection" % tid)
+                        tid = newid(); secs.append((tid, 2)); lines.append("s:%s  Heading" % tid)
                     lines.append("s-")
             figs = []
             for f in range(rnd.randint(0, 3)):

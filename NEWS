@@ -8,6 +8,8 @@ buildabook NEWS — user-visible changes
   * literal-code now covers HTML comments, and raw text and math in <!--raw-typst--> comments, besides fenced code
     and code spans.  A chapter that is not UTF-8 is an error that names the file.
   * Titles come from the chapter and section headings; the outline's titles are optional fallbacks.
+  * A build stops when the outline and a heading give one entry different titles (--force builds anyway);
+    `buildabook titles` makes them agree, going by git which is newer and asking when git cannot say.
   * Ids may carry a slug (id00042-memory-model); `buildabook uuid s slug` prints one.
   * New man page buildabook-chapter(5).  Builds of large books are somewhat slower (the chapter parser is
     generated from a grammar).

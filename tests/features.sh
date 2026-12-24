@@ -86,11 +86,11 @@ f:id00300  A figure
 c:label:Appendix|App
 c:number:letter
 c:count:1
-c:id00700  Appendix
+c:id00700  App
 s:root:chapter
-s:id00701  App section
+s:id00701  X
 s:prefix:Section
-s:id00702  Another
+s:id00702  Y
 O
 printf 'id00001:a.md\nid00700:b.md\n' > filemap.txt
 cat > chapters/a.md <<'E'
@@ -733,12 +733,43 @@ expect_has "titles: no outline title at all" number_map.csv 'id00002,chapter,The
 expect_has "titles: an untokened heading leaves the outline title" number_map.csv 'id00003,chapter,Kept,'
 expect_has "titles: a section, references written out, markers dropped" number_map.csv 'Laying Out the Chapter 1 Arena,'
 sed -i 's/\[\[ix:arena\]\]//' chapters/c.md
-B typst >out.txt 2>&1
+B typst --force >out.txt 2>&1
 expect_has "titles: the TOC has the heading" rendered/a.md 'How Memory Works'
 B readme >/dev/null 2>&1; expect_has "titles: README.md" README.md 'Chapter 1: How Memory Works'
 sed -i 's/How Memory Works/How Memory Really Works/' chapters/a.md
 B readme >/dev/null 2>&1; expect_has "titles: rewording the heading rewords the README" README.md 'Chapter 1: How Memory Really Works'
-B typst >/dev/null 2>&1; expect_has "titles: and the TOC" rendered/a.md 'How Memory Really Works'
+B typst --force >/dev/null 2>&1; expect_has "titles: and the TOC" rendered/a.md 'How Memory Really Works'
+cd "$T"
+
+# -- the lint of the titles, and `titles` --------------------------------------------------------------------
+new_book "$T/lint"; cd "$T/lint" || exit 1
+git init -q .; git config user.email t@example.org; git config user.name T
+C() { GIT_COMMITTER_DATE="$1" git commit -qam "$1" --date="$1"; }
+printf 'c:id00001  Old\nc:id00002  Same\nc:id00003\nc:id00004  Only here\n' > outline.txt
+printf 'id00001:a.md\nid00002:b.md\nid00003:c.md\nid00004:d.md\n' > filemap.txt
+printf '# [[c:id00001]] Old\n' > chapters/a.md; printf '# [[c:id00002]] Same\n' > chapters/b.md
+printf '# [[c:id00003]] Only there\n' > chapters/c.md; printf '# [[c:id00004]]\n' > chapters/d.md
+git add -A; C "2001-01-01T00:00:00Z"
+sed -i 's/Old/Newer heading/' chapters/a.md; C "2002-01-01T00:00:00Z"
+sed -i 's/c:id00002  Same/c:id00002  Newer row/' outline.txt; C "2003-01-01T00:00:00Z"
+sed -i 's/\]\] /]] \xe2\x80\x94 /' chapters/*.md; C "2004-01-01T00:00:00Z"      # a later change of the line, not of the title
+expect_status "lint: titles that differ stop the build" 1 B typst
+B typst >"$T/out.txt" 2>&1; expect_has "lint: it says where" "$T/out.txt" 'chapters/a.md:1: id00001 is "Newer heading" here and "Old"'
+expect_status "lint: check fails too" 1 B check
+expect_status "lint: --force builds" 0 B typst --force
+expect_status "titles --dry-run leaves differences" 1 B titles --dry-run
+expect_has "titles --dry-run writes nothing" outline.txt "c:id00001  Old"
+expect_status "titles" 0 B titles
+expect_has "titles: the newer heading goes to the outline" outline.txt "c:id00001  Newer heading"
+expect_has "titles: the newer row goes to the heading" chapters/b.md "Newer row"
+expect_has "titles: an outline without one gets the heading's" outline.txt "c:id00003  Only there"
+expect_has "titles: a heading without one gets the outline's" chapters/d.md "[[c:id00004]] Only here"
+expect_status "lint: clean after titles" 0 B check
+# both changed and not committed: git cannot say, so it asks
+sed -i 's/Newer heading/From the heading/' chapters/a.md; sed -i 's/c:id00001  Newer heading/c:id00001  From the outline/' outline.txt
+echo s | B titles >"$T/out.txt" 2>&1; expect_has "titles: doubt is printed" "$T/out.txt" "both are changed and not committed"
+expect_has "titles: skip leaves it" outline.txt "From the outline"
+echo h | B titles >"$T/out.txt" 2>&1; expect_has "titles: the answer is taken" outline.txt "c:id00001  From the heading"
 cd "$T"
 
 # -- what is a token and what is not (grammars/chapter_tokens.hbnf) ---------------------------------------

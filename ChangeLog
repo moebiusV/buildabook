@@ -1,5 +1,9 @@
 2026-12-24  David Walther
 
+	* titles.ads, titles.adb: new: the titles lint and the titles subcommand.  buildabook_cli.adb: titles,
+	  --force, --dry-run.  build.ads, build.adb: Find_Headings.  outline.ads, outline.adb: Row.Line.
+	  tests/features.sh, tests/scale-gen.py, man/buildabook.1, NEWS.
+
 	* grammars/chapter_tokens.hbnf: new; src/chapter_pieces*, chapter_regions*, chapter_typst*: generated.
 	  materialize.ads, materialize.adb: the hand-written scanner replaced by these; Headings.  tokens.adb,
 	  build.adb, emit.adb, template/*.typ: [[ ]].  buildabook.gpr: -O3 for the generated parsers.

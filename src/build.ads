@@ -90,6 +90,20 @@ package Build is
    --  file, no such heading or nothing beside the token keeps the title of the outline.
    function Titled_Outline (Q : Request) return Outline.Outline_Type;
 
+   --  The heading that holds an entry's own token: in the file Path, on Line; Title is what it gives the entry ("" when
+   --  nothing stands beside the token).  Index is the entry's row in the outline.
+   type Heading_Place is record
+      Index : Positive;
+      Path  : Unbounded_String;
+      Line  : Positive;
+      Title : Unbounded_String;
+   end record;
+   package Place_Vectors is new Ada.Containers.Vectors (Positive, Heading_Place);
+
+   --  The outline of Q with its own titles, and for every entry that has a heading, that heading (one an entry: the
+   --  first that gives a title, else the first).
+   procedure Find_Headings (Q : Request; O : out Outline.Outline_Type; Places : out Place_Vectors.Vector);
+
    --  number_map.csv for the whole outline, with the titles of the headings.
    procedure Write_Number_Map_Titled (Q : Request; Number_Map : String);
 

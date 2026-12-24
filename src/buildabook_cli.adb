@@ -27,6 +27,7 @@ with Files;
 with Materialize;
 with Outline;
 with Readme;
+with Titles;
 with Tokens;
 with Set_Templates;
 with GNAT.OS_Lib;
@@ -121,7 +122,7 @@ procedure Buildabook_Cli is
       return False;
    end Has_Flag;
 
-   type Stage is (S_Typst, S_Pdf, S_Html, S_Cover, S_Full, S_Check, S_Number_Map, S_Uuid, S_Readme, S_Markdown, S_Set, S_All);
+   type Stage is (S_Typst, S_Pdf, S_Html, S_Cover, S_Full, S_Check, S_Number_Map, S_Uuid, S_Readme, S_Markdown, S_Set, S_Titles, S_All);
 
    function Subcommand return Stage is
    begin
@@ -145,6 +146,8 @@ procedure Buildabook_Cli is
                return S_Number_Map;
             elsif A = "uuid" then
                return S_Uuid;
+            elsif A = "titles" then
+               return S_Titles;
             elsif A = "readme" then
                return S_Readme;
             elsif A = "markdown" then
@@ -184,7 +187,7 @@ procedure Buildabook_Cli is
                begin
                   if Name = "help" or else Name = "literal-code" or else Name = "print-set-template"
                     or else Name = "print-set-html-template" or else Name = "quiet-pages" or else Name = "with-html" or else Name = "with-full"
-                    or else Name = "no-watermark"
+                    or else Name = "no-watermark" or else Name = "dry-run" or else Name = "force"
                   then
                      if Eq /= 0 then
                         raise Usage_Error with "option --" & Name & " takes no value";
@@ -549,6 +552,7 @@ procedure Buildabook_Cli is
       Put_Line ("  number-map  write number_map.csv only");
       Put_Line ("  markdown    resolve every token, write plain Markdown (no page markers, no raw Typst)");
       Put_Line ("  uuid [c|p|d|n|u|s|v|f [slug]]  print the next free UUID (prefixed, slugged)");
+      Put_Line ("  titles      make the titles of the outline and the headings agree (--dry-run: only say what)");
       Put_Line ("  readme      rebuild README.md from DESCRIPTION.md + .desc sidecars");
       New_Line;
       Put_Line ("Each stage reports what is missing and what it needs, and a");
@@ -556,6 +560,7 @@ procedure Buildabook_Cli is
       Put_Line ("just means the cover is skipped.");
       New_Line;
       Put_Line ("Options (all optional):");
+      Put_Line ("  --force             build although the titles lint fails (see the titles subcommand)");
       Put_Line ("  --config PATH       book config (default book.conf if present)");
       Put_Line ("  --outline PATH      outline file (default outline.txt)");
       Put_Line ("  --src DIR           chapter source directory (default chapters)");
@@ -1541,6 +1546,19 @@ procedure Buildabook_Cli is
          when others =>
             null;      --  the stage reports a bad outline itself
       end;
+      --  lint before building: an outline and a heading that give one entry two titles stop the build
+      if Sub in S_All | S_Typst | S_Pdf | S_Html | S_Full | S_Markdown | S_Check then
+         declare
+            Clean : Boolean;
+         begin
+            Titles.Lint (Request_Of (C, "", "book.typ", False), Clean);
+            if not Clean and then not Has_Flag ("force") then
+               Err ("lint failed, nothing built: `buildabook titles` makes them agree, --force builds with the headings'");
+               Ada.Command_Line.Set_Exit_Status (Exit_Error);
+               return;
+            end if;
+         end;
+      end if;
       case Sub is
          when S_Typst =>
             For_Each (Run_Typst'Access, "typst", C, Ok);
@@ -1568,6 +1586,8 @@ procedure Buildabook_Cli is
             Run_Check (C, Ok);
          when S_Number_Map =>
             Run_Number_Map (C, Ok);
+         when S_Titles =>
+            Titles.Reconcile (Request_Of (C, "", "book.typ", False), Has_Flag ("dry-run"), Ok);
          when S_Uuid =>
             Run_Uuid (C, Ok);
          when S_Readme =>

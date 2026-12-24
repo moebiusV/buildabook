@@ -38,6 +38,7 @@ package Outline is
       Path           : Unbounded_String;   -- a section's path of numbers, "1.2.3" (without the sign), or a figure's "5.1"; "" for every other kind
       Sec_Prefix     : Unbounded_String;   -- an unlabelled section's sign: "§" by default, "" for none, "Section" ...
       Volume         : Unbounded_String;   -- the uuid of the volume the entry is in ("" = the outline has no volumes)
+      Line           : Natural := 0;       -- the line of the outline the row stands on
    end record;
 
    package Row_Vectors is new Ada.Containers.Vectors (Positive, Row);

@@ -941,11 +941,13 @@ package body Build is
       return "";
    end Heading_Title;
 
-   procedure Sync_Titles
-     (O : in out Outline.Outline_Type; FM : Emit.File_Maps.Map; Src_Dir : String;
-      Volumes : Volume_Vectors.Vector; Literal_Code : Boolean) is
+   function Places_Of
+     (O : Outline.Outline_Type; FM : Emit.File_Maps.Map; Src_Dir : String;
+      Volumes : Volume_Vectors.Vector; Literal_Code : Boolean) return Place_Vectors.Vector is
       UM   : constant Unit_Maps.Map := Unit_Map_Of (O, FM);
-      Done : Materialize.Str_Sets.Set;   -- an entry takes the first heading that gives it a title
+      Result : Place_Vectors.Vector;
+      package At_Maps is new Ada.Containers.Indefinite_Ordered_Maps (String, Positive);
+      Seen : At_Maps.Map;                -- id -> its place in Result
 
       function Dir_Of (Volume : String) return String is
       begin
@@ -987,7 +989,7 @@ package body Build is
                                 (if Colon = 0 then "" else Outline.Canonical_Id
                                    (Ada.Strings.Fixed.Trim (B (Colon + 1 .. (if Pipe = 0 then B'Last else Pipe - 1)), Ada.Strings.Both)));
                            begin
-                              if Id /= "" and then O.By_Uuid.Contains (Id) and then not Done.Contains (Id) then
+                              if Id /= "" and then O.By_Uuid.Contains (Id) then
                                  declare
                                     I : constant Positive := O.By_Uuid.Element (Id);
                                     E : constant Outline.Row := O.Rows (I);
@@ -1002,9 +1004,18 @@ package body Build is
                                                          and then Units.Contains (To_String (E.Parent))));
                                     Title : constant String := (if Own then Heading_Title (O, Segs, K) else "");
                                  begin
-                                    if Title /= "" then
-                                       O.Rows (I).Title := To_Unbounded_String (Title);
-                                       Done.Include (Id);
+                                    if Own then
+                                       declare
+                                          Here : constant Heading_Place :=
+                                            (I, To_Unbounded_String (Path), H.Line, To_Unbounded_String (Title));
+                                       begin
+                                          if not Seen.Contains (Id) then
+                                             Result.Append (Here);
+                                             Seen.Insert (Id, Result.Last_Index);
+                                          elsif Title /= "" and then Length (Result (Seen.Element (Id)).Title) = 0 then
+                                             Result.Replace_Element (Seen.Element (Id), Here);
+                                          end if;
+                                       end;
                                     end if;
                                  end;
                               end if;
@@ -1016,7 +1027,31 @@ package body Build is
             end if;
          end;
       end loop;
+      return Result;
+   end Places_Of;
+
+   procedure Sync_Titles
+     (O : in out Outline.Outline_Type; FM : Emit.File_Maps.Map; Src_Dir : String;
+      Volumes : Volume_Vectors.Vector; Literal_Code : Boolean) is
+   begin
+      for P of Places_Of (O, FM, Src_Dir, Volumes, Literal_Code) loop
+         if Length (P.Title) > 0 then
+            O.Rows (P.Index).Title := P.Title;
+         end if;
+      end loop;
    end Sync_Titles;
+
+   procedure Find_Headings (Q : Request; O : out Outline.Outline_Type; Places : out Place_Vectors.Vector) is
+      Src : constant String := Src_Of (Q, To_String (Q.Volume));
+   begin
+      O := Parse_Outline (To_String (Q.Outline_Path));
+      if not Ada.Directories.Exists (Src) and then not O.Has_Volumes then
+         raise Build_Error with "missing " & Src & " (the chapter sources are required)";
+      end if;
+      Places := Places_Of
+        (O, Build_File_Map (O, (if Ada.Directories.Exists (Src) then Src else "."), Read_Filemap (To_String (Q.Filemap_Path))),
+         Src, Q.Volumes, Q.Opts.Literal_Code);
+   end Find_Headings;
 
    function Titled_Outline (Q : Request) return Outline.Outline_Type is
       O   : Outline.Outline_Type := Parse_Outline (To_String (Q.Outline_Path));

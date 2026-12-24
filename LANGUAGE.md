@@ -74,7 +74,9 @@ whose slug is not the outline's resolves with a warning.  `buildabook uuid s are
 **Title.** The title of a chapter or a section is what stands in its heading in the chapter text, beside its token:
 `# [[c:id00042]] How Memory Works`, `## [[s:id01101]] Laying Out the Arena`.  The table of contents, references,
 `number_map.csv` and `README.md` take it from there.  The title written in the outline is optional: a working note,
-used while there is no file, or when the heading has nothing beside the token.
+used while there is no file, or when the heading has nothing beside the token.  An entry that
+has both, and different, stops the build (`--force` builds with the heading's); `buildabook titles` makes them agree,
+taking the newer by git history and asking when that cannot say.
 
 Display text. Do not bake the computed designation into the title
 (write `Angelic Governance and Guidance`, not `Warrant 1 — Angelic

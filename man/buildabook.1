@@ -5,7 +5,7 @@ buildabook \- build a typeset book from a plain-text outline
 .
 .SH SYNOPSIS
 .B buildabook
-.RI [ typst | pdf | html | cover | full | check | number-map | uuid | readme | markdown ]
+.RI [ typst | pdf | html | cover | full | check | number-map | uuid | readme | markdown | titles ]
 .RI [ options ]
 .
 .SH DESCRIPTION
@@ -424,6 +424,27 @@ buildabook markdown --md-out docs     # plain Markdown for GitHub
 buildabook typst --volume pdp64-annex # one volume of a set
 buildabook && echo built || echo "failed with $?"
 .fi
+.
+.SH TITLES
+The title of a chapter or section may stand in the outline and in its heading.  Before
+.BR typst ,
+.BR pdf ,
+.BR html ,
+.BR full ,
+.BR markdown ,
+.B check
+and the default build, a lint compares the two: an entry that has both, and different, stops the run.
+.B \-\-force
+runs it anyway, with the heading's title.
+.PP
+.B buildabook titles
+makes them agree.  A title missing on one side is copied from the other.  Of two that differ, the one git shows was
+given its title text later is written to the other (a later change of the same line that left the title alone does
+not count).  When git cannot say (a file is not tracked, one commit set both, or both are changed and not
+committed) both are printed and the answer is read from standard input.
+.B \-\-dry\-run
+says what would be done and writes nothing.  A heading whose title holds more than its text (a reference, a marker)
+is not rewritten.
 .
 .SH SEE ALSO
 .BR buildabook\-chapter (5),

@@ -583,7 +583,8 @@ package body Outline is
                         Depth          => 1,
                         Path           => Null_Unbounded_String,
                         Sec_Prefix     => (if St.Has_Prefix then St.Prefix else To_Unbounded_String (Section_Sign)),
-                        Volume         => Null_Unbounded_String);
+                        Volume         => Null_Unbounded_String,
+                        Line           => I);
 
                   case Kid is
                      when Chapter | Part | Volume =>
