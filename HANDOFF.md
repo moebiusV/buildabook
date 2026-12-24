@@ -1,5 +1,8 @@
 # Handoff: HTML build and book.conf metadata
 
+(2026-12-24: the token syntax and heading titles described here are superseded: tokens are `[[...]]` and titles
+come from the headings; see LANGUAGE.md.)
+
 Working note for resuming on the machine that has the other books (speedrun,
 recheboc). Not part of the site: `_config.yml` excludes it from Jekyll.
 

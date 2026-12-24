@@ -49,7 +49,7 @@ import cmarker.
 A template with front-matter
 .RB ( n )
 entries puts the line
-.B // {{FRONT-MATTER}}
+.B // [[FRONT-MATTER]]
 on a line of its own after the table of contents and before the body-page switch
 .RB ( "#show: body-pages" ).
 The engine replaces it with the front-matter calls; a template without front matter leaves it out.
@@ -69,7 +69,7 @@ a template without them can only be 6x9.  A watermark is a page
 set ahead of the template, which should therefore not set one of its own.
 .PP
 A line
-.B // {{HALF-TITLE}}
+.B // [[HALF-TITLE]]
 (in a template used for a set of volumes with
 .B half-title yes
 in the

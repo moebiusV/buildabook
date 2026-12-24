@@ -17,7 +17,7 @@ book is a build artifact of a single source of order.
 The program reads
 .IR outline.txt ,
 the one source of sequence and numbering, resolves
-.B {{token}}
+.B [[token]]
 cross-references in the chapter source files, and writes a Typst
 .I book.typ
 together with a
@@ -26,7 +26,7 @@ audit.
 .PP
 The point of the tool is that a writer, human or LLM, never writes a number or
 a page reference by hand.  The prose holds stable tokens such as
-.BR {{c:id00042}} ;
+.BR [[c:id00042]] ;
 buildabook computes the number at build time from the outline's row order, and
 page references resolve through native Typst lookups.  Inserting, deleting, or
 reordering a chapter is one line in the outline; every reference follows on
@@ -104,7 +104,7 @@ Write
 .I number_map.csv
 only.
 .TP
-.BR uuid " [" c | p | a | d | n | u | s ]
+.BR uuid " [" c | p | d | n | u | s | v | f " [" \fIslug\fR "]]"
 Print the next free UUID (the highest
 .B idNNNNN
 already in use, in the outline and the source files, plus one).  An optional
@@ -227,7 +227,7 @@ It must not be the source directory.
 .TP
 .B \-\-literal-code
 Leave every
-.B {{ }}
+.B [[ ]]
 inside fenced code and inline code spans as it is (the
 .B literal-code
 setting of the build block).  See
@@ -383,7 +383,7 @@ volume not yet known) are written to standard error and do not change the status
 .B 1
 An error in the book or in the build: a token that does not resolve (the stage fails, although it still writes
 the file, with
-.B {{ERROR:...}}
+.B [[ERROR:...]]
 where the token was, so that the errors can be seen in place), a malformed outline or
 .IR book.conf ,
 a duplicate UUID, a missing outline, source file, template or tool
@@ -426,6 +426,7 @@ buildabook && echo built || echo "failed with $?"
 .fi
 .
 .SH SEE ALSO
+.BR buildabook\-chapter (5),
 .BR buildabook-outline (5),
 .BR buildabook-conf (5),
 .BR buildabook-filemap (5),

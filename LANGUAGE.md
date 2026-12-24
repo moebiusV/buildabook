@@ -14,7 +14,7 @@ it means "the chapter named `id00042`". The number a chapter renders with
 (Chapter 1, Chapter 2, and so on) is computed from the entry's position in
 this file and has nothing to do with its UUID. A chapter named `c:id00042` can
 render as "Chapter 1" if it sits first in the outline. When you write a
-cross-reference, write the UUID (`{{c:id00042}}`); the number is filled in at
+cross-reference, write the UUID (`[[c:id00042]]`); the number is filled in at
 build time.
 
 **Design intent.** UUIDs are pure identity: they are never renumbered, and
@@ -63,10 +63,20 @@ The prefix is a single letter determining the structural kind:
 | `f` | figure | "Figure 5.1" | `Figure` | `arabic` |
 | `v` | volume | "Volume 2" | `Volume` | `arabic` |
 
-**UUID.** Five digits. Unique across the
-outline. A UUID is opaque identity: its digits are immaterial to rendering.
+**UUID.** `id` and five digits (up to nine). Unique across the outline. A UUID is opaque identity: its digits are
+immaterial to rendering.
 
-**Title.** Display text. Do not bake the computed designation into the title
+**Slug.** A UUID may carry a slug for the reader, lower-case letters and digits joined by single `-`:
+`c:id00042-memory-model`, `[[s:id01101-arena-layout|cf]]`.  The identity is `idNNNNN` alone: the file map,
+`number_map.csv`, labels and anchors use it without the slug, two slugs of one id are a duplicate, and a reference
+whose slug is not the outline's resolves with a warning.  `buildabook uuid s arena-layout` prints a new one.
+
+**Title.** The title of a chapter or a section is what stands in its heading in the chapter text, beside its token:
+`# [[c:id00042]] How Memory Works`, `## [[s:id01101]] Laying Out the Arena`.  The table of contents, references,
+`number_map.csv` and `README.md` take it from there.  The title written in the outline is optional: a working note,
+used while there is no file, or when the heading has nothing beside the token.
+
+Display text. Do not bake the computed designation into the title
 (write `Angelic Governance and Guidance`, not `Warrant 1 — Angelic
 Governance and Guidance`); the label and number are the machinery's job.
 
@@ -112,7 +122,7 @@ The directives take the depth the same way and are positional as always: `s:numb
 there on, `s2:number:letter` only depth 2 (`§1.A`), `s1:label:Article` with `s1:number:roman` gives `Article II`,
 `s2:count:5` makes the next depth-2 section number 5. A depth with a label shows its label and its own number
 (`Article II`); a depth without one shows `§` and the path of the numbers of the consecutive unlabelled depths
-down to it, starting after the nearest labelled ancestor. `{{s:id01102}}` renders that display, and `|n` gives
+down to it, starting after the nearest labelled ancestor. `[[s:id01102]]` renders that display, and `|n` gives
 the depth's own number. When an outline has nested sections, `number_map.csv` gains a `depth` column at the end.
 See DESIGN-NESTING.md.
 
@@ -120,17 +130,17 @@ See DESIGN-NESTING.md.
 `s:prefix:Section` gives `Section 6.14.9`, `s:prefix:` (empty) gives `6.14.9`, `s2:prefix:¶` sets depth 2 only,
 `s:default:prefix` puts `§` back. A prefix that ends in a letter, a digit or a dot is followed by a blank
 (`Section 3.2`), any other (`§`, `¶`) is not. A section with a label (`s1:label:Article`) shows the label
-and ignores the prefix. The token flag `|p` gives the path without any sign (`{{s:id01102|p}}` is `1.2`).
+and ignores the prefix. The token flag `|p` gives the path without any sign (`[[s:id01102|p]]` is `1.2`).
 
 **Figures** (`f`) have a counter of their own and are numbered within their unit: the figures of chapter 5 are
 "Figure 5.1", "Figure 5.2", the figures of appendix A "Figure A.1", and the counter restarts at each chapter,
 appendix, part, division, front-matter or unlisted entry. `f:root:book` numbers them in sequence through the
 whole book instead ("Figure 7"), `f:root:chapter` (the default) puts it back. The directives are the usual ones:
 `f:label:Plate` (and `Plate|Pl` for the short form), `f:number:roman`, `f:count:10`, `f:default:label`.
-`{{f:id00600}}` renders "Figure 5.1", `{{f:id00600|n}}` renders "5.1" (the number as shown, with its chapter),
-`{{f:id00600|s}}` the short form ("Fig 5.1"), and `{{f:id00600|page}}` the page of the figure. A figure has no file
+`[[f:id00600]]` renders "Figure 5.1", `[[f:id00600|n]]` renders "5.1" (the number as shown, with its chapter),
+`[[f:id00600|s]]` the short form ("Fig 5.1"), and `[[f:id00600|page]]` the page of the figure. A figure has no file
 of its own; it is a row of the outline in the unit whose text holds the figure. The page of a figure is the page of
-the first line of its chapter's text that begins with its token (`**{{f:id00600}}.** The caption`); buildabook
+the first line of its chapter's text that begins with its token (`**[[f:id00600]].** The caption`); buildabook
 plants an anchor at the end of that line. A figure before any chapter, appendix, part, division or front matter is an
 error. Figures are not listed in the table of contents.
 
@@ -148,8 +158,8 @@ c:id03003   Glossary                       # Appendix B
 ```
 
 A chapter that follows them puts the others back (`c:default:label`, `c:default:number`, `c:count:N`), as the
-Part and Title examples below do. The sections of an appendix, `s:root:chapter` and `{{c:id03001}}` work as for any
-chapter, and `{{cc:...}}` can list appendices. An old `a:` row or `{{a:...}}` token is an error that says so;
+Part and Title examples below do. The sections of an appendix, `s:root:chapter` and `[[c:id03001]]` work as for any
+chapter, and `[[cc:...]]` can list appendices. An old `a:` row or `[[a:...]]` token is an error that says so;
 `tools/a2c.py OUTLINE SRC_DIR` ports a book (the rendered text is the same).
 
 **Divisions** (`d`) are unnumbered structural markers (prologue, coda, end
@@ -251,25 +261,25 @@ it is almost always a mistake). The suppression forms are `c:none:label` or
 
 ## Cross-reference tokens
 
-Source files use `{{token}}` for cross-references, resolved at build time. A
+Source files use `[[token]]` for cross-references, resolved at build time. A
 reference renders using the regime in force at the target's position in the
-outline, so `{{c:id00042}}` renders "Chapter 42" if UUID id00042 sits in a
+outline, so `[[c:id00042]]` renders "Chapter 42" if UUID id00042 sits in a
 `Chapter` regime and "Warrant 42" if it sits after `c:label:Warrant`.
 
 ```
-{{c:id00042}}           → "Chapter 42" / "Warrant 42" (regime at target)
-{{c:id00042|n}}         → "42" (number only)
-{{c:id00042|s}}         → "Ch 42" / "Wt 42" (short label at target)
-{{p:id00100}}           → "Part I" / "Title I"
-{{c:id00200}}           → "Appendix A" (a chapter under c:label:Appendix, c:number:letter)
-{{s:id00300}}           → "§3"
-{{s:id00300|p}}         → "3" (the path without the sign: "3.2.1")
-{{f:id00600}}           → "Figure 5.1"; {{f:id00600|n}} → "5.1"
-{{v:id00900}}           → "Volume 1" (volumes: see below)
-{{cc:id00001,00002}}    → "Chapters 1 and 2" / "Warrants 1 and 2"
-{{cc:...|sort}}       → same, sorted by number
-{{d:id02000}}           → the division's title
-{{toc}}               → the generated Table of Contents
+[[c:id00042]]           → "Chapter 42" / "Warrant 42" (regime at target)
+[[c:id00042|n]]         → "42" (number only)
+[[c:id00042|s]]         → "Ch 42" / "Wt 42" (short label at target)
+[[p:id00100]]           → "Part I" / "Title I"
+[[c:id00200]]           → "Appendix A" (a chapter under c:label:Appendix, c:number:letter)
+[[s:id00300]]           → "§3"
+[[s:id00300|p]]         → "3" (the path without the sign: "3.2.1")
+[[f:id00600]]           → "Figure 5.1"; [[f:id00600|n]] → "5.1"
+[[v:id00900]]           → "Volume 1" (volumes: see below)
+[[cc:id00001,00002]]    → "Chapters 1 and 2" / "Warrants 1 and 2"
+[[cc:...|sort]]       → same, sorted by number
+[[d:id02000]]           → the division's title
+[[toc]]               → the generated Table of Contents
 ```
 
 The prefix in a token is redundant with the UUID's kind, deliberately: a
@@ -282,46 +292,59 @@ back to their title.
 Page numbers are never written by hand:
 
 ```
-{{c:id10042|page}}      → the page where that entry begins
-{{page:id10042}}        → same, addressed by bare UUID
-{{anchor:id90001}}      → an invisible anchor at this spot in the prose
-{{page:id90001}}        → the page that anchor landed on
+[[c:id10042|page]]      → the page where that entry begins
+[[page:id10042]]        → same, addressed by bare UUID
+[[anchor:id90001]]      → an invisible anchor at this spot in the prose
+[[page:id90001]]        → the page that anchor landed on
 ```
 
-**A reference with its page.** `{{c:id10042|cf}}` writes a see-also aside, `(cf. Chapter 7, page 83)`, and works for a
+**A reference with its page.** `[[c:id10042|cf]]` writes a see-also aside, `(cf. Chapter 7, page 83)`, and works for a
 section (`(cf. §3, page 41)`), an appendix and any other entry; inside parentheses already it is `cf. Chapter 7, page 83`
 with no second pair. The lead word is the `cf` of the `build` block of `book.conf` (`cf "see also"` gives `(see also
 Chapter 7, page 83)`), the word before the number its `page-word` (`page-word "p."`; default `page`). The flags `|n` and
 `|p` give fragments and ignore it; in the plain Markdown copy, which has no pages, the reference stays bare.
 
-With `xref-pages yes` in the `build` block every plain reference (`{{c:id}}`, `{{s:id}}`, ...) in running prose carries
+With `xref-pages yes` in the `build` block every plain reference (`[[c:id]]`, `[[s:id]]`, ...) in running prose carries
 its page without a flag: `Chapter 7 (page 83)`, and `Chapter 7, page 83` inside parentheses. Not in headings, not a
-chapter followed by its section (`Chapter 7 §3 (page 85)`: the section carries it), not a possessive (`{{c:id}}'s`), and
+chapter followed by its section (`Chapter 7 §3 (page 85)`: the section carries it), not a possessive (`[[c:id]]'s`), and
 once to a paragraph for each target. `|pg` and `|pgi` ask for the same by hand.
 
 Page refs compile to native Typst `locate()` lookups: one document, one pass,
 always exact. (A page in another volume of a set is the number from that volume's page map; see Volumes.)
 
-### Writing `{{` itself: the escape and code
+### What is a token
 
-A backslash before the braces makes them text: `\{{c:id00042}}` is written as the characters `{{c:id00042}}`
-and nothing is resolved. The rule is the one of shells and regular expressions: a run of backslashes directly
-before `{{` is halved, and when the run is odd the braces are then text (`\{{` is `{{`, `\\{{c:id00042}}` is a backslash and
-then the token's value, `\\\{{` is a backslash and `{{`). A backslash anywhere else is left alone. The escape
-works everywhere, in prose, in tables and inside code, so `{{` in C (`int a[2][2] = \{{1,2},{3,4}};`),
-Ada (`(others => \{{`) or Typst source can always be written. A `{{` with no `}}` after it is text as well.
+A token is `[[`, one of the words below, and `]]`: `[[` followed by `c:`, `s:` (`s2:` ...), `p:`, `d:`, `n:`, `u:`,
+`v:`, `f:`, `cc:`, `page:`, `anchor:`, `ix:`, `fn:`, `bib:`, `cite:`, `notes:`, or the word `toc`, `toc:all`, `notes`,
+`references` or `index`.  Anything else after `[[` is ordinary text and needs no escape: a Markdown link written
+`[[see](url)]`, `[[1]]`, a Typst content block `#box[[x]]`.  Braces are ordinary text: the old doubled-brace form is
+nothing to buildabook (see "From braces to brackets" below).  The grammar is `grammars/chapter_tokens.hbnf`, and
+buildabook-chapter(5) says what it says.
 
-Code is often full of braces, so there is also a setting that makes **code literal**: `literal-code yes` in the
-`build` block of `book.conf` (or `--literal-code` on the command line) leaves every `{{ }}` inside fenced code
-blocks (a line of three or more backticks or tildes opens one, the same kind closes it) and inside inline code
-spans (a backtick run to the next run of the same length, within one line) exactly as it is, escapes included;
-nothing in code is a token or an escape then, and a book can show `{{c:id00042}}` as an example. It is an
-option, not the rule, because books that put tokens in code (a section number in a table of `code` cells) build today and
-must go on building the same; with the option off, code is text like any other, and `\{{` is the way to write braces in it.
-Indented code blocks are not recognised (they are prose to the scanner).
+A reference ends at the first `]]`.  The text of a footnote, a bibliography entry, an index marker or a citation may
+end in `]` (`[[fn:see [1]]]`), and may run over several lines.
+
+### Writing a token as text: the escape and code
+
+A backslash before a token makes it text: `\[[c:id00042]]` is written as the characters `[[c:id00042]]` and nothing
+is resolved.  A run of backslashes directly before a token is halved, and when the run is odd the token is then text
+(`\\[[c:id00042]]` is a backslash and then the token's value, `\\\[[c:id00042]]` is a backslash and the
+characters).  A backslash anywhere else is left alone, also before a `[[` that begins no token.
+
+Tokens in code are resolved like any others, unless the book makes **code literal**: `literal-code yes` in the
+`build` block of `book.conf` (or `--literal-code` on the command line).  Then there are no tokens in fenced code
+blocks (three or more backticks or tildes, closed by as many of the same), in code spans (one to three backticks,
+within a line), in HTML comments, or in the raw text and math of Typst inside a `<!--raw-typst ...-->` comment; the
+rest of such a comment is Typst markup and has its tokens.  Indented code blocks are not recognised.
+
+### From braces to brackets
+
+Tokens were written in doubled braces until 0.1.0, which collides with Liquid when chapters are served by GitHub Pages.
+`tools/migrate-tokens.py BOOK` shows what would change in a book, and `--write` changes it: the tokens, the escapes,
+and the markers `// [[FRONT-MATTER]]` and `// [[HALF-TITLE]]` of a template.  Programs that write chapters have to
+be changed by hand to write `[[`.
 
 ---
-
 ## Volumes: one outline for a set of books
 
 A set (an encyclopedia, a trilogy, the pdp64 manual and its annex) is **one outline with `v:` rows**. A `v:` row starts
@@ -364,19 +387,19 @@ chapter files of the same name.
 text it produces says the volume when the target is in another one:
 
 ```
-{{c:id00003}}       in volume 1:  "Volume 2, Chapter 1";  in volume 2:  "Chapter 1"
-{{s:id00201}}       in volume 1:  "Volume 2, §1";  statement-level sections too: "Volume 2, §1.1"
-{{c:id00003|v}}     always with the volume: "Volume 2, Chapter 1", also inside volume 2
-{{c:id00003|local}} never with the volume: "Chapter 1"
-{{c:id00910:id00003}}  names the volume too (checked: an error if id00003 is not in volume id00910); always with it
-{{v:id00910}}       "Volume 2";  {{v:id00910|n}} "2";  {{v:id00910|s}} "Vol 2"
-{{page:id00202}}    the page of an id (chapter, section, anchor) in whatever volume: a bare number
-{{c:id00003|page}}  the same for a chapter
-{{toc}}             the contents of the volume being built;  {{toc:all}} the contents of every volume
+[[c:id00003]]       in volume 1:  "Volume 2, Chapter 1";  in volume 2:  "Chapter 1"
+[[s:id00201]]       in volume 1:  "Volume 2, §1";  statement-level sections too: "Volume 2, §1.1"
+[[c:id00003|v]]     always with the volume: "Volume 2, Chapter 1", also inside volume 2
+[[c:id00003|local]] never with the volume: "Chapter 1"
+[[c:id00910:id00003]]  names the volume too (checked: an error if id00003 is not in volume id00910); always with it
+[[v:id00910]]       "Volume 2";  [[v:id00910|n]] "2";  [[v:id00910|s]] "Vol 2"
+[[page:id00202]]    the page of an id (chapter, section, anchor) in whatever volume: a bare number
+[[c:id00003|page]]  the same for a chapter
+[[toc]]             the contents of the volume being built;  [[toc:all]] the contents of every volume
 ```
 
 The number-only forms `|n` and `|p` are fragments and never carry the volume, and a page is always a bare number
-(write "page {{page:id00202}} of {{v:id00910}}").
+(write "page [[page:id00202]] of [[v:id00910]]").
 
 **How the pages of another volume are known.** Pages exist only after Typst has set the other volume, so the build
 is two passes, and it runs them for you. After a volume's PDF is compiled, buildabook reads the page of every chapter,
@@ -426,29 +449,29 @@ writes these bindings above it: `set-title`, `set-subtitle`, `set-author`, `set-
 `--print-set-html-template` print the built-in copies to start a template of your own from.
 
 With `half-title yes` each volume's `book.typ` gets a page with the set's title and the volume before its first
-chapter. A volume's own template can place it: a line `// {{HALF-TITLE}}` in the template is replaced by the half-title
-page (as `// {{FRONT-MATTER}}` is replaced by the front-matter chapters).
+chapter. A volume's own template can place it: a line `// [[HALF-TITLE]]` in the template is replaced by the half-title
+page (as `// [[FRONT-MATTER]]` is replaced by the front-matter chapters).
 
 ### The index of a set
 
 An index marker is a token in the text; it prints nothing and notes the page it stands on:
 
 ```
-{{ix:fruit}}                   an entry
-{{ix:fruit!apple}}             a sub-entry (up to three levels, joined with !)
-{{ix:Zürich@Zurich}}           the text shown, then @ and the sort key
-{{ix:pear|see:Fruit}}          an entry that only points: "pear, see Fruit"
-{{ix:fruit|seealso:Cooking}}   adds "see also Cooking" to an entry
-{{ix:sweetness|start}} ... {{ix:sweetness|end}}    a range of pages: 12-15
+[[ix:fruit]]                   an entry
+[[ix:fruit!apple]]             a sub-entry (up to three levels, joined with !)
+[[ix:Zürich@Zurich]]           the text shown, then @ and the sort key
+[[ix:pear|see:Fruit]]          an entry that only points: "pear, see Fruit"
+[[ix:fruit|seealso:Cooking]]   adds "see also Cooking" to an entry
+[[ix:sweetness|start]] ... [[ix:sweetness|end]]    a range of pages: 12-15
 ```
 
-`{{index}}` prints the whole index where it is written: every marker of every volume, in the document order of the
+`[[index]]` prints the whole index where it is written: every marker of every volume, in the document order of the
 set, collated by the sort key (the text shown without a key), case-insensitive and by bytes (no locale: the same on every
 machine); entries with the same key are one entry, sub-entries are indented under their parent, there is a letter
 heading for each initial (`#` for anything that is not a letter), and each entry lists its pages by volume: `apple, Vol 1: 2, 7;
 Vol 2: 12`. The page numbers are exact: they are read from the page maps of the volumes (below), so the build is repeated
 until they stop moving, as for references to pages of other volumes. The index is printed where the author puts
-`{{index}}`, so the author chooses the volume; the usual place, as in an encyclopedia, is the last volume (the
+`[[index]]`, so the author chooses the volume; the usual place, as in an encyclopedia, is the last volume (the
 notes-and-references volume of the next sections, or a volume of its own that holds only the index): the index
 volume's own pages are after everything it lists, so its numbers settle in the second pass. In the plain Markdown copy
 (`buildabook markdown`) there are no pages: an entry lists the volume and the section of each marker (`Vol 1 §2.1; Vol 2
@@ -456,25 +479,25 @@ Chapter 1`).
 
 ### Notes, citations and the bibliography
 
-* **Footnotes** are written `{{fn:the text of the note}}` where the mark goes (no tokens inside the note, and no `}}`).
+* **Footnotes** are written `[[fn:the text of the note]]` where the mark goes (no tokens inside the note, and no `]]`).
   The mark is a superscript number, numbered per chapter (the default) or per volume (`notes-numbering volume` in the
-  `set` block). The notes of every volume are collected by `{{notes}}` (all of them, grouped by chapter: "Vol 1,
-  Chapter 3 — Title", the notes numbered, each with the page of its mark) or `{{notes:id}}` (the notes of one chapter
+  `set` block). The notes of every volume are collected by `[[notes]]` (all of them, grouped by chapter: "Vol 1,
+  Chapter 3 — Title", the notes numbered, each with the page of its mark) or `[[notes:id]]` (the notes of one chapter
   or one volume), in whatever volume the author writes it: the notes volume is the volume that holds this token. A
-  note with no `{{notes}}` anywhere is a warning. In the Markdown copy the mark is `<sup>3</sup>` and the notes give the
+  note with no `[[notes]]` anywhere is a warning. In the Markdown copy the mark is `<sup>3</sup>` and the notes give the
   section instead of the page.
 * **The bibliography** is declared once, anywhere (usually in the notes volume):
-  `{{bib:knuth74 author=Knuth, Donald E.; title=Structured programming with go to statements; year=1974; place=New York;
-  publisher=ACM; address=https://doi.org/10.1145/356635.356640}}` (fields separated by `;`, in any order: `author`
+  `[[bib:knuth74 author=Knuth, Donald E.; title=Structured programming with go to statements; year=1974; place=New York;
+  publisher=ACM; address=https://doi.org/10.1145/356635.356640]]` (fields separated by `;`, in any order: `author`
   (several with ` and `), `title`, `year`, `place`, `publisher`, `address`, `note`). The declaration prints nothing; a
   duplicate key or an unknown field is an error.
-* **Citations** are `{{cite:knuth74}}`, `{{cite:knuth74,smith99}}` and `{{cite:knuth74|p:12}}` (a page of the work). The style
+* **Citations** are `[[cite:knuth74]]`, `[[cite:knuth74,smith99]]` and `[[cite:knuth74|p:12]]` (a page of the work). The style
   is the `cite-style` of the `set` block: `author-year` (the default) writes `(Knuth 1974)`, `(Smith et al. 1999; Knuth
   1974a)` (two authors: `Smith and Doe`, more: `Smith et al.`; the same author and year for several entries get a, b, c in the
   order of the list) and `numbered` writes `[3]`, the place in the sorted list of references. A key nobody declared is an error.
-* **`{{references}}`** prints the reference list, sorted by the surname of the first author, year and title, and
+* **`[[references]]`** prints the reference list, sorted by the surname of the first author, year and title, and
   after each entry where it is cited, like an encyclopedia's "cited on": `Cited on Vol 1: 3; Vol 2: 3.` (the volume
-  and page of every citation; the sections in the Markdown copy). `{{references|cited}}` lists only the entries that are cited.
+  and page of every citation; the sections in the Markdown copy). `[[references|cited]]` lists only the entries that are cited.
 
 Index markers, notes, citations and the reference list need a set (a `v:` row in the outline: a one-volume set will do),
 because their pages come from the page maps. They also work in the plain Markdown copy of a set.
@@ -487,7 +510,7 @@ because their pages come from the page maps. They also work in the plain Markdow
 `rendered-md` (`--md-out DIR` or `markdown-out` in the `build` block; it will not write into the source directory). The
 numbers are real (`Chapter 3`, `§A.1`, `Figure 5.1`, `Volume 2, Chapter 1`, a page number); there are **no page markers, no
 `<!--raw-typst ...-->` comments (the ones the author wrote are taken out too, except inside code) and no table
-splitting**, so the files can go to GitHub or any Markdown reader as they are. `{{anchor:id}}` writes nothing; `{{toc}}` is a
+splitting**, so the files can go to GitHub or any Markdown reader as they are. `[[anchor:id]]` writes nothing; `[[toc]]` is a
 Markdown list. A page reference needs a page number: a set of volumes has its page maps from the PDF build, and
 a book without volumes has none, so there a page reference is an error (make the book a one-volume set to
 have page maps). Anything that does not resolve is an error and the exit status is 1.
@@ -497,7 +520,7 @@ have page maps). Anything that does not resolve is an error and the exit status 
 ## The order of the sections
 
 A chapter's sections should stand in the text in the order of the outline. When the section tokens in the headings
-of a source file (`## {{s:id00104}} Title`) are in a different order than the outline rows of that chapter,
+of a source file (`## [[s:id00104]] Title`) are in a different order than the outline rows of that chapter,
 buildabook **writes the output with the sections in outline order** and warns on standard error with the file, the
 line of the first heading that is out of place, and both orders:
 
@@ -508,7 +531,7 @@ buildabook: warning: chapters/a.md:9: the sections stand in a different order th
 A section is its heading and what follows, up to the next section heading (so its subsections stay in the order the
 outline gives them, each moved by itself, and a paragraph between two headings travels with the heading above
 it); what comes before the first section heading stays on top. The source file is never changed.
-Only headings (`##` to `######`) outside fenced code that hold an `s:` token of a section of that chapter count.
+Only headings (`##` to `######`) outside fenced code that hold an `[[s:` token of a section of that chapter count.
 If the same section has two headings in a file that needs reordering, the move is ambiguous: that is an
 error and nothing is moved. The check runs in `typst`, `html`, `markdown` and `check`.
 
@@ -525,8 +548,8 @@ directive value, non-integer count, a line that parses as neither entry nor
 directive).
 
 An outline entry with no matching source file is a warning, not an error: the
-entry produces no pages yet. Unresolvable `{{tokens}}` in prose are reported
-with file and line, rendered as `{{ERROR:...}}` in the written file, and fail the stage (exit status 1; the exit
+entry produces no pages yet. Unresolvable `[[tokens]]` in prose are reported
+with file and line, rendered as `[[ERROR:...]]` in the written file, and fail the stage (exit status 1; the exit
 status of every stage is in buildabook(1)).
 
 ---
@@ -579,7 +602,7 @@ override it, but the engine requires this coupling contract of any template:
 
 The template owns front matter and TOC styling; the engine injects the
 metadata bindings and the `#chapter(...)` calls.  A template with front-matter
-(`n`) entries places a `// {{FRONT-MATTER}}` marker on its own line after the
+(`n`) entries places a `// [[FRONT-MATTER]]` marker on its own line after the
 TOC and before the body-page switch (`#show: body-pages`); the engine replaces
 that marker with the front-matter chapter calls.  Templates without front
 matter simply omit the marker.
@@ -624,7 +647,7 @@ c:id10002    Divine Judgment Executed by Celestial Beings
 
 Inserting a new warrant between the first two is one line with a fresh UUID;
 on the next build it renders as Warrant 2, the next becomes Warrant 3, and
-every `{{c:id10002}}` in the prose follows automatically.
+every `[[c:id10002]]` in the prose follows automatically.
 
 ---
 
@@ -633,7 +656,7 @@ every `{{c:id10002}}` in the prose follows automatically.
 ```
 chapters/*.md + outline.txt + filemap.txt
       │
-buildabook typst   resolves every {{token}} → rendered/*.md + rendered/book.typ
+buildabook typst   resolves every [[token]] → rendered/*.md + rendered/book.typ
       │
 typst compile rendered/book.typ   →   the PDF
 ```

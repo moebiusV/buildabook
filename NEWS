@@ -1,6 +1,16 @@
 buildabook NEWS — user-visible changes
 
 0.1.0  (unreleased)
+  * INCOMPATIBLE: tokens are written [[c:id00042]], not {{c:id00042}}; {{ is ordinary text.  Convert a book with
+    tools/migrate-tokens.py BOOK (shows the changes; --write makes them), and change by hand any program of the
+    book that writes tokens.  A template's markers are // [[FRONT-MATTER]] and // [[HALF-TITLE]].  Only a known
+    token opens on [[, so Markdown links and Typst blocks need no escape.
+  * literal-code now covers HTML comments, and raw text and math in <!--raw-typst--> comments, besides fenced code
+    and code spans.  A chapter that is not UTF-8 is an error that names the file.
+  * Titles come from the chapter and section headings; the outline's titles are optional fallbacks.
+  * Ids may carry a slug (id00042-memory-model); `buildabook uuid s slug` prints one.
+  * New man page buildabook-chapter(5).  Builds of large books are somewhat slower (the chapter parser is
+    generated from a grammar).
   * book.conf: a print block (printer, binding paperback|hardcover|dust-jacket, trim, paper, ink, finish, cover-stock, and
     a template's own bleed, wrap, spine, panel, flap) and --binding, --trim.  The cover stage sets all the cover sizes,
     hardcovers and jackets included, and trim sets the page size.  Without a print block nothing changes.

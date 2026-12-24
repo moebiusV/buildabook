@@ -1,3 +1,18 @@
+2026-12-24  David Walther
+
+	* grammars/chapter_tokens.hbnf: new; src/chapter_pieces*, chapter_regions*, chapter_typst*: generated.
+	  materialize.ads, materialize.adb: the hand-written scanner replaced by these; Headings.  tokens.adb,
+	  build.adb, emit.adb, template/*.typ: [[ ]].  buildabook.gpr: -O3 for the generated parsers.
+	  tools/migrate-tokens.py: new.  tests, tools/a2c.py, tools/k2s.py, man pages, LANGUAGE.md, README.md, NEWS.
+
+	* build.ads, build.adb: Titled_Outline, Sync_Titles: titles from the headings.  buildabook_cli.adb: number
+	  maps and the set page use them.
+
+	* grammars/outline.hbnf, outline.ads, outline.adb, tokens.adb, materialize.adb, build.adb, config.adb,
+	  buildabook_cli.adb: ids with slugs; uuid takes a slug.
+
+	* grammars/regen.sh: temporary files under tmp/.
+
 2026-12-21  David Walther
 
 	* spine.adb, spine.ads: one cover geometry for paperback, hardcover and dust jacket; rewrites tw, th, bd, sw, fl.

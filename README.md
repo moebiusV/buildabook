@@ -9,7 +9,7 @@ drives the chapter numbering, the table of contents, and every
 cross-reference, so the book is a build artifact of a single source of order.
 
 buildabook is a build tool for long manuscripts, written in Ada. It reads
-`outline.txt`, resolves `{{token}}` cross-references inside the chapter source
+`outline.txt`, resolves `[[token]]` cross-references inside the chapter source
 files, and emits a Typst `book.typ` plus a `number_map.csv` audit. It is the
 shared build script of three book projects, extracted into one program.
 
@@ -24,7 +24,7 @@ inserts a chapter so that 14 becomes 15 without noticing the reference.
 
 buildabook removes that failure mode by separating identity from rendering.
 The writer, human or LLM, never writes a number. It writes a stable reference,
-`{{c:id00042}}`, and the number is computed at build time from the row order of
+`[[c:id00042]]`, and the number is computed at build time from the row order of
 `outline.txt`. The UUID (`id00042`) is a name, not a number: its digits are not
 the chapter's number, and a chapter named `c:id00042` can render as "Chapter 1"
 if it sits first in the outline. Inserting, deleting, or reordering a chapter
@@ -34,7 +34,7 @@ prose.
 
 The same mechanism covers the other places an LLM invents instead of computes:
 
-* Page numbers are never written by hand. `{{page:id90001}}` resolves through a
+* Page numbers are never written by hand. `[[page:id90001]]` resolves through a
   native Typst lookup, so a reference stays correct across repagination.
 * The table of contents is generated from the outline, never typed.
 * A token's prefix is checked against the target's kind, so a wrong prefix or
@@ -57,10 +57,10 @@ What it does
   rendering regime for the entries of a prefix that follow them. The regime is
   snapshotted onto each entry, so a cross-reference renders with the regime in
   force at the target's position.
-* **Cross-references.** `{{c:id00042}}`, `{{c:id00042|n}}`, `{{c:id00042|s}}`,
-  `{{cc:id00001,00002}}`, `{{toc}}`, and the `s:` form resolve at build
+* **Cross-references.** `[[c:id00042]]`, `[[c:id00042|n]]`, `[[c:id00042|s]]`,
+  `[[cc:id00001,00002]]`, `[[toc]]`, and the `s:` form resolve at build
   time.
-* **Page references.** `{{page:ID}}`, `{{c:id00042|page}}`, and `{{anchor:ID}}`
+* **Page references.** `[[page:ID]]`, `[[c:id00042|page]]`, and `[[anchor:ID]]`
   compile to native Typst `locate()` lookups, one pass, always exact.
 * **Number map.** `number_map.csv` lists every entry's UUID, kind, title,
   regime, computed number, and rendered designation, for auditing a regime
@@ -71,7 +71,7 @@ What it does
 * **Volumes** (`v:`): one outline for a set of books; every volume its own PDF, HTML and number map, one run
   resolves every cross-reference across volumes, volume, chapter, section and page.
 * **A plain Markdown copy** (`buildabook markdown`): real numbers, no page markers, no raw Typst, for GitHub.
-* **Escaping** `{{` with a backslash (`\{{`), and an option that leaves code literal.
+* **Escaping** `[[` with a backslash (`\[[`), and an option that leaves code literal.
 * **Sections in outline order**: a chapter whose sections stand in another order than the outline is written in
   outline order, with a warning.
 * **One PDF with the cover.** The default build keeps the cover (one wide spread for the printer) and the book PDF
@@ -128,7 +128,7 @@ just means the cover is skipped, never the book or the PDF.
 
 Exit status, for shell scripts: 0 success; 1 an error in the book or the build (a token that does not
 resolve, a malformed outline or `book.conf`, a missing file, `typst` failing; `buildabook typst` fails when a token
-does not resolve, although it still writes the file with the `{{ERROR:...}}` in place); 2 a usage error (an unknown
+does not resolve, although it still writes the file with the `[[ERROR:...]]` in place); 2 a usage error (an unknown
 subcommand or option, an option without its value). Warnings go to standard error and do not change the status.
 `buildabook(1)` has the table and the reason for 0/1/2 over the sysexits codes.
 
@@ -139,7 +139,7 @@ The pipeline is one source, one document, one pass:
 
     chapters/*.md + outline.txt + filemap.txt
           |
-    buildabook typst   parse the outline, number it, resolve every {{token}},
+    buildabook typst   parse the outline, number it, resolve every [[token]],
           |            and emit rendered/book.typ
     typst compile rendered/book.typ   ->   the PDF
 
@@ -247,9 +247,9 @@ Limitations
 * **Five-digit UUIDs.** Each entry is addressed by a five-digit UUID. That is a finite namespace, and the writer
   must look up a UUID rather than a number when writing a reference. The
   `number_map.csv` is the look-up aid.
-* **Sections need their token for page refs.** A `{{page:...}}` reference to a
+* **Sections need their token for page refs.** A `[[page:...]]` reference to a
   section requires that section's heading to carry its token
-  (`## {{ s:id02104 }} — Title`), because that token is what plants the page
+  (`## [[ s:id02104 ]] — Title`), because that token is what plants the page
   marker.
 * **One document per book or volume.** A book is one Typst document. A set of books is one outline with `v:`
   rows, and each volume is its own document (see Volumes in `LANGUAGE.md`).

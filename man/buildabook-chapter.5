@@ -1,0 +1,108 @@
+.TH BUILDABOOK-CHAPTER 5 "2026-12-24" "buildabook 0.1.0" "File Formats"
+.
+.SH NAME
+buildabook-chapter \- the text of a buildabook chapter file: tokens, escapes and code
+.
+.SH DESCRIPTION
+A chapter file is Markdown in UTF\-8.  buildabook replaces its
+.I tokens
+before Typst sees the text; everything else is passed on as it is.  The format is read by parsers generated from
+.IR grammars/chapter_tokens.hbnf .
+Nothing is refused but text that is not UTF\-8: what is none of the things below is text.
+.
+.SH TOKENS
+A token is
+.BR [[ ,
+a head, a body and
+.BR ]] .
+Blanks and line ends may follow
+.BR [[ .
+The heads are
+.TP
+.BR c: " " p: " " d: " " n: " " u: " " s: " " s2: "... " v: " " f:
+a reference to an entry of the outline
+.RB ( a: " and " k:
+are old forms, and an error)
+.TP
+.B cc:
+a list of chapters
+.TP
+.BR page: " " anchor:
+a page number, and the place it is taken from
+.TP
+.BR ix: " " fn: " " bib: " " cite: " " notes:
+an index marker, a footnote, a bibliography entry, a citation, the notes of a chapter or volume
+.TP
+.BR toc " " toc:all " " notes " " references " " index
+(followed by
+.BR ]] " or " |\fIflag\fR )
+.PP
+.B [[
+followed by anything else is text, so a Markdown link
+.RB ( "[[see](url)]" ),
+.B [[1]]
+and a Typst content block
+.RB ( #box[[x]] )
+need no escape.
+.PP
+The body of a reference is the id, which may be preceded by the id of a volume
+.RB ( c:id00900:id00042 ),
+may carry a slug
+.RB ( id00042\-memory\-model ),
+and may be followed by flags, each after a
+.BR | .
+The flags and what each token renders are in
+.BR buildabook\-outline (5).
+It ends at the first
+.BR ]] .
+The body of
+.BR ix: ", " fn: ", " bib: ", " cite: " and " notes:
+is free text: it may run over lines and end in
+.BR ] ,
+and it ends with the last
+.B ]]
+of its run of
+.BR ] .
+.
+.SH ESCAPE
+A run of backslashes directly before a token is halved; if the run was odd the token is text.
+.PP
+.nf
+\e[[c:id00042]]      the characters [[c:id00042]]
+\e\e[[c:id00042]]     a backslash, then the value of the token
+\e\e\e[[c:id00042]]    a backslash, then the characters [[c:id00042]]
+.fi
+.
+.SH CODE
+Tokens in code are resolved unless code is literal
+.RB ( "literal\-code yes"
+in
+.BR buildabook\-conf (5),
+or
+.BR \-\-literal\-code ).
+Then there are none in:
+.IP \(bu 2
+a fenced block: a line that starts, after at most three blanks, with three or more backticks or tildes, to a line
+that holds as many of the same or more and nothing else (to the end of the file if there is none).  An opener longer
+than five is closed by five or more.
+.IP \(bu 2
+a code span: one, two or three backticks to the next run of as many, on the same line
+.IP \(bu 2
+an HTML comment,
+.B <!\-\-
+to
+.BR \-\-> ,
+except that a
+.B <!\-\-raw\-typst
+comment is Typst and has its tokens outside raw text
+.RB ( `...` )
+and math
+.RB ( $...$ ).
+.PP
+The heading of a chapter or a section gives its title: see
+.BR buildabook\-outline (5).
+.
+.SH SEE ALSO
+.BR buildabook (1),
+.BR buildabook\-outline (5),
+.BR buildabook\-conf (5)

@@ -258,11 +258,11 @@ numbers the figures through the whole book ("Figure 7");
 .BR f:label:Plate|Pl ,
 .BR f:number:roman ,
 .BR f:count:10 .
-.B {{f:id00600}}
+.B [[f:id00600]]
 renders "Figure 5.1",
-.B {{f:id00600|n}}
+.B [[f:id00600|n]]
 renders "5.1" and
-.B {{f:id00600|page}}
+.B [[f:id00600|page]]
 the page of the line of the chapter text that begins with the token (an anchor is planted at the end of that line).  A
 figure has no file of its own and is not in the table of contents.
 .
@@ -293,12 +293,12 @@ A reference is written with the UUID as always, the UUID being unique over the s
 the target is in another volume ("Volume 2, Chapter 1", "Volume 2, \(sc1.1"):
 .PP
 .nf
-{{c:id00003|v}}          always with the volume
-{{c:id00003|local}}      never with the volume
-{{c:id00910:id00003}}    names the volume too (an error if the entry is in another); always with it
-{{v:id00910}}            "Volume 2"; |n "2"; |s "Vol 2"
-{{page:id00202}}         the page, in any volume; {{c:id00003|page}} for a chapter
-{{toc:all}}              the contents of every volume ({{toc}}: of this one)
+[[c:id00003|v]]          always with the volume
+[[c:id00003|local]]      never with the volume
+[[c:id00910:id00003]]    names the volume too (an error if the entry is in another); always with it
+[[v:id00910]]            "Volume 2"; |n "2"; |s "Vol 2"
+[[page:id00202]]         the page, in any volume; [[c:id00003|page]] for a chapter
+[[toc:all]]              the contents of every volume ([[toc]]: of this one)
 .fi
 .PP
 The pages of another volume are known from its page map,
@@ -308,30 +308,22 @@ again while a page map that a reference depends on changes (at most five times; 
 .B ?
 with a warning in the first pass).
 .
+.SH TITLES AND IDS
+The title of a chapter or a section is what stands beside its token in a heading of its file
+.RB ( "# [[c:id00042]] How Memory Works" ).
+The title of the outline is optional and is used only while no heading gives one.
+.PP
+A UUID may carry a slug,
+.BR c:id00042-memory-model :
+lower-case letters and digits joined by single \(lq\-\(rq.  The identity is
+.B id00042
+alone; two slugs of one id are a duplicate, and a reference with another slug than the outline's is a warning.
+.
 .SH ESCAPING
-A backslash before the braces makes them text.  A run of backslashes directly before
-.B {{
-is halved, and if the run was odd the braces are text and nothing is resolved:
-.PP
-.nf
-\e{{c:id00042}}      the characters {{c:id00042}}
-\e\e{{c:id00042}}     a backslash, then the value of the token
-\e\e\e{{c:id00042}}    a backslash, then the characters {{c:id00042}}
-.fi
-.PP
-A backslash anywhere else is left alone.  The escape works in prose and in code, so
-.B {{
-in C, Ada or Typst source can be written:
-.B "int a[2][2] = \e{{1,2},{3,4}};"
-.PP
-The setting
-.B literal-code yes
-in
-.I book.conf
-(or
-.BR \-\-literal-code )
-leaves everything inside fenced code blocks and inline code spans as it is, escapes included; it is off by default so
-that books that resolve tokens in code keep building as they did.
+What a token is, how it is escaped and what
+.B literal\-code
+does:
+.BR buildabook\-chapter (5).
 .
 .SH INDEX, NOTES AND CITATIONS
 In a set of volumes (see
@@ -339,25 +331,25 @@ In a set of volumes (see
 the text may hold index markers, footnotes and citations, collected across all volumes in one run:
 .PP
 .nf
-{{ix:fruit}}  {{ix:fruit!apple}}  {{ix:Z\[u00FC]rich@Zurich}}   an entry, a sub-entry, a sort key after @
-{{ix:pear|see:Fruit}}  {{ix:fruit|seealso:Cooking}}       cross-references
-{{ix:sweetness|start}} ... {{ix:sweetness|end}}           a range of pages
-{{index}}                                                 the whole index, here
-{{fn:the text of a note}}                                 a footnote (numbered per chapter or volume)
-{{notes}}  {{notes:id00001}}                              the notes of the set, or of one chapter or volume
-{{bib:key author=A; title=T; year=1999; place=P; address=URL}}   declares a work
-{{cite:key}}  {{cite:key,key2|p:12}}                      a citation: (Author 1999) or [3]
-{{references}}  {{references|cited}}                      the reference list, with where each is cited
+[[ix:fruit]]  [[ix:fruit!apple]]  [[ix:Z\[u00FC]rich@Zurich]]   an entry, a sub-entry, a sort key after @
+[[ix:pear|see:Fruit]]  [[ix:fruit|seealso:Cooking]]       cross-references
+[[ix:sweetness|start]] ... [[ix:sweetness|end]]           a range of pages
+[[index]]                                                 the whole index, here
+[[fn:the text of a note]]                                 a footnote (numbered per chapter or volume)
+[[notes]]  [[notes:id00001]]                              the notes of the set, or of one chapter or volume
+[[bib:key author=A; title=T; year=1999; place=P; address=URL]]   declares a work
+[[cite:key]]  [[cite:key,key2|p:12]]                      a citation: (Author 1999) or [3]
+[[references]]  [[references|cited]]                      the reference list, with where each is cited
 .fi
 .PP
 The index is collated by sort key, case-insensitive and by bytes, with sub-entries (up to three levels) and a letter
 heading for each initial; each entry lists its pages by volume ("Vol 1: 2, 7; Vol 2: 12"), read from the page maps of the
 volumes, so the numbers are exact once the build has settled.  In the plain Markdown copy an entry lists volume and section
 instead of pages.  The notes, the reference list and the index are printed where
-.B {{notes}}
-.B {{references}}
+.B [[notes]]
+.B [[references]]
 and
-.B {{index}}
+.B [[index]]
 are written; the volume that holds them (the last, as in an encyclopedia) is the notes-and-references volume.  The
 bibliography fields are
 .BR author " (several with"
@@ -383,34 +375,34 @@ reordering the move is ambiguous and the build fails.
 .
 .SH CROSS-REFERENCES
 Chapter files refer to the outline with
-.BI {{ token }}
+.BI [[ token ]]
 and the references are resolved at build time:
 .PP
 .nf
-{{c:id00042}}          "Chapter 42" (or "Warrant 42": the regime at the target)
-{{c:id00042|n}}        "42", the number alone
-{{c:id00042|s}}        the short form, "Ch 42" or "Wt 42"
-{{p:id00100}}          "Part I"
-{{c:id00200}}          "Appendix A" (a chapter under c:label:Appendix)
-{{s:id00300}}          "\(sc3", "\(sc3.2", "Article II": the display of the section
-{{s:id00300|p}}        "3.2": the path without the sign
-{{f:id00600}}          "Figure 5.1"; |n "5.1"
-{{v:id00900}}          "Volume 1"
-{{cc:id00001,id00002}} "Chapters 1 and 2"; add |sort to sort them
-{{d:id02000}}          the title of the division
-{{toc}}                the table of contents
+[[c:id00042]]          "Chapter 42" (or "Warrant 42": the regime at the target)
+[[c:id00042|n]]        "42", the number alone
+[[c:id00042|s]]        the short form, "Ch 42" or "Wt 42"
+[[p:id00100]]          "Part I"
+[[c:id00200]]          "Appendix A" (a chapter under c:label:Appendix)
+[[s:id00300]]          "\(sc3", "\(sc3.2", "Article II": the display of the section
+[[s:id00300|p]]        "3.2": the path without the sign
+[[f:id00600]]          "Figure 5.1"; |n "5.1"
+[[v:id00900]]          "Volume 1"
+[[cc:id00001,id00002]] "Chapters 1 and 2"; add |sort to sort them
+[[d:id02000]]          the title of the division
+[[toc]]                the table of contents
 .fi
 .PP
 The prefix of a token repeats the kind of the UUID, on purpose: a mismatch is a build error, so the prefix is a
 check against a mistyped UUID.  A reference never renders as nothing; a target without label or number falls back
 to its title.  Page numbers are never written by hand:
-.B {{c:id10042|page}}
+.B [[c:id10042|page]]
 or
-.B {{page:id10042}}
+.B [[page:id10042]]
 gives the page where an entry begins, and
-.B {{anchor:id90001}}
+.B [[anchor:id90001]]
 plants an invisible anchor in the prose that
-.B {{page:id90001}}
+.B [[page:id90001]]
 finds.
 .
 .SH ERRORS
