@@ -717,5 +717,28 @@ B uuid s alignment-rules >out.txt 2>&1; expect_has "uuid: with a slug" out.txt '
 expect_status "uuid: a bad slug is a usage error" 2 B uuid s Bad_Slug
 cd "$T"
 
+# -- the titles come from the headings --------------------------------------------------------------------
+new_book "$T/titles"; cd "$T/titles" || exit 1
+printf 'Title: Fixture\nTagline: t\n\nWords.\n' > DESCRIPTION.md
+printf 'c:id00001  Old chapter note\nc:id00002\nc:id00003  Kept\ns:id00004  Old section note\n' > outline.txt
+printf 'id00001:a.md\nid00002:b.md\nid00003:c.md\n' > filemap.txt
+printf '# {{c:id00001}} How Memory Works\n\nSee {{c:id00002}} and {{c:id00001|s}}.\n\n{{toc}}\n' > chapters/a.md
+printf '# {{c:id00002}}: The Second ##\n\n```\n# {{c:id00002}} not a heading\n```\n' > chapters/b.md
+printf '# An untokened heading\n\n## {{s:id00004}} Laying Out the {{c:id00001}} Arena {{ix:arena}}\n' > chapters/c.md
+B number-map >/dev/null 2>&1
+expect_has "titles: the chapter heading wins" number_map.csv 'How Memory Works'
+expect_not "titles: the outline note is not used" number_map.csv 'Old chapter note'
+expect_has "titles: no outline title at all" number_map.csv 'id00002,chapter,The Second,'
+expect_has "titles: an untokened heading leaves the outline title" number_map.csv 'id00003,chapter,Kept,'
+expect_has "titles: a section, references written out, markers dropped" number_map.csv 'Laying Out the Chapter 1 Arena,'
+sed -i 's/{{ix:arena}}//' chapters/c.md
+B typst >out.txt 2>&1
+expect_has "titles: the TOC has the heading" rendered/a.md 'How Memory Works'
+B readme >/dev/null 2>&1; expect_has "titles: README.md" README.md 'Chapter 1: How Memory Works'
+sed -i 's/How Memory Works/How Memory Really Works/' chapters/a.md
+B readme >/dev/null 2>&1; expect_has "titles: rewording the heading rewords the README" README.md 'Chapter 1: How Memory Really Works'
+B typst >/dev/null 2>&1; expect_has "titles: and the TOC" rendered/a.md 'How Memory Really Works'
+cd "$T"
+
 echo "features: $ok passed, $bad failed, $skipped skipped"
 [ "$bad" -eq 0 ]

@@ -566,6 +566,11 @@ package body Build is
    procedure Prepare
      (Q : Request; O : out Outline.Outline_Type; R : out Tokens.Resolver; FM : out Emit.File_Maps.Map);
 
+   --  The titles of the headings in place of the outline's (Titled_Outline says how).
+   procedure Sync_Titles
+     (O : in out Outline.Outline_Type; FM : Emit.File_Maps.Map; Src_Dir : String;
+      Volumes : Volume_Vectors.Vector; Literal_Code : Boolean);
+
    -- ── the registry: the pre-scan of a set, written once and read by every volume's run ─────────────
 
    function Esc (S : String) return String is
@@ -840,7 +845,179 @@ package body Build is
          end;
       end if;
       FM := Build_File_Map (O, Src_Of (Q, To_String (Q.Volume)), Read_Filemap (To_String (Q.Filemap_Path)));
+      Sync_Titles (O, FM, Src_Of (Q, To_String (Q.Volume)), Q.Volumes, Q.Opts.Literal_Code);
+      R.O := O;
    end Prepare;
+
+   --  The title an entry's heading gives it: the heading without the entry's own token, which stands at its start
+   --  or its end, markers (ix, fn, cite, anchor, bib) left out and references written as their designations.
+   --  "" when the heading has no such token or nothing beside it.
+   function Heading_Title
+     (O : Outline.Outline_Type; Segs : Materialize.Segment_Vectors.Vector; At_Seg : Positive) return String is
+
+      --  "Title", "": Title, ": Title", "Title —": the punctuation that joins a token to a title goes with it
+      function Trimmed (S : String; Leading : Boolean) return String is
+         F : Natural := S'First;
+         L : Natural := S'Last;
+         Em : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#94#);
+         En : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#93#);
+      begin
+         loop
+            while F <= L and then S (F) in ' ' | ASCII.HT loop
+               F := F + 1;
+            end loop;
+            while L >= F and then S (L) in ' ' | ASCII.HT loop
+               L := L - 1;
+            end loop;
+            exit when F > L;
+            if Leading and then S (F) in ':' | '.' | '|' | '-' and then F < L and then S (F + 1) = ' ' then
+               F := F + 1;
+            elsif Leading and then F + 2 <= L and then (S (F .. F + 2) = Em or else S (F .. F + 2) = En) then
+               F := F + 3;
+            elsif not Leading and then S (L) in ':' | '|' | '-' and then L > F and then S (L - 1) = ' ' then
+               L := L - 1;
+            elsif not Leading and then L - 2 >= F and then (S (L - 2 .. L) = Em or else S (L - 2 .. L) = En) then
+               L := L - 3;
+            else
+               exit;
+            end if;
+         end loop;
+         return S (F .. L);
+      end Trimmed;
+
+      --  a part of the title: the segments First .. Last
+      function Text_Of (First, Last : Natural) return String is
+         Acc : Unbounded_String;
+      begin
+         for K in First .. Last loop
+            declare
+               Sg : constant Materialize.Segment := Segs (K);
+               B  : constant String := Ada.Strings.Fixed.Trim (To_String (Sg.Text), Ada.Strings.Both);
+               Colon : constant Natural := Ada.Strings.Fixed.Index (B, ":");
+               Pipe  : constant Natural := Ada.Strings.Fixed.Index (B, "|");
+            begin
+               if not Sg.Is_Token then
+                  Append (Acc, Sg.Text);
+               elsif Colon > B'First and then B (B'First) in 'c' | 'p' | 'd' | 'n' | 'u' | 's' | 'v' | 'f'
+                 and then (for all C of B (B'First + 1 .. Colon - 1) => C in '1' .. '9')
+               then
+                  declare
+                     Id : constant String := Outline.Canonical_Id
+                       (Ada.Strings.Fixed.Trim (B (Colon + 1 .. (if Pipe = 0 then B'Last else Pipe - 1)), Ada.Strings.Both));
+                  begin
+                     if O.By_Uuid.Contains (Id) then
+                        Append (Acc, Outline.Display (O.Rows (O.By_Uuid.Element (Id))));
+                     end if;
+                  end;
+               end if;
+            end;
+         end loop;
+         return To_String (Acc);
+      end Text_Of;
+
+      Before : constant String := Ada.Strings.Fixed.Trim (Text_Of (1, At_Seg - 1), Ada.Strings.Both);
+      After  : constant String := Text_Of (At_Seg + 1, Natural (Segs.Length));
+   begin
+      if Before = "" then
+         return Trimmed (After, Leading => True);
+      elsif Ada.Strings.Fixed.Trim (After, Ada.Strings.Both) = "" then
+         return Trimmed (Before, Leading => False);
+      end if;
+      return "";
+   end Heading_Title;
+
+   procedure Sync_Titles
+     (O : in out Outline.Outline_Type; FM : Emit.File_Maps.Map; Src_Dir : String;
+      Volumes : Volume_Vectors.Vector; Literal_Code : Boolean) is
+      UM   : constant Unit_Maps.Map := Unit_Map_Of (O, FM);
+      Done : Materialize.Str_Sets.Set;   -- an entry takes the first heading that gives it a title
+
+      function Dir_Of (Volume : String) return String is
+      begin
+         for V of Volumes loop
+            if To_String (V.Uuid) = Volume and then Length (V.Src_Dir) > 0 then
+               return To_String (V.Src_Dir);
+            end if;
+         end loop;
+         return Src_Dir;
+      end Dir_Of;
+   begin
+      for D of Document_List (O, FM) loop
+         declare
+            Fname : constant String := To_String (D.File);
+            Path  : constant String := Resolve_Path (Dir_Of (To_String (D.Row.Volume)), Fname);
+            Units : constant Materialize.Str_Sets.Set := Units_Of (UM, Fname);
+         begin
+            if not Ends_With (Fname, ".typ") and then Ada.Directories.Exists (Path) then
+               for H of Materialize.Headings (Files.Read (Path)) loop
+                  declare
+                     Segs : constant Materialize.Segment_Vectors.Vector :=
+                       Materialize.Scan (To_String (H.Text), Literal_Code);
+                  begin
+                     for K in 1 .. Natural (Segs.Length) loop
+                        if Segs (K).Is_Token then
+                           declare
+                              B     : constant String := Ada.Strings.Fixed.Trim (To_String (Segs (K).Text), Ada.Strings.Both);
+                              Colon : constant Natural := Ada.Strings.Fixed.Index (B, ":");
+                              Pipe  : constant Natural := Ada.Strings.Fixed.Index (B, "|");
+                              Id    : constant String :=
+                                (if Colon = 0 then "" else Outline.Canonical_Id
+                                   (Ada.Strings.Fixed.Trim (B (Colon + 1 .. (if Pipe = 0 then B'Last else Pipe - 1)), Ada.Strings.Both)));
+                           begin
+                              if Id /= "" and then O.By_Uuid.Contains (Id) and then not Done.Contains (Id) then
+                                 declare
+                                    I : constant Positive := O.By_Uuid.Element (Id);
+                                    E : constant Outline.Row := O.Rows (I);
+                                    Token : constant String := To_String (E.Token);
+                                    --  the token of this entry itself, in a heading of its own file: "c:id" for a unit, "s:id"
+                                    --  or "s2:id" for a section of one
+                                    Own : constant Boolean :=
+                                      B (B'First) = Token (Token'First)
+                                      and then (for all C of B (B'First + 1 .. Colon - 1) => C in '1' .. '9')
+                                      and then (Units.Contains (Id)
+                                                or else (E.K = Outline.Section and then H.Level > 1
+                                                         and then Units.Contains (To_String (E.Parent))));
+                                    Title : constant String := (if Own then Heading_Title (O, Segs, K) else "");
+                                 begin
+                                    if Title /= "" then
+                                       O.Rows (I).Title := To_Unbounded_String (Title);
+                                       Done.Include (Id);
+                                    end if;
+                                 end;
+                              end if;
+                           end;
+                        end if;
+                     end loop;
+                  end;
+               end loop;
+            end if;
+         end;
+      end loop;
+   end Sync_Titles;
+
+   function Titled_Outline (Q : Request) return Outline.Outline_Type is
+      O   : Outline.Outline_Type := Parse_Outline (To_String (Q.Outline_Path));
+      Src : constant String := Src_Of (Q, To_String (Q.Volume));
+   begin
+      if Ada.Directories.Exists (Src) or else O.Has_Volumes then
+         declare
+            FM : constant Emit.File_Maps.Map :=
+              Build_File_Map (O, (if Ada.Directories.Exists (Src) then Src else "."), Read_Filemap (To_String (Q.Filemap_Path)));
+         begin
+            Sync_Titles (O, FM, Src, Q.Volumes, Q.Opts.Literal_Code);
+         end;
+      end if;
+      return O;
+   exception
+      when Build_Error =>
+         --  a file map that does not hang together is reported by the stages that build from it
+         return Parse_Outline (To_String (Q.Outline_Path));
+   end Titled_Outline;
+
+   procedure Write_Number_Map_Titled (Q : Request; Number_Map : String) is
+   begin
+      Emit.Write_Number_Map (Titled_Outline (Q), Number_Map);
+   end Write_Number_Map_Titled;
 
    procedure Render_Book
      (Q        : Request;
@@ -994,16 +1171,16 @@ package body Build is
    end Write_Number_Map_Volume;
 
    procedure Write_Number_Maps
-     (Outline_Path : String; Whole : String; Volumes : Volume_Vectors.Vector; Paths : Path_Vectors.Vector) is
+     (Q : Request; Whole : String; Paths : Path_Vectors.Vector) is
       O : Outline.Outline_Type;
    begin
-      if not Ada.Directories.Exists (Outline_Path) then
-         raise Build_Error with "missing " & Outline_Path & " (needed to write " & Whole & ")";
+      if not Ada.Directories.Exists (To_String (Q.Outline_Path)) then
+         raise Build_Error with "missing " & To_String (Q.Outline_Path) & " (needed to write " & Whole & ")";
       end if;
-      O := Outline.Load (Outline_Path);
+      O := Titled_Outline (Q);
       Emit.Write_Number_Map (O, Whole);
-      for I in 1 .. Natural (Volumes.Length) loop
-         Emit.Write_Number_Map (O, To_String (Paths (I)), To_String (Volumes (I).Uuid));
+      for I in 1 .. Natural (Q.Volumes.Length) loop
+         Emit.Write_Number_Map (O, To_String (Paths (I)), To_String (Q.Volumes (I).Uuid));
       end loop;
    end Write_Number_Maps;
 
@@ -1011,10 +1188,11 @@ package body Build is
      (Outline_Path : String; Src_Dir : String; Filemap_Path : String; Volume : String := "")
       return Document_Vectors.Vector
    is
-      O  : constant Outline.Outline_Type := Parse_Outline (Outline_Path);
+      O  : Outline.Outline_Type := Parse_Outline (Outline_Path);
       FM : constant Emit.File_Maps.Map :=
         Build_File_Map (O, Src_Dir, Read_Filemap (Filemap_Path));
    begin
+      Sync_Titles (O, FM, Src_Dir, Volume_Vectors.Empty_Vector, False);
       return Document_List (O, FM, Volume);
    end Documents;
 

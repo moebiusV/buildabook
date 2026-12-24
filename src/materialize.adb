@@ -219,6 +219,62 @@ package body Materialize is
       return False;
    end Has_Fence;
 
+   function Headings (Text : String) return Heading_Vectors.Vector is
+      Result  : Heading_Vectors.Vector;
+      P       : Natural := Text'First;
+      Fenced_P : Mask_Access := new Mask_Array (Text'Range);
+      Inline_P : Mask_Access := new Mask_Array (Text'Range);
+      Comment : Boolean := False;       -- inside <!-- at the start of the line
+   begin
+      Code_Masks (Text, Fenced_P.all, Inline_P.all);
+      while P <= Text'Last loop
+         declare
+            E : Natural := P;
+            H : Natural := P;
+         begin
+            while E <= Text'Last and then Text (E) /= ASCII.LF loop
+               E := E + 1;
+            end loop;
+            if not Comment and then not Fenced_P (P) then
+               while H < E and then Text (H) = '#' loop
+                  H := H + 1;
+               end loop;
+               if H - P in 1 .. 6 and then H < E and then (Text (H) = ' ' or else Text (H) = ASCII.HT) then
+                  declare
+                     Body_Text : constant String := Strip_WS (Text (H .. E - 1));
+                     Last      : Natural := Body_Text'Last;
+                  begin
+                     while Last >= Body_Text'First and then Body_Text (Last) = '#' loop
+                        Last := Last - 1;
+                     end loop;
+                     --  a closing run of # counts only after a blank
+                     if Last < Body_Text'Last and then Last >= Body_Text'First and then Body_Text (Last) not in ' ' | ASCII.HT then
+                        Last := Body_Text'Last;
+                     end if;
+                     Result.Append
+                       (Heading_Line'(Level => H - P,
+                                      Text  => To_Unbounded_String (Strip_WS (Body_Text (Body_Text'First .. Last)))));
+                  end;
+               end if;
+            end if;
+            --  where the next line starts: inside a comment or not
+            for K in P .. E - 1 loop
+               if not Fenced_P (K) and then not Inline_P (K) then
+                  if not Comment and then K + 3 <= E - 1 and then Text (K .. K + 3) = "<!--" then
+                     Comment := True;
+                  elsif Comment and then K + 2 <= E - 1 and then Text (K .. K + 2) = "-->" then
+                     Comment := False;
+                  end if;
+               end if;
+            end loop;
+            P := E + 1;
+         end;
+      end loop;
+      Free_Mask (Fenced_P);
+      Free_Mask (Inline_P);
+      return Result;
+   end Headings;
+
    function Scan (Text : String; Literal_Code : Boolean; Want_Text : Boolean := True) return Segment_Vectors.Vector is
       --  the code masks are needed only when the text has a fence or the book asks for literal code
       Need_Masks : constant Boolean := Text'Length > 0 and then (Literal_Code or else Has_Fence (Text));

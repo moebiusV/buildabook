@@ -43,6 +43,16 @@ package Materialize is
    --  Want_Text False leaves out the literal text (only the tokens, with their places, are wanted).
    function Scan (Text : String; Literal_Code : Boolean; Want_Text : Boolean := True) return Segment_Vectors.Vector;
 
+   --  The heading lines of a text ("# " to "###### "), outside fenced code and HTML comments: what follows the
+   --  marks, with blanks and a closing run of # taken off.
+   type Heading_Line is record
+      Level : Positive;
+      Text  : Unbounded_String;
+   end record;
+   package Heading_Vectors is new Ada.Containers.Vectors (Positive, Heading_Line);
+
+   function Headings (Text : String) return Heading_Vectors.Vector;
+
    --  The text of a source file as it is rendered: with the sections in outline order (and, for the plain
    --  Markdown copy, without the author's raw Typst).  The pre-scan of a set reads exactly this text, so that
    --  its places agree with the places the rendering finds.

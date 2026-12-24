@@ -1015,7 +1015,7 @@ procedure Buildabook_Cli is
                for V of C.Vols loop
                   Paths.Append (For_Volume (C, To_String (V.Uuid)).Number_Map);
                end loop;
-               Build.Write_Number_Maps (To_String (C.Outline), To_String (C.Number_Map), C.Vols, Paths);
+               Build.Write_Number_Maps (Request_Of (C, "", "book.typ", False), To_String (C.Number_Map), Paths);
                Msg ("wrote " & To_String (C.Number_Map));
                for P of Paths loop
                   Msg ("wrote " & To_String (P));
@@ -1024,7 +1024,7 @@ procedure Buildabook_Cli is
             Ok := True;
             return;
          end if;
-         Build.Write_Number_Map_Only (To_String (C.Outline), To_String (C.Number_Map));
+         Build.Write_Number_Map_Titled (Request_Of (C, "", "book.typ", False), To_String (C.Number_Map));
       exception
          when E : others =>
             Err (Ada.Exceptions.Exception_Message (E));
@@ -1176,7 +1176,7 @@ procedure Buildabook_Cli is
    --  the bindings of the template: the set block of book.conf and the volumes of the outline
    function Set_Bindings (C : Run_Config) return String is
       Cf : Config.Book_Config renames C.Cfg_All;
-      O  : constant Outline.Outline_Type := Build.Parse_Outline (To_String (C.Outline));
+      O  : constant Outline.Outline_Type := Build.Titled_Outline (Request_Of (C, "", "book.typ", False));
       B  : Unbounded_String;
       First_Vol : Boolean := True;
    begin
@@ -1546,7 +1546,7 @@ procedure Buildabook_Cli is
             For_Each (Run_Typst'Access, "typst", C, Ok);
             if Ok and then C.Is_Set and then Argument_Value ("volume", "") = "" then
                begin
-                  Build.Write_Number_Map_Only (To_String (C.Outline), To_String (C.Number_Map));
+                  Build.Write_Number_Map_Titled (Request_Of (C, "", "book.typ", False), To_String (C.Number_Map));
                exception
                   when E : others =>
                      Err (Ada.Exceptions.Exception_Message (E));
@@ -1595,7 +1595,7 @@ procedure Buildabook_Cli is
                end if;
                if Ok then
                   begin
-                     Build.Write_Number_Map_Only (To_String (C.Outline), To_String (C.Number_Map));
+                     Build.Write_Number_Map_Titled (Request_Of (C, "", "book.typ", False), To_String (C.Number_Map));
                   exception
                      when E : others =>
                         Err (Ada.Exceptions.Exception_Message (E));

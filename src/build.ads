@@ -85,6 +85,14 @@ package Build is
    --  and do nothing else.  Raises Build_Error when the outline is missing.
    procedure Write_Number_Map_Only (Outline_Path : String; Number_Map : String);
 
+   --  The outline of Q with the titles of the chapter and section headings in place of its own.  The title of an
+   --  entry is what follows its {{c:id}} or {{s:id}} token in a heading of its file (or precedes it); an entry with no
+   --  file, no such heading or nothing beside the token keeps the title of the outline.
+   function Titled_Outline (Q : Request) return Outline.Outline_Type;
+
+   --  number_map.csv for the whole outline, with the titles of the headings.
+   procedure Write_Number_Map_Titled (Q : Request; Number_Map : String);
+
    --  The summary of a `check` run.
    type Check_Result is record
       Matched   : Natural;   -- outline entries matched to a file
@@ -117,7 +125,7 @@ package Build is
    --  The number map of the whole outline and of each volume (Volumes_Paths: uuid, path pairs), from one parse.
    package Path_Vectors is new Ada.Containers.Vectors (Positive, Unbounded_String);
    procedure Write_Number_Maps
-     (Outline_Path : String; Whole : String; Volumes : Volume_Vectors.Vector; Paths : Path_Vectors.Vector);
+     (Q : Request; Whole : String; Paths : Path_Vectors.Vector);
 
    --  The documents of a book, or of one volume of a set (Volume is its uuid; "" = all): the files of the filemap
    --  that the outline gives a place to, in outline order, once each, with the first entry that names the file (a
