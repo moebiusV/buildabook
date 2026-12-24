@@ -824,7 +824,7 @@ expect_status "grammar: with literal-code" 0 B markdown --literal-code
 expect_has "literal: unknown [[ is text" $F 'T01 [[link](http://x)] [[1]] [[z:b]] Typst #box[[x]] stay.'
 expect_has "literal: the escape" $F 'T05 [[c:id00001]] \1 \[[c:id00001]] \[[link]]'
 expect_has "literal: code spans" $F 'T06 `` a ` [[c:id00001|n]] `` and ``` `` [[c:id00001|n]] ``` and ` unmatched 1'
-expect_has "literal: a comment" $F 'T07 <!-- [[c:id00001|n]] -->'
+expect_has "literal: a comment is not code" $F 'T07 <!-- 1 -->'
 expect_has "literal: a longer fence holds a shorter" $F 'T09 [[c:id00001|n]]'
 expect_has "literal: still inside it" $F 'T10 [[c:id00001|n]]'
 expect_has "literal: an indented ~~~ fence, closed by a longer" $F 'T11 [[c:id00001|n]]'

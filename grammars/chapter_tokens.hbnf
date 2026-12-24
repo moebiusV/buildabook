@@ -7,8 +7,8 @@
 ; refused: what is none of the other things is text.  There are three ways of reading it, one parser each:
 ;
 ;   pieces    tokens, escapes and text: what a token is when code is read like any text
-;   regions   the same, and fenced code, code spans and HTML comments, inside which there are no tokens
-;             (literal-code); the pieces of a region are not looked at
+;   regions   the same, and fenced code and code spans, inside which there are no tokens (literal-code), and
+;             HTML comments, so that nothing in one opens a fence or a span; their tokens are read with pieces
 ;   typst     the inside of a <!--raw-typst ...--> comment: tokens, and Typst raw text and math, inside which
 ;             there are none (literal-code)
 ;

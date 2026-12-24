@@ -336,8 +336,9 @@ characters).  A backslash anywhere else is left alone, also before a `[[` that b
 Tokens in code are resolved like any others, unless the book makes **code literal**: `literal-code yes` in the
 `build` block of `book.conf` (or `--literal-code` on the command line).  Then there are no tokens in fenced code
 blocks (three or more backticks or tildes, closed by as many of the same), in code spans (one to three backticks,
-within a line), in HTML comments, or in the raw text and math of Typst inside a `<!--raw-typst ...-->` comment; the
-rest of such a comment is Typst markup and has its tokens.  Indented code blocks are not recognised.
+within a line), or in the raw text and math of Typst inside a `<!--raw-typst ...-->` comment; the
+rest of such a comment is Typst markup and has its tokens.  An HTML comment is not code: its tokens are resolved
+either way.  Indented code blocks are not recognised.
 
 ### From braces to brackets
 

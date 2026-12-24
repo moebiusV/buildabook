@@ -196,8 +196,8 @@ package body Materialize is
         and then Text (P.First .. P.First + Raw_Open'Length - 1) = Raw_Open;
    end Is_Raw_Typst;
 
-   --  The pieces that the tokens of a text are read from.  With literal code the fences, spans and comments hold
-   --  none, save the raw Typst comments, which are Typst and are read as that.  A file is scanned several times in
+   --  The pieces that the tokens of a text are read from.  With literal code the fences and spans hold none;
+   --  comments are read for tokens all the same, the raw Typst ones as Typst.  A file is scanned several times in
    --  a run (the anchors, the pre-scan of a set, the check or the rendering), so what was read is kept, a few
    --  thousand bytes a chapter, under the SHA-1 of the text; the store is emptied if it grows past Kept_Most.
    package Piece_Maps is new Ada.Containers.Indefinite_Ordered_Maps
@@ -237,6 +237,11 @@ package body Materialize is
          for P of Region_Pieces (Text) loop
             if Is_Raw_Typst (Text, P) then
                for Q of Typst_Pieces (Text (P.First .. P.Last)) loop
+                  Result.Append (Q);
+               end loop;
+            elsif P.Kind = P_Comment then
+               --  a comment is not code: its tokens count
+               for Q of Token_Pieces (Text (P.First .. P.Last)) loop
                   Result.Append (Q);
                end loop;
             else

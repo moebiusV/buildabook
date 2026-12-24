@@ -1,5 +1,8 @@
 2026-12-24  David Walther
 
+	* materialize.adb: literal-code no longer covers HTML comments.  chapter_tokens.hbnf (comment),
+	  man/buildabook-chapter.5, LANGUAGE.md, NEWS, tests/features.sh.
+
 	* titles.ads, titles.adb: new: the titles lint and the titles subcommand.  buildabook_cli.adb: titles,
 	  --force, --dry-run.  build.ads, build.adb: Find_Headings.  outline.ads, outline.adb: Row.Line.
 	  tests/features.sh, tests/scale-gen.py, man/buildabook.1, NEWS.

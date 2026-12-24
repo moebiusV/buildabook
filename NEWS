@@ -5,7 +5,7 @@ buildabook NEWS — user-visible changes
     tools/migrate-tokens.py BOOK (shows the changes; --write makes them), and change by hand any program of the
     book that writes tokens.  A template's markers are // [[FRONT-MATTER]] and // [[HALF-TITLE]].  Only a known
     token opens on [[, so Markdown links and Typst blocks need no escape.
-  * literal-code now covers HTML comments, and raw text and math in <!--raw-typst--> comments, besides fenced code
+  * literal-code now covers raw text and math in <!--raw-typst--> comments, besides fenced code
     and code spans.  A chapter that is not UTF-8 is an error that names the file.
   * Titles come from the chapter and section headings; the outline's titles are optional fallbacks.
   * A build stops when the outline and a heading give one entry different titles (--force builds anyway);

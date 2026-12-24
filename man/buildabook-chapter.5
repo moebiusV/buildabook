@@ -88,16 +88,14 @@ than five is closed by five or more.
 .IP \(bu 2
 a code span: one, two or three backticks to the next run of as many, on the same line
 .IP \(bu 2
-an HTML comment,
-.B <!\-\-
-to
-.BR \-\-> ,
-except that a
+raw text and math of Typst in a
 .B <!\-\-raw\-typst
-comment is Typst and has its tokens outside raw text
+comment: it has its tokens outside raw text
 .RB ( `...` )
 and math
 .RB ( $...$ ).
+.PP
+An HTML comment is not code: its tokens are resolved whether code is literal or not.
 .PP
 The heading of a chapter or a section gives its title: see
 .BR buildabook\-outline (5).
