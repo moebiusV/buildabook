@@ -8,7 +8,7 @@
 ; on into the next line; each line, blank or not, ends with an LF.  (The
 ; engine appends an LF to the file text, so a last line without one parses.)
 ;
-;   content   = prefix [ depth ] ":" uuid [ title ]  c:id00001  Title     s2:id01101  A subsection
+;   content   = prefix [ depth ] ":" uuid [ title ]  c:id00001  Title     s2:id01101-arena  A subsection
 ;   directive = prefix [ depth ] ":" name ":" value  c:label:Warrant|Wt   s2:number:letter
 ;   shift     = "s+" | "s-"                          go down or up one layer of sections, numbering nothing
 ;   name is a fixed keyword set; value is free text (a title with no limit on
@@ -40,8 +40,12 @@ prefix     = 'c' | 'p' | 'a' | 'd' | 'n' | 'u' | 's' | 'v' | 'f'
 ; carry one; the engine refuses it on any prefix but s.
 depth      = 0x31..0x39
 shift_dir  = '+' | '-'
-; a uuid is one token: "id" + digits.  The "id" prefix marks it as a name, not a number.
-uuid       = 'i' 'd' 1*DIGIT
+; a uuid is one token: "id" + digits.  The "id" prefix marks it as a name, not a number.  A slug may follow,
+; "-" and lower-case letters and digits in "-"-joined parts, for the reader: the identity is "id" + digits alone.
+; The token is read as a flat run of characters (so that it stays one string in a file that skips blanks); the
+; engine refuses anything but idNNNNN or idNNNNN-slug.
+uuid       = 'i' 'd' 1*DIGIT *slug_char
+slug_char  = 0x2D | 0x30..0x39 | 0x61..0x7A
 ; free text to end of line: it starts at a visible character (the blanks
 ; before it are white space) and holds anything but LF and CR.
 title      = title_start *title_char

@@ -451,8 +451,8 @@ package body Materialize is
          if I + 2 > B'Last or else B (I) /= ':' or else B (I + 1 .. I + 2) /= "id" then
             return False;
          end if;
-         for K in I + 3 .. B'Last loop
-            if B (K) not in '0' .. '9' then
+         for K in Outline.Canonical_Id (B (I + 1 .. B'Last))'Range loop
+            if K > I + 2 and then B (K) not in '0' .. '9' then
                return False;
             end if;
          end loop;
@@ -461,7 +461,7 @@ package body Materialize is
 
       function Id_Of (B : String) return String is
       begin
-         return "," & B (B'First + Ada.Strings.Fixed.Index (B, ":") .. B'Last) & ",";
+         return "," & Outline.Canonical_Id (B (B'First + Ada.Strings.Fixed.Index (B, ":") .. B'Last)) & ",";
       end Id_Of;
 
       --  inside an HTML comment still open on the line being written (raw Typst: <!--raw-typst ... -->), where a page
@@ -701,7 +701,7 @@ package body Materialize is
                                                    Rest : constant String := Text (K + 4 .. Q - 1);
                                                    Pipe : constant Natural := Ada.Strings.Fixed.Index (Rest, "|");
                                                    Uuid : constant String :=
-                                                     Strip_WS (if Pipe = 0 then Rest else Rest (Rest'First .. Pipe - 1));
+                                                     Outline.Canonical_Id (Strip_WS (if Pipe = 0 then Rest else Rest (Rest'First .. Pipe - 1)));
                                                 begin
                                                    if R.O.By_Uuid.Contains (Uuid)
                                                      and then Units.Contains (To_String (R.O.Rows (R.O.By_Uuid.Element (Uuid)).Parent))
@@ -895,7 +895,7 @@ package body Materialize is
                         Rest : constant String := Tok_Body (Tok_Body'First + 2 .. Tok_Body'Last);
                         Pipe : constant Natural := Ada.Strings.Fixed.Index (Rest, "|");
                         Uuid : constant String :=
-                          Strip_WS (if Pipe = 0 then Rest else Rest (Rest'First .. Pipe - 1));
+                          Outline.Canonical_Id (Strip_WS (if Pipe = 0 then Rest else Rest (Rest'First .. Pipe - 1)));
                      begin
                         if Uuid /= "" and then R.O.By_Uuid.Contains (Uuid) then
                            Marks.Append
@@ -909,7 +909,7 @@ package body Materialize is
                         Rest : constant String := Tok_Body (Tok_Body'First + 2 .. Tok_Body'Last);
                         Pipe : constant Natural := Ada.Strings.Fixed.Index (Rest, "|");
                         Uuid : constant String :=
-                          Strip_WS (if Pipe = 0 then Rest else Rest (Rest'First .. Pipe - 1));
+                          Outline.Canonical_Id (Strip_WS (if Pipe = 0 then Rest else Rest (Rest'First .. Pipe - 1)));
                      begin
                         if Pipe = 0 and then Uuid /= "" and then R.O.By_Uuid.Contains (Uuid)
                           and then not Seen_Fig.Contains (Uuid)

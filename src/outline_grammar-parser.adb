@@ -274,6 +274,45 @@ package body Outline_Grammar.Parser is
          end loop;
          if Cnt < 1 then return 0; end if;
       end;
+      declare
+         Cnt : Natural := 0;
+      begin
+         loop
+            declare
+               Br    : Natural := 0;
+               O     : Natural;
+               Match : Boolean;
+            begin
+               O := 0;
+               Match := True;
+               if Match then
+                  N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                  Match := N > 0 and then (Cp >= 45 and then Cp <= 45);
+                  if Match then O := O + N; end if;
+               end if;
+               if Match and then O > Br then Br := O; end if;
+               O := 0;
+               Match := True;
+               if Match then
+                  N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                  Match := N > 0 and then (Cp >= 48 and then Cp <= 57);
+                  if Match then O := O + N; end if;
+               end if;
+               if Match and then O > Br then Br := O; end if;
+               O := 0;
+               Match := True;
+               if Match then
+                  N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                  Match := N > 0 and then (Cp >= 97 and then Cp <= 122);
+                  if Match then O := O + N; end if;
+               end if;
+               if Match and then O > Br then Br := O; end if;
+               exit when Br = 0;
+               Off := Off + Br;
+               Cnt := Cnt + 1;
+            end;
+         end loop;
+      end;
       return Off;
    end Scan_Hyper_uuid;
 
@@ -1111,7 +1150,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Hyper_COLON (P : in out Parser) return Hyper_COLON_Type is
    begin
-      Enter (P, 26);
+      Enter (P, 27);
       declare
          R : constant Hyper_COLON_Type := Body_Of_Hyper_COLON (P);
       begin
@@ -1135,7 +1174,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Word (P : in out Parser) return Word_Type is
    begin
-      Enter (P, 27);
+      Enter (P, 28);
       declare
          R : constant Word_Type := Body_Of_Word (P);
       begin
@@ -1159,7 +1198,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Int (P : in out Parser) return Int_Type is
    begin
-      Enter (P, 28);
+      Enter (P, 29);
       declare
          R : constant Int_Type := Body_Of_Int (P);
       begin
@@ -1183,7 +1222,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Str (P : in out Parser) return Str_Type is
    begin
-      Enter (P, 29);
+      Enter (P, 30);
       declare
          R : constant Str_Type := Body_Of_Str (P);
       begin
@@ -1211,7 +1250,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Hyper_line_1 (P : in out Parser) return Hyper_line_1_Type is
    begin
-      Enter (P, 30);
+      Enter (P, 31);
       declare
          R : constant Hyper_line_1_Type := Body_Of_Hyper_line_1 (P);
       begin
@@ -1235,7 +1274,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Hyper_content_1 (P : in out Parser) return Hyper_content_1_Type is
    begin
-      Enter (P, 31);
+      Enter (P, 32);
       declare
          R : constant Hyper_content_1_Type := Body_Of_Hyper_content_1 (P);
       begin
@@ -1259,7 +1298,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Hyper_content_2 (P : in out Parser) return Hyper_content_2_Type is
    begin
-      Enter (P, 32);
+      Enter (P, 33);
       declare
          R : constant Hyper_content_2_Type := Body_Of_Hyper_content_2 (P);
       begin
@@ -1283,7 +1322,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Hyper_directive_1 (P : in out Parser) return Hyper_directive_1_Type is
    begin
-      Enter (P, 33);
+      Enter (P, 34);
       declare
          R : constant Hyper_directive_1_Type := Body_Of_Hyper_directive_1 (P);
       begin
@@ -1308,25 +1347,26 @@ package body Outline_Grammar.Parser is
         when 12 => "depth",
         when 13 => "shift_dir",
         when 14 => "uuid",
-        when 15 => "title",
-        when 16 => "title_start",
-        when 17 => "title_char",
-        when 18 => "ws",
-        when 19 => "comment",
-        when 20 => "comment_char",
-        when 21 => "DIGIT",
-        when 22 => "LF",
-        when 23 => "CR",
-        when 24 => "SP",
-        when 25 => "HTAB",
-        when 26 => "COLON",
-        when 27 => "word",
-        when 28 => "int",
-        when 29 => "str",
-        when 30 => "",
+        when 15 => "slug_char",
+        when 16 => "title",
+        when 17 => "title_start",
+        when 18 => "title_char",
+        when 19 => "ws",
+        when 20 => "comment",
+        when 21 => "comment_char",
+        when 22 => "DIGIT",
+        when 23 => "LF",
+        when 24 => "CR",
+        when 25 => "SP",
+        when 26 => "HTAB",
+        when 27 => "COLON",
+        when 28 => "word",
+        when 29 => "int",
+        when 30 => "str",
         when 31 => "",
         when 32 => "",
         when 33 => "",
+        when 34 => "",
         when others => "");
    
    function Render (P : Parser) return String is

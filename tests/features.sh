@@ -685,5 +685,37 @@ if [ $HAVE_TYPST = 1 ] && command -v pdfinfo >/dev/null 2>&1; then
 	cd ..
 fi
 
+# -- slugged ids: idNNNNN-slug is the id idNNNNN --------------------------------------------------------
+new_book "$T/slug"; cd "$T/slug" || exit 1
+cat > outline.txt <<'O'
+c:id00001-alpha  Alpha
+c:id00002  Beta
+s:id00003-first-part  First
+O
+# no filemap: the files are found by the ids in their headings, so their names are free
+printf '# {{c:id00001}} Alpha\n\nSee {{c:id00002-beta}}, {{c:id00001-alpha}}, {{s:id00003}} and {{cc:id00001-alpha,00002}}.\n' > chapters/opening-words.md
+printf '# {{c:id00002-beta}} Beta\n\n## {{s:id00003-first-part}} First\n\n{{anchor:id00009-here}}and {{page:id00009}}\n' > chapters/memory-model.md
+sed -i 's/id00001-alpha,00002/id00001-alpha,id00002/' chapters/opening-words.md
+expect_status "slug: bare and slugged ids build" 0 B typst
+B number-map --number-map nm.csv >/dev/null 2>&1; expect_has "slug: the number map has the id alone" nm.csv "id00001,"
+expect_not "slug: no slug in the number map" nm.csv 'id00001-alpha'
+printf '# {{c:id00001}} Alpha\n\nSee {{c:id00002-gamma}} and {{s:id00003-old-name}}.\n' > chapters/opening-words.md
+expect_status "slug: an outdated slug still builds" 0 B check
+B check >out.txt 2>&1
+expect_has "slug: an outdated slug is a warning" out.txt 'the reference says id00003-old-name and the outline says id00003-first-part'
+expect_not "slug: no warning where the outline has no slug" out.txt 'id00002-gamma and'
+printf 'c:id00001-old  A\nc:id00001-new  B\n' > outline.txt
+B number-map >out.txt 2>&1; expect_has "slug: two slugs of one id are a duplicate" out.txt 'duplicate UUID: id00001'
+printf 'c:id00001-Alpha  A\n' > outline.txt
+B number-map >out.txt 2>&1; expect_has "slug: an upper-case slug is refused" out.txt 'bad id or slug'
+printf 'c:id00001--a  A\n' > outline.txt
+B number-map >out.txt 2>&1; expect_has "slug: a double dash is refused" out.txt 'bad id or slug'
+printf 'c:id00001 - A title that begins with a dash\n' > outline.txt
+expect_status "slug: a title that begins with a dash is a title" 0 B number-map
+printf 'c:id00001-alpha  A\n' > outline.txt
+B uuid s alignment-rules >out.txt 2>&1; expect_has "uuid: with a slug" out.txt 's:id00010-alignment-rules'
+expect_status "uuid: a bad slug is a usage error" 2 B uuid s Bad_Slug
+cd "$T"
+
 echo "features: $ok passed, $bad failed, $skipped skipped"
 [ "$bad" -eq 0 ]

@@ -219,7 +219,7 @@ procedure Buildabook_Cli is
          end;
          I := I + 1;
       end loop;
-      if Positionals > (if Sub = S_Uuid then 1 else 0) then
+      if Positionals > (if Sub = S_Uuid then 2 else 0) then
          raise Usage_Error with "unexpected argument";
       end if;
    end Check_Usage;
@@ -548,7 +548,7 @@ procedure Buildabook_Cli is
       Put_Line ("  check       validate outline + filemap + tokens, emit nothing");
       Put_Line ("  number-map  write number_map.csv only");
       Put_Line ("  markdown    resolve every token, write plain Markdown (no page markers, no raw Typst)");
-      Put_Line ("  uuid [c|p|d|n|u|s|v|f]  print the next free UUID (optionally prefixed)");
+      Put_Line ("  uuid [c|p|d|n|u|s|v|f [slug]]  print the next free UUID (prefixed, slugged)");
       Put_Line ("  readme      rebuild README.md from DESCRIPTION.md + .desc sidecars");
       New_Line;
       Put_Line ("Each stage reports what is missing and what it needs, and a");
@@ -1075,8 +1075,14 @@ procedure Buildabook_Cli is
       Prefix : constant String :=
         (if Ada.Command_Line.Argument_Count >= 2
          then Ada.Command_Line.Argument (2) else "");
+      Slug : constant String :=
+        (if Ada.Command_Line.Argument_Count >= 3 and then Ada.Command_Line.Argument (3) (Ada.Command_Line.Argument (3)'First) /= '-'
+         then Ada.Command_Line.Argument (3) else "");
       Best : Unbounded_String;
    begin
+      if Slug /= "" and then not Outline.Valid_Slug (Slug) then
+         raise Usage_Error with "bad slug '" & Slug & "': lower-case letters and digits, joined by single '-'";
+      end if;
       if Prefix'Length > 0
         and then not (Prefix'Length = 1 and then Prefix (Prefix'First) in 'c' | 'p' | 'd' | 'n' | 'u' | 's' | 'v' | 'f')
       then
@@ -1097,7 +1103,7 @@ procedure Buildabook_Cli is
          Best := To_Unbounded_String (Build.Next_Uuid (To_String (C.Outline), To_String (C.Src)));
       end if;
       if Prefix'Length = 1 then
-         Put_Line (Prefix & ":" & To_String (Best));
+         Put_Line (Prefix & ":" & To_String (Best) & (if Slug = "" then "" else "-" & Slug));
       else
          Put_Line (To_String (Best));
       end if;
@@ -1311,7 +1317,7 @@ procedure Buildabook_Cli is
    --  of each other given the page maps, which every run reads).
    procedure For_Each (Proc : Stage_Proc; Stage_Name : String; C_In : Run_Config; Ok : out Boolean) is
       C : Run_Config := C_In;
-      One : constant String := Argument_Value ("volume", "");
+      One : constant String := Outline.Canonical_Id (Argument_Value ("volume", ""));
       Found : Boolean := False;
       Chosen : Natural := 0;
    begin

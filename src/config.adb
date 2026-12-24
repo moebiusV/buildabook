@@ -7,6 +7,7 @@ with Ada.Directories;
 with Ada.Exceptions;
 
 with Files;
+with Outline;
 with Book_Conf_Grammar;
 with Book_Conf_Grammar.Parser;
 
@@ -176,7 +177,7 @@ package body Config is
                               begin
                                  C.Volumes.Append
                                    (Volume_Config'
-                                      (Uuid          => To_Unbounded_String (To_String (Vi.Hyper_entry.Hyper_key)),
+                                      (Uuid          => To_Unbounded_String (Outline.Canonical_Id (To_String (Vi.Hyper_entry.Hyper_key))),
                                        Slug          => To_Unbounded_String (Block_Text (VB, "slug")),
                                        Src           => To_Unbounded_String (Block_Text (VB, "src")),
                                        Template      => To_Unbounded_String (Block_Text (VB, "template")),

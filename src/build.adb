@@ -100,7 +100,7 @@ package body Build is
                   Colon := Ada.Strings.Fixed.Index (S, ":");
                   if Colon /= 0 then
                      M.Insert
-                       (S (S'First .. Colon - 1), S (Colon + 1 .. S'Last));
+                       (Outline.Canonical_Id (S (S'First .. Colon - 1)), S (Colon + 1 .. S'Last));
                   end if;
                end if;
             end;
@@ -386,8 +386,8 @@ package body Build is
             begin
                if B'Length >= 7 and then B (B'First .. B'First + 6) = "anchor:" then
                   declare
-                     Aid : constant String :=
-                       Ada.Strings.Fixed.Trim (B (B'First + 7 .. B'Last), Ada.Strings.Both);
+                     Aid : constant String := Outline.Canonical_Id
+                       (Ada.Strings.Fixed.Trim (B (B'First + 7 .. B'Last), Ada.Strings.Both));
                   begin
                      if not Is_Id_Uuid (Aid) then
                         raise Build_Error with
@@ -520,8 +520,8 @@ package body Build is
                                  declare
                                     Rest : constant String := B (B'First + 2 .. B'Last);
                                     Pipe : constant Natural := Ada.Strings.Fixed.Index (Rest, "|");
-                                    U    : constant String := Ada.Strings.Fixed.Trim
-                                      ((if Pipe = 0 then Rest else Rest (Rest'First .. Pipe - 1)), Ada.Strings.Both);
+                                    U    : constant String := Outline.Canonical_Id (Ada.Strings.Fixed.Trim
+                                      ((if Pipe = 0 then Rest else Rest (Rest'First .. Pipe - 1)), Ada.Strings.Both));
                                  begin
                                     if O.By_Uuid.Contains (U) then
                                        Section := To_Unbounded_String (U);

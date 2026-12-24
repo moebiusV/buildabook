@@ -153,6 +153,25 @@ package body Tokens is
       end;
    end Generate_Toc;
 
+   --  The id of an id as written in the text, which may carry a slug.  A slug that is not the one the outline gives
+   --  the entry is worth a warning (the text is out of date, or names another entry than it means), never an error.
+   function Key_Of (R : Resolver; Written : String) return String is
+      Id   : constant String := Outline.Canonical_Id (Written);
+      Slug : constant String := Outline.Slug_Of (Written);
+   begin
+      if Slug /= "" and then R.O.By_Uuid.Contains (Id) then
+         declare
+            Have : constant String := To_String (R.O.Rows (R.O.By_Uuid.Element (Id)).Slug);
+         begin
+            if Have /= "" and then Have /= Slug then
+               Pending_Warning := To_Unbounded_String
+                 ("the reference says " & Written & " and the outline says " & Id & "-" & Have);
+            end if;
+         end;
+      end if;
+      return Id;
+   end Key_Of;
+
    -- ── cc: chapter list ─────────────────────────────────────────────────────
 
    function Resolve_Chapter_List
@@ -167,7 +186,7 @@ package body Tokens is
             Part : constant String :=
               (if I = 0 then Uuid_List (Start .. Uuid_List'Last)
                else Uuid_List (Start .. I - 1));
-            U : constant String := Strip_WS (Part);
+            U : constant String := Key_Of (R, Strip_WS (Part));
          begin
             if U /= "" then
                if not R.O.By_Uuid.Contains (U) then
@@ -1106,7 +1125,7 @@ package body Tokens is
 
       if B'Length >= 7 and then B (B'First .. B'First + 6) = "anchor:" then
          declare
-            Aid : constant String := Strip_WS (B (B'First + 7 .. B'Last));
+            Aid : constant String := Key_Of (R, Strip_WS (B (B'First + 7 .. B'Last)));
          begin
             if not R.Anchor_Ids.Contains (Aid) then
                raise Tokens_Error with
@@ -1121,7 +1140,7 @@ package body Tokens is
 
       if B'Length >= 5 and then B (B'First .. B'First + 4) = "page:" then
          declare
-            Ident : constant String := Strip_WS (B (B'First + 5 .. B'Last));
+            Ident : constant String := Key_Of (R, Strip_WS (B (B'First + 5 .. B'Last)));
          begin
             if not R.Anchor_Ids.Contains (Ident)
               and then not R.O.By_Uuid.Contains (Ident)
@@ -1162,6 +1181,8 @@ package body Tokens is
       if To_String (Prefix) = "cc" then
          return Resolve_Chapter_List (R, To_String (Uuid), Has_Flag (Flags, "sort"));
       end if;
+      Uuid := To_Unbounded_String (Key_Of (R, To_String (Uuid)));
+      Vol_Id := To_Unbounded_String (Key_Of (R, To_String (Vol_Id)));
 
       declare
          Kid : constant Outline.Kind := Kind_Of (To_String (Prefix));

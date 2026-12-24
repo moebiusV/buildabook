@@ -24,8 +24,13 @@ package Outline_Grammar is
 
    subtype Hyper_shift_dir_Type is Unbounded_String;
 
-   -- a uuid is one token: "id" + digits.  The "id" prefix marks it as a name, not a number.
+   -- a uuid is one token: "id" + digits.  The "id" prefix marks it as a name, not a number.  A slug may follow,
+   -- "-" and lower-case letters and digits in "-"-joined parts, for the reader: the identity is "id" + digits alone.
+   -- The token is read as a flat run of characters (so that it stays one string in a file that skips blanks); the
+   -- engine refuses anything but idNNNNN or idNNNNN-slug.
    subtype Hyper_uuid_Type is Unbounded_String;
+
+   subtype Hyper_slug_char_Type is Unbounded_String;
 
    -- free text to end of line: it starts at a visible character (the blanks
    -- before it are white space) and holds anything but LF and CR.

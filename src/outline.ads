@@ -23,7 +23,8 @@ package Outline is
    type Row is record
       Token          : Unbounded_String;   -- "c:00001"
       K              : Kind;
-      Uuid           : Unbounded_String;   -- "id00001"
+      Uuid           : Unbounded_String;   -- "id00001", never with a slug
+      Slug           : Unbounded_String;   -- the slug written after the id in the outline ("" = none)
       Title          : Unbounded_String;
       Parent         : Unbounded_String;   -- parent uuid (sections/sub-entries); else ""
       N              : Natural := 0;       -- computed number
@@ -58,6 +59,14 @@ package Outline is
    --  Read, parse, and number an outline file.  Raises Outline_Error on any
    --  malformed line, duplicate uuid, or section before a chapter/division.
    function Load (Path : String) return Outline_Type;
+
+   --  An id may carry a slug, "id00042-memory-model".  The identity is the id alone: Canonical_Id takes a well-formed
+   --  slug off (anything else comes back as it is, so that a message shows what was written), and Slug_Of gives it.
+   function Canonical_Id (S : String) return String;
+   function Slug_Of (S : String) return String;
+
+   --  True for a well-formed slug: parts of lower-case letters and digits joined by single "-".
+   function Valid_Slug (S : String) return Boolean;
 
    --  Render an entry's designation ("Chapter 1", "I", "§3", a title).  The
    --  flags mirror render.py: Number_Only = 'n', Short_Form = 's'.

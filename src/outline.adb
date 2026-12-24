@@ -370,7 +370,51 @@ package body Outline is
       return Strip (T);
    end Title_Of;
 
+   -- ── ids and slugs ────────────────────────────────────────────────────────
+
+   function Valid_Slug (S : String) return Boolean is
+   begin
+      if S = "" or else S (S'First) = '-' or else S (S'Last) = '-' then
+         return False;
+      end if;
+      for K in S'Range loop
+         if S (K) not in 'a' .. 'z' | '0' .. '9' | '-' or else (S (K) = '-' and then S (K - 1) = '-') then
+            return False;
+         end if;
+      end loop;
+      return True;
+   end Valid_Slug;
+
+   --  the position of the "-" that starts a well-formed slug, or 0
+   function Slug_Dash (S : String) return Natural is
+      K : Natural := S'First + 2;
+   begin
+      if S'Length < 5 or else S (S'First .. S'First + 1) /= "id" then
+         return 0;
+      end if;
+      while K <= S'Last and then S (K) in '0' .. '9' loop
+         K := K + 1;
+      end loop;
+      if K = S'First + 2 or else K >= S'Last or else S (K) /= '-' or else not Valid_Slug (S (K + 1 .. S'Last)) then
+         return 0;
+      end if;
+      return K;
+   end Slug_Dash;
+
+   function Canonical_Id (S : String) return String is
+      D : constant Natural := Slug_Dash (S);
+   begin
+      return (if D = 0 then S else S (S'First .. D - 1));
+   end Canonical_Id;
+
+   function Slug_Of (S : String) return String is
+      D : constant Natural := Slug_Dash (S);
+   begin
+      return (if D = 0 then "" else S (D + 1 .. S'Last));
+   end Slug_Of;
+
    -- ── Load ─────────────────────────────────────────────────────────────────
+
 
    function Load (Path : String) return Outline_Type is
       Tree : Outline_Grammar.Hyper_outline_Type;
@@ -496,7 +540,8 @@ package body Outline is
                   C    : Outline_Grammar.Hyper_content_Type renames EG.Hyper_content.all;
                   Ch   : constant Character := Prefix_Char (C.Hyper_prefix);
                   Kid  : constant Kind := Kind_Of (Ch);
-                  Uuid : constant String := To_String (C.Hyper_uuid);
+                  Written : constant String := To_String (C.Hyper_uuid);
+                  Uuid : constant String := Canonical_Id (Written);
                   Dg   : constant Natural := Depth_Of (C.Hyper_content_1);
                   --  the depth of a section: the digit written, else the current layer (a bare s:)
                   Sec_D : constant Depth_Range := (if Ch = 's' then (if Dg = 0 then Layer else Dg) else 1);
@@ -510,12 +555,20 @@ package body Outline is
                      raise Outline_Error with
                        Path & ":" & Dec (I) & ": a depth digit belongs to s only: " & Ch & Dec (Dg) & ":" & Uuid;
                   end if;
+                  --  what is left after the slug is taken off is the id: letters or a lone "-" mean a bad slug
+                  if (for some K in Uuid'First + 2 .. Uuid'Last => Uuid (K) not in '0' .. '9') then
+                     raise Outline_Error with
+                       Path & ":" & Dec (I) & ": bad id or slug '" & Written
+                       & "' (idNNNNN, or idNNNNN-slug: lower-case letters and digits, joined by single '-')";
+                  end if;
+
                   Label := (if St.Has_Label then St.Label
                             else Default_Label (Ch));
 
                   E := (Token          => To_Unbounded_String (Ch & ':' & Uuid),
                         K              => Kid,
                         Uuid           => To_Unbounded_String (Uuid),
+                        Slug           => To_Unbounded_String (Slug_Of (Written)),
                         Title          => Title_Of (C),
                         Parent         => Null_Unbounded_String,
                         N              => 0,
