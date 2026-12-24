@@ -27,3 +27,4 @@
 # Local state
 /.work/
 /dist/
+/tmp/

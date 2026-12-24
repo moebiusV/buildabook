@@ -10,7 +10,8 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 SRC="$HERE/../src"
-TMP=$(mktemp -d)
+mkdir -p "$HERE/../tmp"
+TMP=$(mktemp -d "$HERE/../tmp/regen.XXXXXX")	# never /tmp: it is RAM
 trap 'rm -rf "$TMP"' EXIT
 gen() {			# gen GRAMMAR PACKAGE
 	hbnf "$HERE/$1" --backend=ada --package="$2" ${HBNF_TEMPLATES:+--templates="$HBNF_TEMPLATES"} > "$TMP/$2.out"
