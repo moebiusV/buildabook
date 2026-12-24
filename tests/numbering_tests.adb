@@ -20,7 +20,7 @@ package body Numbering_Tests is
    overriding function Name (T : Test) return Message_String;
    overriding procedure Register_Tests (T : in out Test);
 
-   Outline_Path : constant String := "/tmp/bba-test-outline.txt";
+   Outline_Path : constant String := "tmp/bba-test-outline.txt";
 
    function Load_Outline (Text : String) return Outline.Outline_Type is
    begin

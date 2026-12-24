@@ -5,7 +5,7 @@
 BUILDABOOK=${BUILDABOOK:-./buildabook}
 case $BUILDABOOK in /*) ;; *) BUILDABOOK=$PWD/$BUILDABOOK ;; esac
 HERE=$(cd "$(dirname "$0")" && pwd)
-T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+mkdir -p "$(dirname "$0")/../tmp"; T=$(mktemp -d "$(cd "$(dirname "$0")/.." && pwd)/tmp/test.XXXXXX"); trap 'rm -rf "$T"' EXIT
 ok=0; bad=0
 for d in "$HERE"/nested/*/; do
 	name=$(basename "$d")

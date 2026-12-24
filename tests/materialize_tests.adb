@@ -40,9 +40,9 @@ package body Materialize_Tests is
    --  a table is never cut: the PDF breaks it at the page, the Markdown is just a table
    procedure Test_Table_Split (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
-      Outline_Path : constant String := "/tmp/bba-test-tab-outline.txt";
-      Src_Path     : constant String := "/tmp/bba-test-tab.md";
-      Dst_Path     : constant String := "/tmp/bba-test-tab-out.md";
+      Outline_Path : constant String := "tmp/bba-test-tab-outline.txt";
+      Src_Path     : constant String := "tmp/bba-test-tab.md";
+      Dst_Path     : constant String := "tmp/bba-test-tab-out.md";
       Whole        : constant String := Table (500);
       R            : Tokens.Resolver;
       Errors       : Materialize.Error_List;
@@ -90,8 +90,8 @@ package body Materialize_Tests is
 
    procedure Test_Check_File (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
-      Outline_Path : constant String := "/tmp/bba-test-mcheck-outline.txt";
-      Src_Path     : constant String := "/tmp/bba-test-mcheck.md";
+      Outline_Path : constant String := "tmp/bba-test-mcheck-outline.txt";
+      Src_Path     : constant String := "tmp/bba-test-mcheck.md";
       R            : Tokens.Resolver;
       Errors       : Materialize.Error_List;
    begin

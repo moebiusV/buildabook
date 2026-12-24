@@ -19,7 +19,7 @@ package body Token_Tests is
    overriding function Name (T : Test) return Message_String;
    overriding procedure Register_Tests (T : in out Test);
 
-   Outline_Path : constant String := "/tmp/bba-test-tokens.txt";
+   Outline_Path : constant String := "tmp/bba-test-tokens.txt";
 
    function Resolver return Tokens.Resolver is
       R : Tokens.Resolver;

@@ -22,7 +22,7 @@ package body End_To_End_Tests is
    overriding function Name (T : Test) return Message_String;
    overriding procedure Register_Tests (T : in out Test);
 
-   Dir : constant String := "/tmp/bba-e2e";
+   Dir : constant String := "tmp/bba-e2e";
 
    procedure Write_Fixture is
    begin
@@ -157,7 +157,7 @@ package body End_To_End_Tests is
    --  <slug>.html (by file name without ".md") once that file exists beside the readme.
    procedure Test_Readme_Links (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
-      Rdir : constant String := "/tmp/bba-readme";
+      Rdir : constant String := "tmp/bba-readme";
       Home : constant String := Ada.Directories.Current_Directory;
    begin
       Ada.Directories.Create_Path (Rdir & "/chapters");

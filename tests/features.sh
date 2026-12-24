@@ -8,7 +8,7 @@ BUILDABOOK=${BUILDABOOK:-./buildabook}
 case $BUILDABOOK in /*) ;; *) BUILDABOOK=$PWD/$BUILDABOOK ;; esac
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(dirname "$HERE")
-T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+mkdir -p "$(dirname "$0")/../tmp"; T=$(mktemp -d "$(cd "$(dirname "$0")/.." && pwd)/tmp/test.XXXXXX"); trap 'rm -rf "$T"' EXIT
 ok=0; bad=0; skipped=0
 pass() { ok=$((ok+1)); }
 fail() { echo "FAIL $1"; shift; [ $# -gt 0 ] && echo "$*"; bad=$((bad+1)); }

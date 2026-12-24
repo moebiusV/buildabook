@@ -50,6 +50,7 @@ $(BIN): $(PROJECT) $(wildcard src/*.adb) $(wildcard src/*.ads)
 	$(GPRBUILD) -P $(PROJECT) -p
 
 check: $(BIN)
+	@mkdir -p tmp
 	@if test -d tests && test -n "$$(ls tests/*.adb 2>/dev/null)"; then \
 		$(GPRBUILD) -P tests/tests.gpr -p && ./tests/tests; \
 	else \
