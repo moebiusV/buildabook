@@ -22,10 +22,6 @@ project Buildabook is
 
    package Compiler is
       for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa", "-O2");
-      --  the generated chapter parsers run over every chapter several times: built for speed
-      for Switches ("chapter_pieces-parser.adb") use ("-gnat2022", "-O3", "-gnatp");
-      for Switches ("chapter_regions-parser.adb") use ("-gnat2022", "-O3", "-gnatp");
-      for Switches ("chapter_typst-parser.adb") use ("-gnat2022", "-O3", "-gnatp");
    end Compiler;
 
 end Buildabook;
