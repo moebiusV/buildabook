@@ -3,7 +3,7 @@
 --
 --  This is the port of render.py's Outline class (its _parse/_apply_directive/
 --  display) into Ada, over the hbnf-generated tree (Outline_Grammar).  The
---  display() output feeds the TOC and every {{token}} substitution, so it must
+--  display() output feeds the TOC and every [[token]] substitution, so it must
 --  match render.py byte for byte.
 
 with Ada.Containers.Indefinite_Ordered_Maps;

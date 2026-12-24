@@ -12,8 +12,8 @@ where they were.  This script rewrites a book accordingly:
   * every k entry gets a fresh UUID (the next free ones, after the highest in the outline and the chapters);
   * a run of k lines is wrapped in  s:root:chapter / s:count:1  ...  s:root:section  (a  s:count:M  where
     the minor is not the next number);
-  * every {{k:idNNNNN.M}} token in the .md files of SRC_DIR (with or without blanks or flags) becomes the
-    {{s:idXXXXX}} of its new entry.
+  * every [[k:idNNNNN.M]] token in the .md files of SRC_DIR (with or without blanks or flags) becomes the
+    [[s:idXXXXX]] of its new entry.
 
 --check prints what would change and writes nothing.  The rendered book is the same text, page for page.
 """
@@ -68,14 +68,14 @@ def main(argv):
         if more:
             out.append("s:count:%d" % (sec + 1))
     n = sum(1 for l in lines if kre.match(l))
-    tok = re.compile(r"\{\{(\s*)k:\s*(id\d{5}\.\d+)\s*(\|[^}]*)?\}\}")
+    tok = re.compile(r"\[\[(\s*)k:\s*(id\d{5}\.\d+)\s*(\|[^\]]*)?\]\]")
     changed = 0
     for f, t in texts.items():
         def sub(m):
             key = m.group(2)
             if key not in mapping:
-                sys.exit("%s: {{k:%s}} is not in the outline" % (f, key))
-            return "{{%ss:%s%s}}" % (m.group(1), mapping[key], m.group(3) or "")
+                sys.exit("%s: [[k:%s]] is not in the outline" % (f, key))
+            return "[[%ss:%s%s]]" % (m.group(1), mapping[key], m.group(3) or "")
         t2, c = tok.subn(sub, t)
         if c:
             changed += c

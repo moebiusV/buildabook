@@ -579,7 +579,7 @@ procedure Buildabook_Cli is
       Put_Line ("  --description PATH  book header for the readme (default DESCRIPTION.md)");
       Put_Line ("  --readme PATH       readme output (default README.md)");
       Put_Line ("  --md-out DIR        plain Markdown output (default rendered-md)");
-      Put_Line ("  --literal-code      leave {{ }} in fenced code and code spans as it is");
+      Put_Line ("  --literal-code      leave [[ ]] in fenced code and code spans as it is");
       Put_Line ("  --volume NAME       a set of volumes: this volume only (slug or UUID)");
       New_Line;
       Put_Line ("Exit status: 0 success; 1 an error in the book or the build; 2 a usage error.");
@@ -718,7 +718,7 @@ procedure Buildabook_Cli is
          Tokens.Reset_Foreign_Page_Refs;
       end if;
       if Natural (Errors.Length) /= 0 then
-         --  the book was written, with {{ERROR:...}} where a token did not resolve, but it is not a book
+         --  the book was written, with [[ERROR:...]] where a token did not resolve, but it is not a book
          Err (Ada.Strings.Fixed.Trim (Natural'Image (Natural (Errors.Length)), Ada.Strings.Left)
               & " error(s): " & To_String (C.Out_Dir) & "/book.typ has unresolved tokens");
          Ok := False;

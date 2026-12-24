@@ -40,15 +40,15 @@ package body End_To_End_Tests is
         "id09001:apx.md" & ASCII.LF);
 
       Files.Write (Dir & "/chapters/ch01.md",
-        "# {{c:id00001}} — First Chapter" & ASCII.LF &
+        "# [[c:id00001]] — First Chapter" & ASCII.LF &
         ASCII.LF &
-        "See {{c:id00002}} and {{p:id00100}}." & ASCII.LF);
+        "See [[c:id00002]] and [[p:id00100]]." & ASCII.LF);
 
       Files.Write (Dir & "/chapters/ch02.md",
-        "# {{c:id00002}} — Second Chapter" & ASCII.LF);
+        "# [[c:id00002]] — Second Chapter" & ASCII.LF);
 
       Files.Write (Dir & "/chapters/apx.md",
-        "# {{c:id09001}} — Appendix A" & ASCII.LF);
+        "# [[c:id09001]] — Appendix A" & ASCII.LF);
 
       Files.Write (Dir & "/book.header.typ",
         "// test template" & ASCII.LF &
@@ -109,8 +109,8 @@ package body End_To_End_Tests is
 
       --  Introduce an unresolvable token and re-check.
       Files.Write (Dir & "/chapters/ch02.md",
-        "# {{c:id00002}} — Second Chapter" & ASCII.LF &
-        "See {{c:id09999}}." & ASCII.LF);
+        "# [[c:id00002]] — Second Chapter" & ASCII.LF &
+        "See [[c:id09999]]." & ASCII.LF);
 
       Res := Build.Check
         (Dir & "/outline.txt", Dir & "/chapters", Dir & "/filemap.txt",

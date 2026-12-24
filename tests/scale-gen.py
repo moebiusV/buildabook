@@ -74,20 +74,20 @@ def main():
     for v, (vid, arts) in enumerate(plan):
         sd = os.path.join(d, "v%d" % (v + 1)); os.makedirs(sd, exist_ok=True)
         for (aid, secs, figs, fname) in arts:
-            out = ["# {{c:%s}} — Article" % aid, ""]
-            out.append(para(40) + " see {{c:%s}} and {{s:%s}}%s{{fn:A note %s.}} {{ix:%s}}." %
+            out = ["# [[c:%s]] — Article" % aid, ""]
+            out.append(para(40) + " see [[c:%s]] and [[s:%s]]%s[[fn:A note %s.]] [[ix:%s]]." %
                        (rnd.choice(articles)[1], rnd.choice(sections),
-                        (" and page {{page:%s}}" % rnd.choice(sections)) if page_refs else "", para(4), rnd.choice(terms)))
+                        (" and page [[page:%s]]" % rnd.choice(sections)) if page_refs else "", para(4), rnd.choice(terms)))
             out.append("")
             for (sid, depth) in secs:
-                out.append("%s {{s:%s}} Heading" % ("#" * (depth + 1), sid)); out.append("")
+                out.append("%s [[s:%s]] Heading" % ("#" * (depth + 1), sid)); out.append("")
                 nbytes = max(1, kb * 1024 // max(1, len(secs)))
                 text = []
                 while sum(len(t) for t in text) < nbytes:
-                    text.append(para(60) + " {{ix:%s}} {{c:%s}} {{cite:%s}}." % (rnd.choice(terms), rnd.choice(articles)[1], rnd.choice(bibkeys)))
+                    text.append(para(60) + " [[ix:%s]] [[c:%s]] [[cite:%s]]." % (rnd.choice(terms), rnd.choice(articles)[1], rnd.choice(bibkeys)))
                 out.append("\n\n".join(text)); out.append("")
             for fid in figs:
-                out.append("**{{f:%s}}.** A figure caption %s." % (fid, para(5))); out.append("")
+                out.append("**[[f:%s]].** A figure caption %s." % (fid, para(5))); out.append("")
             if table_rows and v == 0 and aid == arts[0][0]:
                 out.append("| A | B | C |"); out.append("|---|---|---|")
                 for r in range(table_rows):
@@ -95,12 +95,12 @@ def main():
                 out.append("")
             open(os.path.join(sd, fname), "w").write("\n".join(out) + "\n")
     nd = os.path.join(d, "v%d" % (nvol + 1)); os.makedirs(nd, exist_ok=True)
-    open(os.path.join(nd, "notes.md"), "w").write("# {{c:%s}} — Notes\n\n{{notes}}\n" % ids["notes"])
+    open(os.path.join(nd, "notes.md"), "w").write("# [[c:%s]] — Notes\n\n[[notes]]\n" % ids["notes"])
     bib = []
     for i, k in enumerate(bibkeys):
-        bib.append("{{bib:%s author=Author%d, A.; title=Title %s; year=%d; place=City%d; address=http://example.org/%d}}" % (k, i, para(3), 1500 + i % 500, i % 50, i))
-    open(os.path.join(nd, "refs.md"), "w").write("# {{c:%s}} — References\n\n%s\n\n{{references}}\n" % (ids["refs"], "\n".join(bib)))
-    open(os.path.join(nd, "index.md"), "w").write("# {{c:%s}} — Index\n\n{{index}}\n" % ids["index"])
+        bib.append("[[bib:%s author=Author%d, A.; title=Title %s; year=%d; place=City%d; address=http://example.org/%d]]" % (k, i, para(3), 1500 + i % 500, i % 50, i))
+    open(os.path.join(nd, "refs.md"), "w").write("# [[c:%s]] — References\n\n%s\n\n[[references]]\n" % (ids["refs"], "\n".join(bib)))
+    open(os.path.join(nd, "index.md"), "w").write("# [[c:%s]] — Index\n\n[[index]]\n" % ids["index"])
     open(os.path.join(d, "outline.txt"), "w").write("\n".join(outline) + "\n")
     open(os.path.join(d, "filemap.txt"), "w").write("\n".join(filemap) + "\n")
     conf = ['title "Synthetic"', 'build {', '  template template.typ', '  html-template html.typ', '}', 'set {', '  title "The Synthetic Encyclopaedia"', '  author "Generator"', '  year 2026', '  contents volumes', '}', 'volumes {']

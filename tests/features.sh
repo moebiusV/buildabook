@@ -1,6 +1,6 @@
 #!/bin/sh
 # features.sh -- end-to-end tests of the book-level features: the exit status of every stage (EXIT STATUS in
-# buildabook(1)), the plain Markdown copy, the {{ }} escape and the literal-code option, the order of the
+# buildabook(1)), the plain Markdown copy, the [[ escape and the literal-code option, the order of the
 # sections, figures, and two volumes that cite each other (sections, statement-level sections, pages).
 # Run by `make check`.  BUILDABOOK names the program (default ./buildabook).  Needs typst for the PDF tests
 # (they are counted as skipped, and said so, when typst is missing).
@@ -41,8 +41,8 @@ c:id00001  Alpha
 c:id00002  Beta
 O
 printf 'id00001:a.md\nid00002:b.md\n' > filemap.txt
-printf '# {{c:id00001}} Alpha\n\nSee {{c:id00002}}.\n' > chapters/a.md
-printf '# {{c:id00002}} Beta\n' > chapters/b.md
+printf '# [[c:id00001]] Alpha\n\nSee [[c:id00002]].\n' > chapters/a.md
+printf '# [[c:id00002]] Beta\n' > chapters/b.md
 expect_status "typst ok" 0 B typst
 expect_status "check ok" 0 B check
 expect_status "number-map ok" 0 B number-map
@@ -56,7 +56,7 @@ expect_status "stray argument is a usage error" 2 B typst extra
 expect_status "bad uuid prefix is a usage error" 2 B uuid x
 expect_status "missing outline is an error in the book" 1 B typst --outline nothing.txt
 expect_status "missing sources is an error" 1 B check --src nothing
-printf '# {{c:id00001}} Alpha\n\nSee {{c:id09999}}.\n' > chapters/a.md
+printf '# [[c:id00001]] Alpha\n\nSee [[c:id09999]].\n' > chapters/a.md
 expect_status "typst fails on an unresolved token" 1 B typst
 B typst >"$T/out.txt" 2>&1; expect_has "the error names file and line" "$T/out.txt" "chapters/a.md:3: UUID not in outline: c:id09999"
 expect_status "check fails on an unresolved token" 1 B check
@@ -70,9 +70,9 @@ expect_status "a malformed book.conf is an error" 1 B typst
 if [ $HAVE_TYPST = 1 ]; then
 	cd "$T"; new_book "$D"; cd "$D" || exit 1
 	printf 'c:id00001  Alpha\nc:id00002  Beta\n' > outline.txt; printf 'id00001:a.md\nid00002:b.md\n' > filemap.txt
-	printf '# {{c:id00001}} Alpha\n\nSee {{c:id00002}}.\n' > chapters/a.md; printf '# {{c:id00002}} Beta\n' > chapters/b.md
+	printf '# [[c:id00001]] Alpha\n\nSee [[c:id00002]].\n' > chapters/a.md; printf '# [[c:id00002]] Beta\n' > chapters/b.md
 	expect_status "the whole build ok (no cover is only skipped)" 0 B
-	printf '# {{c:id00002}} Beta\n\n<!--raw-typst #nonexistentfunction() -->\n' > chapters/b.md
+	printf '# [[c:id00002]] Beta\n\n<!--raw-typst #nonexistentfunction() -->\n' > chapters/b.md
 	expect_status "a typst compile failure is an error" 1 B
 else skipped=$((skipped+2)); fi
 
@@ -94,27 +94,27 @@ s:id00702  Another
 O
 printf 'id00001:a.md\nid00700:b.md\n' > filemap.txt
 cat > chapters/a.md <<'E'
-# {{c:id00001}} Alpha
+# [[c:id00001]] Alpha
 
-See {{s:id00102}}, {{s:id00701}}, {{s:id00702}}, {{f:id00300}}, {{f:id00300|n}}, page {{page:id00001}}.
-{{anchor:id00500}}
+See [[s:id00102]], [[s:id00701]], [[s:id00702]], [[f:id00300]], [[f:id00300|n]], page [[page:id00001]].
+[[anchor:id00500]]
 
-## {{s:id00101}} One
+## [[s:id00101]] One
 
 | a | b |
 |---|---|
 | 1 | 2 |
 
-**{{f:id00300}}.** A figure.
+**[[f:id00300]].** A figure.
 
-## {{s:id00102}} Two
+## [[s:id00102]] Two
 E
-printf '# {{c:id00700}} App\n\n## {{s:id00701}} X\n\n## {{s:id00702}} Y\n' > chapters/b.md
+printf '# [[c:id00700]] App\n\n## [[s:id00701]] X\n\n## [[s:id00702]] Y\n' > chapters/b.md
 mkdir -p rendered; printf 'id00001,3\n' > rendered/pages.csv   # (only used by sets; a plain book has no page map)
 B markdown >"$T/out.txt" 2>&1; st=$?
 # a book without volumes has no page map: the page reference must fail the plain copy, clearly
 if [ $st -eq 1 ] && grep -q "no page number is known" "$T/out.txt"; then pass; else fail "markdown: a page reference without a page map must fail" "$(cat "$T/out.txt")"; fi
-sed -i 's/, page {{page:id00001}}//' chapters/a.md
+sed -i 's/, page \[\[page:id00001\]\]//' chapters/a.md
 expect_status "markdown without page refs" 0 B markdown
 expect_has "numbers are real" rendered-md/a.md "See §2, §A.1, Section A.2, Figure 1.1, 1.1."
 expect_not "no raw typst" rendered-md/a.md "raw-typst"
@@ -131,33 +131,34 @@ expect_not "empty prefix has no sign" number_map.csv "§"
 D=$T/esc; cd "$T"; new_book "$D"; cd "$D" || exit 1
 printf 'c:id00001  Alpha\n' > outline.txt; printf 'id00001:a.md\n' > filemap.txt
 cat > chapters/a.md <<'E'
-# {{c:id00001}} Alpha
+# [[c:id00001]] Alpha
 
-Prose \{{c:id00001}} and \\{{c:id00001}} and \\\{{c:id00001}}.
+Prose \[[c:id00001]] and \\[[c:id00001]] and \\\[[c:id00001]].
 
-Inline `{{c:id00001}}` and ``a {{c:id00001}} b``.
+Inline `[[c:id00001]]` and ``a [[c:id00001]] b``.
 
 ```c
 int a[2][2] = {{1,2},{3,4}};
 ```
 
 ~~~ada
-X : T := (others => {{c:id00001}});
+X : T := (others => [[c:id00001]]);
 ~~~
 E
-B markdown >"$T/out.txt" 2>&1; st=$?
-if [ $st -eq 1 ] && grep -q "Invalid token" "$T/out.txt"; then pass; else fail "without literal-code a {{ in code is a token (and here an error)" "$(cat "$T/out.txt")"; fi
+expect_status "without literal-code a token in code is a token" 0 B markdown
+expect_has "and it is resolved" rendered-md/a.md 'Inline `Chapter 1` and ``a Chapter 1 b``.'
 expect_status "markdown with --literal-code" 0 B markdown --literal-code
-expect_has "escaped braces" rendered-md/a.md 'Prose {{c:id00001}} and \Chapter 1 and \{{c:id00001}}.'
-expect_has "inline code kept" rendered-md/a.md 'Inline `{{c:id00001}}` and ``a {{c:id00001}} b``.'
+expect_has "escaped braces" rendered-md/a.md 'Prose [[c:id00001]] and \Chapter 1 and \[[c:id00001]].'
+expect_has "inline code kept" rendered-md/a.md 'Inline `[[c:id00001]]` and ``a [[c:id00001]] b``.'
 expect_has "c code kept" rendered-md/a.md 'int a[2][2] = {{1,2},{3,4}};'
-expect_has "ada code kept" rendered-md/a.md 'others => {{c:id00001}}'
+expect_has "ada code kept" rendered-md/a.md 'others => [[c:id00001]]'
 printf 'title "x"\nbuild {\n  literal-code yes\n}\n' > book.conf
 expect_status "literal-code in book.conf" 0 B markdown
 # the escape works without the option too
-printf '# {{c:id00001}} Alpha\n\nWrite \\{{c:id00001}}.\n\n```c\nx = \\{{1,2},{3,4}};\n```\n' > chapters/a.md
+printf '# [[c:id00001]] Alpha\n\nWrite \\[[c:id00001]].\n\n```c\nx = {{1,2},{3,4}};\n```\n\n{{c:id00001}} is text, [[c:id00001]] is not.\n' > chapters/a.md
 rm book.conf; B markdown >/dev/null 2>&1
-expect_has "escape inside code without the option" rendered-md/a.md 'x = {{1,2},{3,4}};'
+expect_has "braces in code are text" rendered-md/a.md 'x = {{1,2},{3,4}};'
+expect_has "the old token form is text" rendered-md/a.md '{{c:id00001}} is text, Chapter 1 is not.'
 
 # -- M6: sections in outline order --------------------------------------------------------------------------
 D=$T/ord; cd "$T"; new_book "$D"; cd "$D" || exit 1
@@ -172,23 +173,23 @@ s:id00104  Three
 O
 printf 'id00001:a.md\n' > filemap.txt
 cat > chapters/a.md <<'E'
-# {{c:id00001}} Alpha
+# [[c:id00001]] Alpha
 
 Preamble.
 
-## {{s:id00104}} Three
+## [[s:id00104]] Three
 
 Third.
 
-## {{s:id00101}} One
+## [[s:id00101]] One
 
 First.
 
-## {{s:id00102}} Two
+## [[s:id00102]] Two
 
 Second.
 
-### {{s:id00103}} Two A
+### [[s:id00103]] Two A
 
 Sub.
 E
@@ -201,10 +202,10 @@ grep -n '^## \|^### ' rendered-md/a.md | sed 's/^[0-9]*://' | tr '\n' '|' > "$T/
 if [ "$(cat "$T/heads.txt")" = '## §1 One|## §2 Two|### §2.1 Two A|## §3 Three|' ]; then pass; else fail "reorder: headings in the output" "$(cat "$T/heads.txt")"; fi
 expect_has "preamble stays on top" rendered-md/a.md "Preamble."
 # in order: no warning, no change
-printf '# {{c:id00001}} Alpha\n\n## {{s:id00101}} One\n\nx\n\n## {{s:id00102}} Two\n' > chapters/a.md
+printf '# [[c:id00001]] Alpha\n\n## [[s:id00101]] One\n\nx\n\n## [[s:id00102]] Two\n' > chapters/a.md
 B markdown >"$T/out.txt" 2>&1; expect_not "no warning when in order" "$T/out.txt" "warning"
 # the same heading twice and out of order: cannot be moved, fails clearly
-printf '# {{c:id00001}} Alpha\n\n## {{s:id00102}} Two\n\n## {{s:id00101}} One\n\n## {{s:id00102}} Two\n' > chapters/a.md
+printf '# [[c:id00001]] Alpha\n\n## [[s:id00102]] Two\n\n## [[s:id00101]] One\n\n## [[s:id00102]] Two\n' > chapters/a.md
 expect_status "a section with two headings out of order fails" 1 B markdown
 
 # -- the a: kind is gone: an error that says so, and tools/a2c.py ports a book ----------------------------------
@@ -221,7 +222,7 @@ a:id00102  Third annex
 c:label:Item
 c:id00004  Four
 O
-mkdir -p chapters; printf '# {{c:id00001}} One\n\nSee {{a:id00101}} and {{ a:id00102|n }}.\n' > chapters/a.md
+mkdir -p chapters; printf '# [[c:id00001]] One\n\nSee [[a:id00101]] and [[ a:id00102|n ]].\n' > chapters/a.md
 expect_status "an a: row is an error" 1 B number-map
 B number-map >"$T/out.txt" 2>&1; expect_has "the error says what to do" "$T/out.txt" "the a: kind is gone"
 if command -v python3 >/dev/null 2>&1; then
@@ -229,7 +230,7 @@ if command -v python3 >/dev/null 2>&1; then
 	expect_has "a2c --check left the file" outline.txt "a:id00100"
 	expect_status "a2c" 0 python3 "$ROOT/tools/a2c.py" outline.txt chapters
 	expect_not "no a: rows are left" outline.txt "a:id"
-	expect_has "the tokens are ported" chapters/a.md "See {{c:id00101}} and {{ c:id00102|n }}."
+	expect_has "the tokens are ported" chapters/a.md "See [[c:id00101]] and [[ c:id00102|n ]]."
 	expect_status "the ported outline builds" 0 B number-map
 	tr -d '\r' < number_map.csv | awk -F, 'NR>1 {print $1 "=" $8}' | tr '\n' ' ' > "$T/r.txt"
 	# the appendices keep their Annex label and letters, counting on across the division; the chapters go on from 3 and 4 with their own label
@@ -266,31 +267,31 @@ s:id00202  Statement
 O
 printf 'id00001:a1.md\nid00002:a2.md\nid00003:b1.md\n' > filemap.txt
 cat > vol1/chapters/a1.md <<'E'
-# {{c:id00001}} Alpha
+# [[c:id00001]] Alpha
 
-Cites {{c:id00003}}, {{s:id00201}}, statement {{s:id00202}}, page {{page:id00202}} of {{v:id00910}}; local {{s:id00102}}, forced {{s:id00102|v}}, bare {{s:id00201|local}}.
+Cites [[c:id00003]], [[s:id00201]], statement [[s:id00202]], page [[page:id00202]] of [[v:id00910]]; local [[s:id00102]], forced [[s:id00102|v]], bare [[s:id00201|local]].
 
-## {{s:id00101}} First
+## [[s:id00101]] First
 
-Anchor here. {{anchor:id00500}}
+Anchor here. [[anchor:id00500]]
 
 <!--raw-typst #pagebreak()-->
 
-## {{s:id00102}} Second
+## [[s:id00102]] Second
 
-### {{s:id00103}} Nested
+### [[s:id00103]] Nested
 E
-printf '<!--raw-typst #pagebreak()-->\n\n# {{c:id00002}} Beta\n\nPage {{c:id00003|page}} of {{v:id00910}}, named: {{c:id00910:id00003}}, {{toc:all}}\n' > vol1/chapters/a2.md
+printf '<!--raw-typst #pagebreak()-->\n\n# [[c:id00002]] Beta\n\nPage [[c:id00003|page]] of [[v:id00910]], named: [[c:id00910:id00003]], [[toc:all]]\n' > vol1/chapters/a2.md
 cat > vol2/chapters/b1.md <<'E'
-# {{c:id00003}} Gamma
+# [[c:id00003]] Gamma
 
-Cites {{c:id00001}}, {{s:id00102}}, statement-level {{s:id00103}}, page {{page:id00500}} of {{v:id00900}}, page {{c:id00002|page}}.
+Cites [[c:id00001]], [[s:id00102]], statement-level [[s:id00103]], page [[page:id00500]] of [[v:id00900]], page [[c:id00002|page]].
 
 <!--raw-typst #pagebreak()-->
 
-## {{s:id00201}} Cited
+## [[s:id00201]] Cited
 
-### {{s:id00202}} Statement
+### [[s:id00202]] Statement
 E
 expect_status "two volumes build (the pages settle)" 0 B
 for f in set-one.pdf set-two.pdf rendered/set-one.pages.csv rendered/set-two.pages.csv number_map.csv set-one-number_map.csv set-two-number_map.csv rendered/set-one/book.typ rendered/set-two/book.typ; do
@@ -318,7 +319,7 @@ expect_status "check of the set" 0 B check
 B markdown >/dev/null 2>&1; expect_has "markdown of vol 1: real page numbers" rendered-md/set-one/a1.md "page 2 of Volume 2"
 expect_not "markdown of vol 1: no raw typst" rendered-md/set-one/a1.md "raw-typst"
 # a reference naming the wrong volume is an error
-printf '# {{c:id00003}} Gamma\n\n{{c:id00900:id00003}}\n' > vol2/chapters/b1.md
+printf '# [[c:id00003]] Gamma\n\n[[c:id00900:id00003]]\n' > vol2/chapters/b1.md
 expect_status "a token naming the wrong volume fails" 1 B typst
 else skipped=$((skipped+17)); fi
 
@@ -361,48 +362,48 @@ c:id00006  Index
 O
 printf 'id00001:fruit.md\nid00002:veg.md\nid00003:cooking.md\nid00004:notes.md\nid00005:refs.md\nid00006:index.md\n' > filemap.txt
 cat > v1/fruit.md <<'E'
-# {{c:id00001}} — Fruit
+# [[c:id00001]] — Fruit
 
-Fruit is grown{{fn:Mostly on trees.}} everywhere {{ix:fruit}}. See {{c:id00003}} and {{s:id00201}}.
+Fruit is grown[[fn:Mostly on trees.]] everywhere [[ix:fruit]]. See [[c:id00003]] and [[s:id00201]].
 
-## {{s:id00101}} Apples
+## [[s:id00101]] Apples
 
-The apple {{ix:apple}} {{ix:fruit!apple@apple}} is well known{{fn:Malus domestica.}} {{cite:knuth74}}.
+The apple [[ix:apple]] [[ix:fruit!apple@apple]] is well known[[fn:Malus domestica.]] [[cite:knuth74]].
 
 <!--raw-typst #pagebreak()-->
 
-## {{s:id00102}} Pears
+## [[s:id00102]] Pears
 
-Pears {{ix:pear|see:Fruit}} are sweet {{ix:sweetness|start}}and juicy.{{ix:sweetness|end}} {{cite:smith99,knuth74a}}
+Pears [[ix:pear|see:Fruit]] are sweet [[ix:sweetness|start]]and juicy.[[ix:sweetness|end]] [[cite:smith99,knuth74a]]
 E
-printf '# {{c:id00002}} — Vegetables\n\n<!--raw-typst #pagebreak()-->\n\nVegetables {{ix:vegetable}} are green {{ix:Zürich@Zurich}}.{{fn:A second note: chapter 2 restarts the numbers.}}\n' > v1/veg.md
+printf '# [[c:id00002]] — Vegetables\n\n<!--raw-typst #pagebreak()-->\n\nVegetables [[ix:vegetable]] are green [[ix:Zürich@Zurich]].[[fn:A second note: chapter 2 restarts the numbers.]]\n' > v1/veg.md
 cat > v2/cooking.md <<'E'
-# {{c:id00003}} — Cooking
+# [[c:id00003]] — Cooking
 
-Cooking {{ix:cooking}} apples {{ix:apple}} is covered in {{c:id00001}}, {{s:id00102}}; page {{page:id00102}} of {{v:id00900}}.{{fn:Baking is the main topic.}}
+Cooking [[ix:cooking]] apples [[ix:apple]] is covered in [[c:id00001]], [[s:id00102]]; page [[page:id00102]] of [[v:id00900]].[[fn:Baking is the main topic.]]
 
 <!--raw-typst #pagebreak()-->
 
-## {{s:id00201}} Baking
+## [[s:id00201]] Baking
 
-Baking {{ix:cooking!baking}} is an art {{cite:smith99}}.{{ix:fruit|seealso:Cooking}}
+Baking [[ix:cooking!baking]] is an art [[cite:smith99]].[[ix:fruit|seealso:Cooking]]
 
 | Hdr | B |
 |-----|---|
 E
 python3 -c "
 for i in range(300): print('| row%d | cell %d |' % (i, i))" >> v2/cooking.md
-printf '# {{c:id00004}} — Notes\n\n{{notes}}\n' > v3/notes.md
+printf '# [[c:id00004]] — Notes\n\n[[notes]]\n' > v3/notes.md
 cat > v3/refs.md <<'E'
-# {{c:id00005}} — References
+# [[c:id00005]] — References
 
-{{bib:knuth74 author=Knuth, Donald E.; title=Structured programming; year=1974; place=New York; publisher=ACM; address=https://doi.org/10.1145/356635.356640}}
-{{bib:knuth74a author=Knuth, Donald E.; title=Another paper; year=1974; place=Boston}}
-{{bib:smith99 author=Smith, Jane and Doe, John and Roe, Richard; title=A treatise on baking; year=1999; place=Paris}}
+[[bib:knuth74 author=Knuth, Donald E.; title=Structured programming; year=1974; place=New York; publisher=ACM; address=https://doi.org/10.1145/356635.356640]]
+[[bib:knuth74a author=Knuth, Donald E.; title=Another paper; year=1974; place=Boston]]
+[[bib:smith99 author=Smith, Jane and Doe, John and Roe, Richard; title=A treatise on baking; year=1999; place=Paris]]
 
-{{references}}
+[[references]]
 E
-printf '# {{c:id00006}} — Index\n\n{{index}}\n' > v3/index.md
+printf '# [[c:id00006]] — Index\n\n[[index]]\n' > v3/index.md
 expect_status "a set of three volumes builds, with its title page" 0 B
 for f in demo-1.pdf demo-2.pdf demo-3.pdf set3.pdf rendered/set/book.typ; do
 	if [ -f "$f" ]; then pass; else fail "set: $f was not made"; fi
@@ -450,11 +451,11 @@ B set --print-set-html-template > "$T/st.txt"; if cmp -s "$T/st.txt" "$ROOT/temp
 expect_status "the set title page as html" 0 B set --with-html
 if [ -f set3.html ]; then pass; else fail "set3.html was not made"; fi
 # errors: a citation of a key nobody declared
-printf '# {{c:id00005}} — References\n\n{{references}} {{cite:nobody}}\n' > v3/refs.md
+printf '# [[c:id00005]] — References\n\n[[references]] [[cite:nobody]]\n' > v3/refs.md
 expect_status "an undeclared citation fails" 1 B typst
-printf '# {{c:id00005}} — References\n\n{{references}}\n{{bib:a author=X; bogus=1}}\n' > v3/refs.md
+printf '# [[c:id00005]] — References\n\n[[references]]\n[[bib:a author=X; bogus=1]]\n' > v3/refs.md
 expect_status "an unknown bibliography field fails" 1 B check
-printf '# {{c:id00005}} — References\n\n{{bib:knuth74 author=K; title=T; year=1974}}{{bib:knuth74a author=K; title=U; year=1974}}{{bib:smith99 author=S; title=V; year=1999}}\n{{references}}\n' > v3/refs.md
+printf '# [[c:id00005]] — References\n\n[[bib:knuth74 author=K; title=T; year=1974]][[bib:knuth74a author=K; title=U; year=1974]][[bib:smith99 author=S; title=V; year=1999]]\n[[references]]\n' > v3/refs.md
 expect_status "--jobs 1 builds the same" 0 B typst --jobs 1
 else skipped=$((skipped+38)); fi
 
@@ -469,9 +470,9 @@ set {
 C
 printf 'v:id00900  One\nc:id00001  A\nc:id00002  B\nc:id00003  Refs\n' > outline.txt
 printf 'id00001:a.md\nid00002:b.md\nid00003:r.md\n' > filemap.txt
-printf '# {{c:id00001}} A\n\nSee {{cite:zed99,abe01|p:4}}.{{fn:One.}}\n' > chapters/a.md
-printf '# {{c:id00002}} B\n\nAgain {{cite:abe01}}.{{fn:Two.}}\n' > chapters/b.md
-printf '# {{c:id00003}} Refs\n\n{{bib:zed99 author=Zed, Z.; title=Last; year=1999}}{{bib:abe01 author=Abe, A.; title=First; year=2001}}\n\n{{notes}}\n\n{{references}}\n' > chapters/r.md
+printf '# [[c:id00001]] A\n\nSee [[cite:zed99,abe01|p:4]].[[fn:One.]]\n' > chapters/a.md
+printf '# [[c:id00002]] B\n\nAgain [[cite:abe01]].[[fn:Two.]]\n' > chapters/b.md
+printf '# [[c:id00003]] Refs\n\n[[bib:zed99 author=Zed, Z.; title=Last; year=1999]][[bib:abe01 author=Abe, A.; title=First; year=2001]]\n\n[[notes]]\n\n[[references]]\n' > chapters/r.md
 expect_status "numbered set: markdown" 0 B markdown
 expect_has "numbered citations, numbers from the sorted list" rendered-md/*/a.md "See [2, 1, p. 4]."
 expect_has "numbered citation in a second chapter" rendered-md/*/b.md "Again [1]."
@@ -493,7 +494,7 @@ else skipped=$((skipped+5)); fi
 # -- heading matching without a filemap: the token in the first heading names the file (an id of any length) -------
 D=$T/head; cd "$T"; new_book "$D"; cd "$D" || exit 1
 printf 'c:id0000001  One\nc:id00002  Two\nc:id000010  Ten\n' > outline.txt
-printf '# {{c:id0000001}} One\n' > chapters/x.md; printf '# {{c:id00002}} Two\n' > chapters/y.md; printf '# {{c:id000010}} Ten\n' > chapters/z.md
+printf '# [[c:id0000001]] One\n' > chapters/x.md; printf '# [[c:id00002]] Two\n' > chapters/y.md; printf '# [[c:id000010]] Ten\n' > chapters/z.md
 expect_status "files matched by the token in the first heading (ids of 5 to 9 digits)" 0 B typst
 if [ -f rendered/x.md ] && [ -f rendered/y.md ] && [ -f rendered/z.md ]; then pass; else fail "heading matching: files missing"; fi
 expect_has "the long id is in the book" rendered/book.typ 'token: "c:id0000001"'
@@ -517,9 +518,9 @@ id00102:02_second.md
 id00201:09_extra.md
 id00202:10_more.md
 F
-printf '# {{c:id00001}}\n' > chapters/00_intro.md; printf '# {{c:id00101}}\n' > chapters/01_first.md
-printf '# {{c:id00102}}\n' > chapters/02_second.md; printf '# {{c:id00201}}\n' > chapters/09_extra.md
-printf '# {{c:id00202}}\n' > chapters/10_more.md; printf '# Jacket\n' > chapters/jacket.md
+printf '# [[c:id00001]]\n' > chapters/00_intro.md; printf '# [[c:id00101]]\n' > chapters/01_first.md
+printf '# [[c:id00102]]\n' > chapters/02_second.md; printf '# [[c:id00201]]\n' > chapters/09_extra.md
+printf '# [[c:id00202]]\n' > chapters/10_more.md; printf '# Jacket\n' > chapters/jacket.md
 printf 'Title: A Book\nTagline: t\nCreation-Date: 2026-01-01\n\nProse.\n' > DESCRIPTION.md
 desc() { printf 'Title: %s\nCreation-Date: 2026-01-0%s\nLast-Modified: 2026-02-0%s\nTagline: %s\n' "$2" "$3" "$3" "$4" > "chapters/$1.desc"; }
 desc 00_intro.md "Introduction: The Question" 1 "tag intro"
@@ -556,8 +557,8 @@ expect_has "readme: an unplaced file with no title in its sidecar is listed unde
 # -- page references: the |cf flag and the xref-pages of the build block ----------------------------------
 D=$T/cf; cd "$T"; new_book "$D"; cd "$D" || exit 1
 printf 'c:id00001  Alpha\ns:id00101  Part one\nc:id00002  Beta\n' > outline.txt; printf 'id00001:a.md\nid00002:b.md\n' > filemap.txt
-printf '# {{c:id00001}} Alpha\n\n## {{s:id00101}} Part one\n\nSee {{c:id00002|cf}} and ({{c:id00002|cf}}) and {{c:id00002|n|cf}}.\n' > chapters/a.md
-printf '# {{c:id00002}} Beta\n\nBack to {{c:id00001|cf}}.\n' > chapters/b.md
+printf '# [[c:id00001]] Alpha\n\n## [[s:id00101]] Part one\n\nSee [[c:id00002|cf]] and ([[c:id00002|cf]]) and [[c:id00002|n|cf]].\n' > chapters/a.md
+printf '# [[c:id00002]] Beta\n\nBack to [[c:id00001|cf]].\n' > chapters/b.md
 B typst >/dev/null 2>&1
 expect_has "cf: a parenthetical with the lead word and the page" rendered/a.md 'See (cf. Chapter 2, page <!--raw-typst #pageof("id00002")-->) and'
 expect_has "cf: inside parentheses there is no second pair" rendered/a.md 'and (cf. Chapter 2, page <!--raw-typst #pageof("id00002")-->) and 2.'
@@ -568,7 +569,7 @@ B markdown >/dev/null 2>&1
 expect_has "cf: the plain Markdown copy has the bare reference" rendered-md/b.md 'Back to Chapter 1.'
 # xref-pages: every plain reference in prose carries its page, once to a paragraph; not in headings,
 # not the chapter of "Chapter 1 §1", not a possessive; inside parentheses the page follows a comma
-Q="'"; printf '# {{c:id00001}} Alpha\n\n## {{s:id00101}} Part one\n\nSee {{c:id00002}} and again {{c:id00002}}; ({{c:id00002|n}} and {{s:id00101}}); {{c:id00001}}%ss rule.\n\nNext paragraph: {{c:id00002}} (via {{c:id00001}}); see {{c:id00001}} {{s:id00101}}.\n' "$Q" > chapters/a.md
+Q="'"; printf '# [[c:id00001]] Alpha\n\n## [[s:id00101]] Part one\n\nSee [[c:id00002]] and again [[c:id00002]]; ([[c:id00002|n]] and [[s:id00101]]); [[c:id00001]]%ss rule.\n\nNext paragraph: [[c:id00002]] (via [[c:id00001]]); see [[c:id00001]] [[s:id00101]].\n' "$Q" > chapters/a.md
 printf 'title "Fixture"\nbuild {\n  template template.typ\n  xref-pages yes\n}\n' > book.conf
 B typst >/dev/null 2>&1
 expect_has "xref-pages: a reference carries its page" rendered/a.md 'See Chapter 2 (page <!--raw-typst #pageof("id00002")-->) and again Chapter 2;'
@@ -579,7 +580,7 @@ expect_has "xref-pages: the next paragraph pages it again" rendered/a.md 'Next p
 expect_not "xref-pages: not in a heading" rendered/a.md '## §1 (page'
 expect_has "xref-pages: after text inside parentheses" rendered/a.md '(via Chapter 1, page'
 expect_not "xref-pages: not in the chapter heading" rendered/a.md '# Chapter 1 (page'
-printf '# {{c:id00001}} Alpha\n\n<!--raw-typst #box(render("raw {{c:id00002}} here"))-->\n' > chapters/a.md
+printf '# [[c:id00001]] Alpha\n\n<!--raw-typst #box(render("raw [[c:id00002]] here"))-->\n' > chapters/a.md
 B typst >/dev/null 2>&1
 expect_has "xref-pages: not inside raw Typst" rendered/a.md 'raw Chapter 2 here'
 
@@ -663,7 +664,7 @@ if [ $HAVE_TYPST = 1 ] && command -v pdfinfo >/dev/null 2>&1; then
 	rm book.conf
 	printf 'c:id00001  Alpha\n' > outline.txt
 	printf 'id00001:a.md\n' > filemap.txt
-	printf '# {{c:id00001}} Alpha\n\nBody text.\n' > chapters/a.md
+	printf '# [[c:id00001]] Alpha\n\nBody text.\n' > chapters/a.md
 	cp template.typ book.header.typ
 	B typst >out.txt 2>&1
 	expect_not "watermark: none without a block" rendered/book.typ 'set page(foreground'
@@ -693,13 +694,13 @@ c:id00002  Beta
 s:id00003-first-part  First
 O
 # no filemap: the files are found by the ids in their headings, so their names are free
-printf '# {{c:id00001}} Alpha\n\nSee {{c:id00002-beta}}, {{c:id00001-alpha}}, {{s:id00003}} and {{cc:id00001-alpha,00002}}.\n' > chapters/opening-words.md
-printf '# {{c:id00002-beta}} Beta\n\n## {{s:id00003-first-part}} First\n\n{{anchor:id00009-here}}and {{page:id00009}}\n' > chapters/memory-model.md
+printf '# [[c:id00001]] Alpha\n\nSee [[c:id00002-beta]], [[c:id00001-alpha]], [[s:id00003]] and [[cc:id00001-alpha,00002]].\n' > chapters/opening-words.md
+printf '# [[c:id00002-beta]] Beta\n\n## [[s:id00003-first-part]] First\n\n[[anchor:id00009-here]]and [[page:id00009]]\n' > chapters/memory-model.md
 sed -i 's/id00001-alpha,00002/id00001-alpha,id00002/' chapters/opening-words.md
 expect_status "slug: bare and slugged ids build" 0 B typst
 B number-map --number-map nm.csv >/dev/null 2>&1; expect_has "slug: the number map has the id alone" nm.csv "id00001,"
 expect_not "slug: no slug in the number map" nm.csv 'id00001-alpha'
-printf '# {{c:id00001}} Alpha\n\nSee {{c:id00002-gamma}} and {{s:id00003-old-name}}.\n' > chapters/opening-words.md
+printf '# [[c:id00001]] Alpha\n\nSee [[c:id00002-gamma]] and [[s:id00003-old-name]].\n' > chapters/opening-words.md
 expect_status "slug: an outdated slug still builds" 0 B check
 B check >out.txt 2>&1
 expect_has "slug: an outdated slug is a warning" out.txt 'the reference says id00003-old-name and the outline says id00003-first-part'
@@ -722,22 +723,95 @@ new_book "$T/titles"; cd "$T/titles" || exit 1
 printf 'Title: Fixture\nTagline: t\n\nWords.\n' > DESCRIPTION.md
 printf 'c:id00001  Old chapter note\nc:id00002\nc:id00003  Kept\ns:id00004  Old section note\n' > outline.txt
 printf 'id00001:a.md\nid00002:b.md\nid00003:c.md\n' > filemap.txt
-printf '# {{c:id00001}} How Memory Works\n\nSee {{c:id00002}} and {{c:id00001|s}}.\n\n{{toc}}\n' > chapters/a.md
-printf '# {{c:id00002}}: The Second ##\n\n```\n# {{c:id00002}} not a heading\n```\n' > chapters/b.md
-printf '# An untokened heading\n\n## {{s:id00004}} Laying Out the {{c:id00001}} Arena {{ix:arena}}\n' > chapters/c.md
+printf '# [[c:id00001]] How Memory Works\n\nSee [[c:id00002]] and [[c:id00001|s]].\n\n[[toc]]\n' > chapters/a.md
+printf '# [[c:id00002]]: The Second ##\n\n```\n# [[c:id00002]] not a heading\n```\n' > chapters/b.md
+printf '# An untokened heading\n\n## [[s:id00004]] Laying Out the [[c:id00001]] Arena [[ix:arena]]\n' > chapters/c.md
 B number-map >/dev/null 2>&1
 expect_has "titles: the chapter heading wins" number_map.csv 'How Memory Works'
 expect_not "titles: the outline note is not used" number_map.csv 'Old chapter note'
 expect_has "titles: no outline title at all" number_map.csv 'id00002,chapter,The Second,'
 expect_has "titles: an untokened heading leaves the outline title" number_map.csv 'id00003,chapter,Kept,'
 expect_has "titles: a section, references written out, markers dropped" number_map.csv 'Laying Out the Chapter 1 Arena,'
-sed -i 's/{{ix:arena}}//' chapters/c.md
+sed -i 's/\[\[ix:arena\]\]//' chapters/c.md
 B typst >out.txt 2>&1
 expect_has "titles: the TOC has the heading" rendered/a.md 'How Memory Works'
 B readme >/dev/null 2>&1; expect_has "titles: README.md" README.md 'Chapter 1: How Memory Works'
 sed -i 's/How Memory Works/How Memory Really Works/' chapters/a.md
 B readme >/dev/null 2>&1; expect_has "titles: rewording the heading rewords the README" README.md 'Chapter 1: How Memory Really Works'
 B typst >/dev/null 2>&1; expect_has "titles: and the TOC" rendered/a.md 'How Memory Really Works'
+cd "$T"
+
+# -- what is a token and what is not (grammars/chapter_tokens.hbnf) ---------------------------------------
+new_book "$T/gram"; cd "$T/gram" || exit 1
+printf 'c:id00001  Alpha\n' > outline.txt; printf 'id00001:a.md\n' > filemap.txt
+cat > chapters/a.md <<'E'
+# [[c:id00001]] Alpha
+
+T01 [[link](http://x)] [[1]] [[z:b]] Typst #box[[x]] stay.
+T02 {{c:id00001}} is text.
+T03 [[[c:id00001|n]]] and [see [[c:id00001|n]]](u).
+T04 [[ c:id00001|n ]] with blanks.
+T05 \[[c:id00001]] \\[[c:id00001|n]] \\\[[c:id00001]] \[[link]]
+T06 `` a ` [[c:id00001|n]] `` and ``` `` [[c:id00001|n]] ``` and ` unmatched [[c:id00001|n]]
+T07 <!-- [[c:id00001|n]] -->
+T08 <!--raw-typst
+[[c:id00001|n]] `[[c:id00001|n]]` $[[c:id00001|n]]$
+-->
+
+````
+```
+T09 [[c:id00001|n]]
+```
+T10 [[c:id00001|n]]
+````
+
+  ~~~
+T11 [[c:id00001|n]]
+~~~~
+
+T12 [[c:id00001|n]] after the fences.
+
+```typst
+T13 [[c:id00001|n]]
+```
+T14 [[c:id00001|n]]
+
+```
+T15 never closed [[c:id00001|n]]
+E
+expect_status "grammar: without literal-code" 0 B markdown
+F=rendered-md/a.md
+expect_has "grammar: unknown [[ is text" $F 'T01 [[link](http://x)] [[1]] [[z:b]] Typst #box[[x]] stay.'
+expect_has "grammar: {{ is text" $F 'T02 {{c:id00001}} is text.'
+expect_has "grammar: a token beside brackets" $F 'T03 [1] and [see 1](u).'
+expect_has "grammar: blanks inside" $F 'T04 1 with blanks.'
+expect_has "grammar: the escape" $F 'T05 [[c:id00001]] \1 \[[c:id00001]] \[[link]]'
+expect_has "grammar: code resolves" $F 'T06 `` a ` 1 `` and ``` `` 1 ``` and ` unmatched 1'
+expect_has "grammar: a comment resolves" $F 'T07 <!-- 1 -->'
+expect_has "grammar: a fence resolves" $F 'T09 1'
+expect_status "grammar: with literal-code" 0 B markdown --literal-code
+expect_has "literal: unknown [[ is text" $F 'T01 [[link](http://x)] [[1]] [[z:b]] Typst #box[[x]] stay.'
+expect_has "literal: the escape" $F 'T05 [[c:id00001]] \1 \[[c:id00001]] \[[link]]'
+expect_has "literal: code spans" $F 'T06 `` a ` [[c:id00001|n]] `` and ``` `` [[c:id00001|n]] ``` and ` unmatched 1'
+expect_has "literal: a comment" $F 'T07 <!-- [[c:id00001|n]] -->'
+expect_has "literal: a longer fence holds a shorter" $F 'T09 [[c:id00001|n]]'
+expect_has "literal: still inside it" $F 'T10 [[c:id00001|n]]'
+expect_has "literal: an indented ~~~ fence, closed by a longer" $F 'T11 [[c:id00001|n]]'
+expect_has "literal: after the fences" $F 'T12 1 after the fences.'
+expect_has "literal: a typst fence" $F 'T13 [[c:id00001|n]]'
+expect_has "literal: after the typst fence" $F 'T14 1'
+expect_has "literal: an unclosed fence runs to the end" $F 'T15 never closed [[c:id00001|n]]'
+B typst --literal-code >/dev/null 2>&1
+expect_has "literal: raw typst markup has tokens, raw and math do not" rendered/a.md '1 `[[c:id00001|n]]` $[[c:id00001|n]]$'
+# CRLF, a footnote over two lines that ends in a bracket, a qualified slugged reference, and text that is not UTF-8
+printf 'v:id00900  V\nc:id00001  Alpha\ns:id00002  S\n' > outline.txt
+printf 'title "x"\nbuild {\n  template template.typ\n}\nvolumes {\n  id00900 {\n    slug v\n    src chapters\n  }\n}\n' > book.conf
+printf '# [[c:id00001]] Alpha\r\n\r\n## [[s:id00002]] S\r\n\r\nA[[fn:two\r\nlines [1]]] B [[c:id00900:id00001-alpha|n]]\r\n\r\n[[notes]]\r\n' > chapters/a.md
+expect_status "grammar: CRLF, a multi-line footnote, a qualified slugged reference" 0 B typst --volume id00900
+expect_has "grammar: the footnote body ends with its bracket" rendered/v/a.md 'lines [1]'
+printf '# [[c:id00001]] Alpha\n\n\351 [[c:id00001]]\n' > chapters/a.md
+B check >out.txt 2>&1; expect_has "grammar: not UTF-8 is said, with the file" out.txt 'chapters/a.md'
+expect_has "grammar: not UTF-8 is said" out.txt 'not valid UTF-8'
 cd "$T"
 
 echo "features: $ok passed, $bad failed, $skipped skipped"

@@ -74,18 +74,18 @@ package body Materialize_Tests is
       end Flat;
       BT : constant Character := '`';
    begin
-      Assert (Flat ("a {{c:id1}} b", False) = "a <c:id1> b", "a token");
-      Assert (Flat ("a \{{c:id1}} b", False) = "a {{c:id1}} b", "an escaped brace pair is text");
-      Assert (Flat ("a \\{{c:id1}} b", False) = "a \<c:id1> b", "two backslashes: one backslash, then a token");
-      Assert (Flat ("a \\\{{x}} b", False) = "a \{{x}} b", "three: one backslash, then text");
+      Assert (Flat ("a [[c:id1]] b", False) = "a <c:id1> b", "a token");
+      Assert (Flat ("a \[[c:id1]] b", False) = "a [[c:id1]] b", "an escaped brace pair is text");
+      Assert (Flat ("a \\[[c:id1]] b", False) = "a \<c:id1> b", "two backslashes: one backslash, then a token");
+      Assert (Flat ("a \\\[[c:x]] b", False) = "a \[[c:x]] b", "three: one backslash, then text");
       Assert (Flat ("a \n b", False) = "a \n b", "a backslash elsewhere is untouched");
-      Assert (Flat ("{{x", False) = "{{x", "an unclosed brace pair is text");
-      Assert (Flat (BT & "{{x}}" & BT & " {{y}}", False) = BT & "<x>" & BT & " <y>", "code resolves by default");
-      Assert (Flat (BT & "{{x}}" & BT & " {{y}}", True) = BT & "{{x}}" & BT & " <y>", "an inline span is literal when asked");
-      Assert (Flat ("```" & ASCII.LF & "{{x}}" & ASCII.LF & "```" & ASCII.LF & "{{y}}", True)
-              = "```" & ASCII.LF & "{{x}}" & ASCII.LF & "```" & ASCII.LF & "<y>", "a fence is literal when asked");
-      Assert (Flat (BT & BT & "a ` {{x}}" & BT & BT & " {{y}}", True)
-              = BT & BT & "a ` {{x}}" & BT & BT & " <y>", "a double-backtick span holds a single one");
+      Assert (Flat ("[[c:x", False) = "[[c:x", "an unclosed brace pair is text");
+      Assert (Flat (BT & "[[c:x]]" & BT & " [[c:y]]", False) = BT & "<c:x>" & BT & " <c:y>", "code resolves by default");
+      Assert (Flat (BT & "[[c:x]]" & BT & " [[c:y]]", True) = BT & "[[c:x]]" & BT & " <c:y>", "an inline span is literal when asked");
+      Assert (Flat ("```" & ASCII.LF & "[[c:x]]" & ASCII.LF & "```" & ASCII.LF & "[[c:y]]", True)
+              = "```" & ASCII.LF & "[[c:x]]" & ASCII.LF & "```" & ASCII.LF & "<c:y>", "a fence is literal when asked");
+      Assert (Flat (BT & BT & "a ` [[c:x]]" & BT & BT & " [[c:y]]", True)
+              = BT & BT & "a ` [[c:x]]" & BT & BT & " <c:y>", "a double-backtick span holds a single one");
    end Test_Scan;
 
    procedure Test_Check_File (T : in out Test_Case'Class) is
@@ -99,9 +99,9 @@ package body Materialize_Tests is
       R.O := Outline.Load (Outline_Path);
 
       Files.Write (Src_Path,
-        "# {{c:id00001}} — Title" & ASCII.LF &
+        "# [[c:id00001]] — Title" & ASCII.LF &
         ASCII.LF &
-        "See {{c:id09999}}." & ASCII.LF);
+        "See [[c:id09999]]." & ASCII.LF);
 
       Materialize.Check_File (R, Src_Path, Errors);
 

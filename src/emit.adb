@@ -168,7 +168,7 @@ package body Emit is
       package Str_Sets is new Ada.Containers.Indefinite_Ordered_Sets (String);
 
       Header_Raw : constant String := Files.Read (Template_Path);
-      Ht_Pos     : constant Natural := Ada.Strings.Fixed.Index (Header_Raw, "// {{HALF-TITLE}}");
+      Ht_Pos     : constant Natural := Ada.Strings.Fixed.Index (Header_Raw, "// [[HALF-TITLE]]");
       --  the half-title of a volume goes where the template has the marker, else before the first chapter
       Header     : constant String :=
         (if Half_Title /= "" and then Ht_Pos > 0
@@ -195,7 +195,7 @@ package body Emit is
       --  before the body-page switch.  Templates without front matter simply
       --  omit the marker, and front-matter calls (if any) fall through before
       --  the body calls.
-      Fm_Marker : constant String := "// {{FRONT-MATTER}}";
+      Fm_Marker : constant String := "// [[FRONT-MATTER]]";
    begin
       for I in 1 .. Natural (O.Rows.Length) loop
          declare

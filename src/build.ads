@@ -86,7 +86,7 @@ package Build is
    procedure Write_Number_Map_Only (Outline_Path : String; Number_Map : String);
 
    --  The outline of Q with the titles of the chapter and section headings in place of its own.  The title of an
-   --  entry is what follows its {{c:id}} or {{s:id}} token in a heading of its file (or precedes it); an entry with no
+   --  entry is what follows its [[c:id]] or [[s:id]] token in a heading of its file (or precedes it); an entry with no
    --  file, no such heading or nothing beside the token keeps the title of the outline.
    function Titled_Outline (Q : Request) return Outline.Outline_Type;
 

@@ -371,13 +371,17 @@ package body Build is
         and then (for all K in S'First + 2 .. S'Last => S (K) in '0' .. '9');
    end Is_Id_Uuid;
 
-   --  Register {{anchor:ID}} tokens so {{page:ID}} can validate against them,
+   --  Register [[anchor:ID]] tokens so [[page:ID]] can validate against them,
    --  matching render.py's register_anchors checks: a well-formed idNNNNN that
    --  neither collides with an outline entry nor repeats another anchor.  Volume is the volume the file is in.
    procedure Register_Anchors
      (R : in out Tokens.Resolver; Src_Path : String; Text : String;
       Literal_Code : Boolean := False; Volume : String := "") is
    begin
+      --  most files have no anchor at all
+      if Ada.Strings.Fixed.Index (Text, "anchor:") = 0 then
+         return;
+      end if;
       for Sg of Materialize.Scan (Text, Literal_Code, Want_Text => False) loop
          if Sg.Is_Token then
             declare
@@ -410,6 +414,9 @@ package body Build is
             end;
          end if;
       end loop;
+   exception
+      when E : Materialize.Text_Error =>
+         raise Build_Error with Src_Path & ": " & Ada.Exceptions.Exception_Message (E);
    end Register_Anchors;
 
    --  the page maps: <Pages_Dir>/<slug>.pages.csv of each volume, "id,page" lines
@@ -480,6 +487,14 @@ package body Build is
      (R : in out Tokens.Resolver; O : Outline.Outline_Type; FM : Emit.File_Maps.Map; UM : Unit_Maps.Map;
       Q : Request; Errors : in out Materialize.Error_List; Warnings : in out Materialize.Error_List) is
       Notes : Natural := 0;
+
+      function Scanned (Path, Text : String; Literal_Code : Boolean) return Materialize.Segment_Vectors.Vector is
+      begin
+         return Materialize.Scan (Text, Literal_Code, Want_Text => False);
+      exception
+         when E : Materialize.Text_Error =>
+            raise Build_Error with Path & ": " & Ada.Exceptions.Exception_Message (E);
+      end Scanned;
    begin
       R.Notes_Per_Volume := Q.Notes_Per_Volume;
       R.Cite_Numbered := Q.Cite_Numbered;
@@ -511,7 +526,7 @@ package body Build is
                      Src  : constant Unbounded_String := Materialize.Source_Text (R, Path, Units, Q.Opts, Dummy_E, Dummy_W);
                      Text : String renames Files.Chars (Src) (1 .. Length (Src));
                   begin
-                     for Sg of Materialize.Scan (Text, Q.Opts.Literal_Code, Want_Text => False) loop
+                     for Sg of Scanned (Path, Text, Q.Opts.Literal_Code) loop
                         if Sg.Is_Token then
                            declare
                               B : constant String := Ada.Strings.Fixed.Trim (To_String (Sg.Text), Ada.Strings.Both);
@@ -555,11 +570,11 @@ package body Build is
       end loop;
       if Notes > 0 and then not R.Seen_Notes_Token then
          Warnings.Append (To_Unbounded_String
-           ("there are footnotes but no {{notes}} token anywhere: the notes are not printed (put {{notes}} in the notes volume)"));
+           ("there are footnotes but no [[notes]] token anywhere: the notes are not printed (put [[notes]] in the notes volume)"));
       end if;
       if not R.Bib.Is_Empty and then not R.Seen_Refs_Token then
          Warnings.Append (To_Unbounded_String
-           ("there is a bibliography but no {{references}} token anywhere: it is not printed"));
+           ("there is a bibliography but no [[references]] token anywhere: it is not printed"));
       end if;
    end Pre_Scan;
 
@@ -693,7 +708,7 @@ package body Build is
       Tokens.Finish_Pre_Scan (R);
    end Load_Registry;
 
-   --  every volume's anchors ({{anchor:id}}), for the references from other volumes
+   --  every volume's anchors ([[anchor:id]]), for the references from other volumes
    procedure Register_All_Anchors
      (R : in out Tokens.Resolver; O : Outline.Outline_Type; FM : Emit.File_Maps.Map; Q : Request) is
    begin
@@ -941,6 +956,14 @@ package body Build is
          end loop;
          return Src_Dir;
       end Dir_Of;
+
+      function Headings_Of (Path : String) return Materialize.Heading_Vectors.Vector is
+      begin
+         return Materialize.Headings (Files.Read (Path));
+      exception
+         when E : Materialize.Text_Error =>
+            raise Build_Error with Path & ": " & Ada.Exceptions.Exception_Message (E);
+      end Headings_Of;
    begin
       for D of Document_List (O, FM) loop
          declare
@@ -949,7 +972,7 @@ package body Build is
             Units : constant Materialize.Str_Sets.Set := Units_Of (UM, Fname);
          begin
             if not Ends_With (Fname, ".typ") and then Ada.Directories.Exists (Path) then
-               for H of Materialize.Headings (Files.Read (Path)) loop
+               for H of Headings_Of (Path) loop
                   declare
                      Segs : constant Materialize.Segment_Vectors.Vector :=
                        Materialize.Scan (To_String (H.Text), Literal_Code);

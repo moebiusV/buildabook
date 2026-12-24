@@ -1,4 +1,4 @@
---  tokens.ads — the {{token}} resolver and TOC generator, the second half of
+--  tokens.ads — the [[token]] resolver and TOC generator, the second half of
 --  the numbering engine.  Ports render.py's resolve_token / _resolve_stack /
 --  _resolve_chapter_list / generate_toc so the substituted prose and the
 --  table of contents match render.py byte for byte.
@@ -60,7 +60,7 @@ package Tokens is
 
    type Resolver is tagged record
       O          : Outline.Outline_Type;
-      Anchor_Ids : Str_Sets.Set;   -- {{anchor:ID}} ids registered by the pre-pass
+      Anchor_Ids : Str_Sets.Set;   -- [[anchor:ID]] ids registered by the pre-pass
       Anchor_Vol : Str_Maps.Map;   -- the volume (uuid) each anchor is in; empty for a book without volumes
       Current_Vol : Unbounded_String;   -- the volume being rendered ("" = the book has none)
       Pages      : Page_Handling := Typst_Pages;
@@ -68,7 +68,7 @@ package Tokens is
       Plain      : Boolean := False;   -- the plain Markdown copy: anchors vanish, no raw Typst is ever written
       Occs       : Occ_Vectors.Vector;     -- the pre-scan of a set (see above)
       Occ_By_Id  : Id_Maps.Map;
-      Bib        : Bib_Maps.Map;           -- the bibliography entries declared with {{bib:...}}
+      Bib        : Bib_Maps.Map;           -- the bibliography entries declared with [[bib:...]]
       Notes_Per_Volume : Boolean := False; -- footnotes numbered per volume (default: per chapter)
       Cite_Numbered    : Boolean := False; -- citations as [3] (default: author-year)
       Cf_Label         : Unbounded_String := To_Unbounded_String ("cf.");   -- the lead word of a |cf reference: (cf. Chapter 8, page 70)
@@ -77,11 +77,11 @@ package Tokens is
       Vol_Rows   : Id_Vectors.Vector;      -- the indexes of the volume rows of the outline, in order (set by the pre-scan)
       Note_Count : Natural := 0;           -- pre-scan state of the numbering of the notes
       Note_Scope : Unbounded_String;
-      Seen_Notes_Token : Boolean := False; -- a {{notes}} token exists somewhere
-      Seen_Refs_Token  : Boolean := False; -- a {{references}} token exists somewhere
+      Seen_Notes_Token : Boolean := False; -- a [[notes]] token exists somewhere
+      Seen_Refs_Token  : Boolean := False; -- a [[references]] token exists somewhere
    end record;
 
-   --  The place the token being resolved stands at (file, line, column of its {{), which names its anchor.
+   --  The place the token being resolved stands at (file, line, column of its [[), which names its anchor.
    procedure Set_Position (File : String; Line : Natural; Col : Natural);
 
    --  The anchor id of an occurrence: Prefix is "ix", "fn" or "ct".
@@ -104,7 +104,7 @@ package Tokens is
    function Foreign_Page_Refs return Natural;
    procedure Reset_Foreign_Page_Refs;
 
-   --  Resolve the body of a {{…}} token (the text between the braces, raw).
+   --  Resolve the body of a [[…]] token (the text between the braces, raw).
    --  Raises Tokens_Error on any unresolvable or mistyped token.
    function Resolve (R : Resolver; Token_Body : String) return String;
 

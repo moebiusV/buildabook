@@ -1,0 +1,109 @@
+; chapter_tokens.hbnf -- what is in the text of a chapter: the [[...]] tokens, their escape, and the places
+; where text is code or a comment.
+;
+; Regenerate src/chapter_tokens_grammar* from it:  make regen-parsers  (grammars/regen.sh; needs hbnf).
+;
+; The text is cut into pieces that stand one after another and, put together again, are the text.  Nothing is
+; refused: what is none of the other things is text.  There are three ways of reading it, one parser each:
+;
+;   pieces    tokens, escapes and text: what a token is when code is read like any text
+;   regions   the same, and fenced code, code spans and HTML comments, inside which there are no tokens
+;             (literal-code); the pieces of a region are not looked at
+;   typst     the inside of a <!--raw-typst ...--> comment: tokens, and Typst raw text and math, inside which
+;             there are none (literal-code)
+;
+; A token is [[ , one of the heads below, a body and ]] .  [[ followed by anything else is ordinary text, so
+; Markdown ([[link](url)]) and Typst content blocks need no escape.  Backslashes directly before a token are
+; halved; an odd run makes the token text.
+
+language Ada
+
+include "common.hbnf"
+
+whitespace none
+
+; the openers a fence can have (one rule is made for each, see "fenced code")
+ticks  ::= "```" | "````" | "`````"
+tildes ::= "~~~" | "~~~~" | "~~~~~"
+
+; -- the three readings -------------------------------------------------------------------------------------
+pieces  = *piece
+piece   = token | escape | text
+
+regions = *rpiece
+rpiece  = fence | comment | span | token | escape | rtext
+
+typst   = *tpiece
+tpiece  = traw | tmath | token | escape | ttext
+
+; -- tokens ---------------------------------------------------------------------------------------------------
+; A reference ends at the first "]]".  The body of a footnote, a bibliography entry, an index marker or a citation
+; is free text and may end in "]": it ends with the last "]]" of its run of "]".
+; (the lookahead in tmark keeps a token a node of its own, apart from text; the whole of a token is tmark tbody)
+token     = tmark tbody
+tmark     = &"[[" "["
+tbody     = "[" *blank ( ref_head body "]]" | free_head body "]]" *"]" | word_head word_tail "]]" )
+tstart    = "[[" *blank ( ref_head | free_head | word_head word_end )
+word_end  = *blank ( "]]" | "|" )
+; (each word is written in two parts so that a list of them stays text, not a list of values)
+ref_head  = prefix *DIGIT ":" | "c" "c:" | "p" "age:" | "a" "nchor:"
+; c p a d n u s v f, and k (gone, but the engine still says so)
+prefix    = 0x63 | 0x70 | 0x61 | 0x64 | 0x6E | 0x75 | 0x73 | 0x76 | 0x66 | 0x6B
+free_head = "i" "x:" | "f" "n:" | "b" "ib:" | "c" "ite:" | "n" "otes:"
+word_head = "t" "oc:all" | "t" "oc" | "n" "otes" | "r" "eferences" | "i" "ndex"
+body      = *( nobr | "]" nobr )
+word_tail = *blank [ "|" body ]
+
+; -- the escape: the backslashes before a token ----------------------------------------------------------
+; An odd run takes the [[ with it (it is text); an even run leaves the token to be read.  Either way half of the
+; backslashes are written.
+escape    = escaped | halved
+escaped   = *( 0x5C 0x5C ) 0x5C "[[" &thead
+halved    = 1*( 0x5C 0x5C ) &tstart
+thead     = *blank ( ref_head | free_head | word_head word_end )
+
+; -- fenced code: up to three blanks, three or more ` or ~ , closed by as many of the same or more ----------
+; (one rule for each length of the opener, three, four, and five or more: a longer one is closed by five or more)
+fence  = bfence("`````") | bfence("````") | bfence("```")
+       | tfence("~~~~~") | tfence("~~~~") | tfence("~~~")
+bfence(K in ticks)  := bol *3" " K *"`" *info *( !bclose(K) any_ch ) [ LF *3" " K *"`" *hblank ]
+bclose(K in ticks)  := LF *3" " K *"`" *hblank eol
+tfence(K in tildes) := bol *3" " K *"~" *notlf *( !tclose(K) any_ch ) [ LF *3" " K *"~" *hblank ]
+tclose(K in tildes) := LF *3" " K *"~" *hblank eol
+
+; -- code spans: a run of N backticks to the next run of exactly N, within one line (N up to three) ---------
+span   = span3 | span2 | span1
+span1  = "`" info *( "``" *"`" | info ) "`"
+span2  = "``" ( "`" info | info ) *( "```" *"`" | "`" info | info ) "``"
+span3  = "```" ( "``" info | "`" info | info ) *( "````" *"`" | "``" info | "`" info | info ) "```"
+
+; -- comments ----------------------------------------------------------------------------------------------
+comment = "<!--" *( !"-->" any_ch ) "-->"
+
+; -- Typst inside a raw-typst comment ----------------------------------------------------------------------
+traw   = "`" *notick "`"
+tmath  = "$" *( 0x5C any_ch | nodollar ) "$"
+
+; -- text -----------------------------------------------------------------------------------------------------
+; (a piece of text is as long as it can be: a line feed or a single "[" does not end it, so that a chapter is
+; a few thousand pieces and not one for every line.  It ends before "[[" and a backslash; in the region reading
+; also before a line that may open a fence, which has to be met at the beginning of its line.)
+text   = any_ch *punit
+punit  = plain | 0x5B plain
+rtext  = 1*"`" | 1*runit | any_ch
+runit  = rplain | 0x5B rplain | 1*0x0A rfirst
+ttext  = any_ch *tunit
+tunit  = tplain | 0x5B tplain
+
+plain    = 0x00..0x5A | 0x5D..0x10FFFF
+rplain   = 0x00..0x09 | 0x0B..0x3B | 0x3D..0x5A | 0x5D..0x5F | 0x61..0x7D | 0x7F..0x10FFFF
+rfirst   = 0x00..0x09 | 0x0B..0x1F | 0x21..0x3B | 0x3D..0x5A | 0x5D..0x5F | 0x61..0x7D | 0x7F..0x10FFFF
+tplain   = 0x00..0x23 | 0x25..0x5A | 0x5D..0x5F | 0x61..0x10FFFF
+notick   = 0x00..0x09 | 0x0B..0x5F | 0x61..0x10FFFF
+nodollar = 0x00..0x23 | 0x25..0x5B | 0x5D..0x10FFFF
+info     = 0x00..0x09 | 0x0B..0x5F | 0x61..0x10FFFF
+notlf    = 0x00..0x09 | 0x0B..0x10FFFF
+nobr     = 0x00..0x5C | 0x5E..0x10FFFF
+blank    = SP | HTAB | CR | LF
+hblank   = SP | HTAB | CR
+any_ch   = 0x00..0x10FFFF

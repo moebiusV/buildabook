@@ -38,7 +38,7 @@
 // pgan plants an invisible native label at a spot in the document;
 // pageof reads the displayed page number where that label landed, via
 // locate().  buildabook emits these for every chapter heading, every
-// tokenized § heading, and every {{anchor:…}} — so {{page:…}} refs
+// tokenized § heading, and every [[anchor:…]] — so [[page:…]] refs
 // resolve natively in the single compile pass.
 #let pgan(id) = [#metadata(none)#label("pg-" + id)]
 #let pageof(id) = context {
@@ -288,7 +288,7 @@
   let level = if part { 1 } else { 2 }
   heading(level: level, outlined: toc, numbering: none)[#full-title]
 
-  // Plant a page anchor so {{page:…}} tokens resolve to this page.
+  // Plant a page anchor so [[page:…]] tokens resolve to this page.
   if token != none {
     pgan(token.split(":").last())
   }

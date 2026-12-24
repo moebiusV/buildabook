@@ -1,4 +1,4 @@
---  tokens.adb — the {{token}} resolver and TOC generator, a faithful port of
+--  tokens.adb — the [[token]] resolver and TOC generator, a faithful port of
 --  render.py's resolve_token / _resolve_stack / _resolve_chapter_list /
 --  generate_toc / join_and, so substituted prose and the TOC match byte for
 --  byte.
@@ -115,7 +115,7 @@ package body Tokens is
             E : Outline.Row renames R.O.Rows (I);
          begin
             if R.O.Has_Volumes and then not All_Volumes and then E.Volume /= R.Current_Vol then
-               null;      --  the contents of a volume list that volume only; {{toc:all}} lists them all
+               null;      --  the contents of a volume list that volume only; [[toc:all]] lists them all
             elsif E.Toc then
                case E.K is
                   when Outline.Volume =>
@@ -348,7 +348,7 @@ package body Tokens is
          end if;
       end loop;
       if Sp = 0 then
-         raise Tokens_Error with "bib: needs a key and fields: {{bib:key author=...; title=...; year=...}}";
+         raise Tokens_Error with "bib: needs a key and fields: [[bib:key author=...; title=...; year=...]]";
       end if;
       E.Key := To_Unbounded_String (Text (Text'First .. Sp - 1));
       for F of Split_On (Text (Sp + 1 .. Text'Last), ';') loop
@@ -421,7 +421,7 @@ package body Tokens is
             Fl    : Unbounded_String;
          begin
             if Parts (1) = Null_Unbounded_String then
-               raise Tokens_Error with "ix: needs a term: {{ix:term}}, {{ix:main!sub}}";
+               raise Tokens_Error with "ix: needs a term: [[ix:term]], [[ix:main!sub]]";
             end if;
             for K in 2 .. Natural (Parts.Length) loop
                declare
@@ -684,7 +684,7 @@ package body Tokens is
    function Cite_Label (R : Resolver; Key : String) return String is
    begin
       if not R.Bib.Contains (Key) then
-         raise Tokens_Error with "no bibliography entry for cite:" & Key & " (declare it once with {{bib:" & Key & " author=...; title=...}})";
+         raise Tokens_Error with "no bibliography entry for cite:" & Key & " (declare it once with [[bib:" & Key & " author=...; title=...]])";
       end if;
       declare
          E : constant Bib_Entry := R.Bib.Element (Key);
@@ -978,7 +978,7 @@ package body Tokens is
       if Prefix = "c" then return Outline.Chapter;
       elsif Prefix = "p" then return Outline.Part;
       elsif Prefix = "a" then
-         raise Tokens_Error with "the a: token is gone: an appendix is a chapter, write {{c:id}}";
+         raise Tokens_Error with "the a: token is gone: an appendix is a chapter, write [[c:id]]";
       elsif Prefix = "d" then return Outline.Division;
       elsif Prefix = "n" then return Outline.Front_Matter;
       elsif Prefix = "u" then return Outline.Unlisted;
@@ -1014,7 +1014,7 @@ package body Tokens is
       Flags  : Str_Vectors.Vector;
       Prefix : Unbounded_String;
       Uuid   : Unbounded_String;
-      Vol_Id : Unbounded_String;     -- the volume named in a three-part token {{c:id00900:id00042}}
+      Vol_Id : Unbounded_String;     -- the volume named in a three-part token [[c:id00900:id00042]]
       Colon  : Natural;
 
       --  the page of an id: a Typst lookup in the same volume, the number from a page map for another volume
@@ -1166,7 +1166,7 @@ package body Tokens is
          end if;
          Prefix := To_Unbounded_String (Strip_WS (Head_Str (Head_Str'First .. Colon - 1)));
          Uuid   := To_Unbounded_String (Strip_WS (Head_Str (Colon + 1 .. Head_Str'Last)));
-         --  {{c:id00900:id00042}}: the volume, then the entry; the volume is checked and always shown
+         --  [[c:id00900:id00042]]: the volume, then the entry; the volume is checked and always shown
          Colon := Ada.Strings.Fixed.Index (To_String (Uuid), ":");
          if Colon /= 0 then
             declare

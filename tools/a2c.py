@@ -13,7 +13,7 @@ a book accordingly:
   * the a: rows and a: directives become c: rows and c: directives;
   * when a chapter (a c: row or c: directive) follows the run, the label, style and count of the chapters before it
     are put back first (c:default:label / c:label:..., c:number..., c:count:N);
-  * every {{a:idNNNNN...}} token in the .md files of SRC_DIR becomes {{c:idNNNNN...}}.
+  * every [[a:idNNNNN...]] token in the .md files of SRC_DIR becomes [[c:idNNNNN...]].
 
 --check prints what would change and writes nothing.  The rendered text of the book is the same; only the kind
 column of number_map.csv ("appendix" -> "chapter") and the token of the #chapter(...) calls of book.typ differ.
@@ -104,10 +104,10 @@ def main(argv):
         out.append(l)
     changed = 0
     files = [os.path.join(src, f) for f in sorted(os.listdir(src)) if f.endswith(".md")]
-    tre = re.compile(r"\{\{(\s*)a:")
+    tre = re.compile(r"\[\[(\s*)a:")
     for f in files:
         t = open(f, encoding="utf-8").read()
-        t2, n = tre.subn(r"{{\1c:", t)
+        t2, n = tre.subn(r"[[\1c:", t)
         if n:
             changed += n
             if not check:
