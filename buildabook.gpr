@@ -1,10 +1,11 @@
 --  buildabook.gpr — the outline-language book builder.
 --
---  Reads a book's outline.txt + book.conf, resolves {{token}} cross-references,
---  and emits a Typst book.typ plus a number_map.csv audit.  The outline is
---  parsed by an hbnf-generated parser (outline_grammar*), and book.conf by
---  another (book_conf_grammar*); both are checked in, generated from
---  grammars/*.hbnf by grammars/regen.sh, so hbnf is not needed to build.
+--  Reads a book's outline.txt + book.conf, resolves [[token]] cross-references,
+--  and emits a Typst book.typ plus a number_map.csv audit.  All parsers are
+--  checked in and generated from grammars/*.hbnf by grammars/regen.sh
+--  (outline_grammar*, outline_off_grammar*, book_conf_grammar*,
+--  chapter_pieces*, chapter_regions*, chapter_typst*), so hbnf is not needed
+--  to build.
 
 project Buildabook is
 
