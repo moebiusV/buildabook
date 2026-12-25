@@ -889,12 +889,13 @@ M
 expect_status "names: check" 0 B check
 expect_status "names: markdown" 0 B markdown
 F=rendered-md/a.md
-expect_has "names: a section" $F '## <a id="first"></a>1.1 Named first'
-expect_has "names: a statement" $F '**<a id="guard"></a>1.1.1** A statement'
-expect_has "names: a listed section keeps its depth, numbered in text order" $F '## <a id="id00005"></a>1.2 Listed'
-expect_has "names: the next section" $F '## <a id="second"></a>1.3 Second 1.1'
-expect_has "names: a subsection" $F '### <a id="sub"></a>1.3.1 Sub'
+expect_has "names: a section" $F '## 1.1 Named first<a id="first"></a>'
+expect_has "names: a statement" $F '**1.1.1** A statement ([1](#first)).<a id="guard"></a>'
+expect_has "names: a listed section keeps its depth, numbered in text order" $F '## 1.2 Listed<a id="id00005"></a>'
+expect_has "names: the next section" $F '## 1.3 Second 1.1<a id="second"></a>'
+expect_has "names: a subsection" $F '### 1.3.1 Sub<a id="sub"></a>'
 expect_has "names: a figure" $F '![A figure](x.png)<a id="fig-one"></a>'
+expect_has "names: a cited chapter has an anchor" $F '# Chapter 1 Alpha<a id="id00001"></a>'
 expect_has "names: a citation is a link" $F '[1.3](#second), [1.1.1](#guard), [Figure 1.1](#fig-one)'
 expect_has "names: a citation of a listed section" $F '[1.2](#id00005)'
 expect_has "names: no link in code" $F '`code 1.3`'

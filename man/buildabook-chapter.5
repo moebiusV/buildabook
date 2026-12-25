@@ -160,8 +160,10 @@ of contents; named statements are not.
 .PP
 .B [[r:name]]
 cites it, with the same flags as the other references, and is a link to it:
-.B [[r:name|n]]
-for the number alone,
+.B [[r:name|p]]
+for a section's path without its sign,
+.B |n
+for its own number alone (the last part of the path),
 .B |page
 for its page.
 .B r:
@@ -176,8 +178,9 @@ write the same reference without the link.
 .I old new
 changes a name where it is declared and wherever it is cited.
 .PP
-In the plain Markdown copy a definition also writes
-.BR "<a id=\(dqname\(dq></a>" ,
+In the plain Markdown copy the line that declares a name ends with
+.BR "<a id=\(dqname\(dq></a>"
+(so does the heading of an outline entry that something cites),
 and links point to it (in another file,
 .BR file.md#name ).
 An HTML template of a book's own needs a Typst label in

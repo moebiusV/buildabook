@@ -824,7 +824,6 @@ package body Materialize is
          return Depth > 0;
       end In_Brackets;
 
-      function Anchor (Key : String) return String is ("<a id=""" & Key & """></a>");
    begin
       for Ix in Segs.First_Index .. Segs.Last_Index loop
          declare
@@ -908,13 +907,6 @@ package body Materialize is
                      if Is_Def and then Written (Written'First) = 'f' then
                         null;            --  a figure's name writes nothing: the author writes the image's text
                      else
-                        --  Markdown has no labels: an anchor where a name is declared, and where something cites a
-                        --  listed heading
-                        if R.Plain and then (Is_Def or else ((S.Heading or else In_Heading_Line) and then R.Cited.Contains (Key)))
-                          and then not Is_Cite and then not In_Comment
-                        then
-                           Append (Rendered, Anchor (Key));
-                        end if;
                         Append (Rendered, Tokens.Resolve (R, To_String (Flagged)));
                      end if;
                      --  a citation by [[r:...]] is a link, except where a link cannot stand
@@ -1185,13 +1177,48 @@ package body Materialize is
       Fig_Marks : Mark_Vectors.Vector;    --  planted at the end of the line that starts with a figure's token
       Seen_Fig : Str_Sets.Set;
    begin
-      if not Opts.Markdown_Only or else Ada.Strings.Fixed.Index (Text, "[[f:") > 0 then
+      --  Markdown has no labels: an anchor closes the line that declares a name, and the heading (or the figure's
+      --  line) of a listed entry of this file that something cites
+      if Opts.Markdown_Only then
+         for S of Scan (Text, Opts.Literal_Code, Want_Text => False) loop
+            if S.Is_Token then
+               declare
+                  B : constant String := Strip_WS (To_String (S.Text));
+               begin
+                  if B'Length > 6 and then B (B'Last - 3 .. B'Last) = "|def" then
+                     declare
+                        Key : constant String := B (B'First + 2 .. B'Last - 4);
+                     begin
+                        Seen_Fig.Include (Key);
+                        Fig_Marks.Append (Section_Mark'(Line => S.End_Line - 1, Uuid => To_Unbounded_String (Key)));
+                     end;
+                  end if;
+               end;
+            end if;
+         end loop;
+         if not R.Cited.Is_Empty then
+            for It of Items_Of (Text, Opts.Literal_Code) loop
+               declare
+                  Key : constant String := To_String (It.Name);
+               begin
+                  if not It.Is_Def and then R.Cited.Contains (Key) and then not Seen_Fig.Contains (Key)
+                    and then R.O.By_Uuid.Contains (Key)
+                    and then (Units.Contains (Key)
+                              or else Units.Contains (To_String (R.O.Rows (R.O.By_Uuid.Element (Key)).Parent)))
+                  then
+                     Seen_Fig.Include (Key);
+                     Fig_Marks.Append (Section_Mark'(Line => It.Line - 1, Uuid => It.Name));
+                  end if;
+               end;
+            end loop;
+         end if;
+      else
          for S of Scan (Text, Opts.Literal_Code, Want_Text => False) loop
             if S.Is_Token then
                declare
                   Tok_Body : constant String := Strip_WS (To_String (S.Text));
                begin
-                  if S.Heading and then not Opts.Markdown_Only and then Tok_Body'Length >= 2
+                  if S.Heading and then Tok_Body'Length >= 2
                     and then Tok_Body (Tok_Body'First .. Tok_Body'First + 1) = "s:"
                   then
                      declare
@@ -1205,7 +1232,7 @@ package body Materialize is
                              (Section_Mark'(Line => S.Line - 1, Uuid => To_Unbounded_String (Uuid)));
                         end if;
                      end;
-                  elsif not Opts.Markdown_Only and then not S.Heading and then Starts_With (Tok_Body, "s:")
+                  elsif not S.Heading and then Starts_With (Tok_Body, "s:")
                     and then Tok_Body'Length > 6 and then Tok_Body (Tok_Body'Last - 3 .. Tok_Body'Last) = "|def"
                   then
                      --  a bold paragraph that declares a name: its marker closes the line
@@ -1225,7 +1252,6 @@ package body Materialize is
                         if (Pipe = 0 or else Rest (Pipe .. Rest'Last) = "|def")
                           and then Uuid /= "" and then R.O.By_Uuid.Contains (Uuid)
                           and then not Seen_Fig.Contains (Uuid)
-                          and then (not Opts.Markdown_Only or else Pipe > 0 or else R.Cited.Contains (Uuid))
                         then
                            Seen_Fig.Insert (Uuid);
                            Fig_Marks.Append

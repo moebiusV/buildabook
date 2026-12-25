@@ -360,7 +360,7 @@ and the directives say how it looks.
 **[[#guard]]** The guard never ...      a numbered statement
 ![[[#arena-figure]]The arena](a.svg)    a figure
 
-See [[r:guard]], [[r:memory-model|n]], page [[r:walk|page]].
+See [[r:guard]], [[r:memory-model|p]], page [[r:walk|page]].
 ```
 
 `[[r:name]]` (or `[[r:id00042]]`) is a link in the PDF, the HTML and the Markdown copy, except in headings, code,
