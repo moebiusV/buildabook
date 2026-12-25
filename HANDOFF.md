@@ -1,7 +1,8 @@
 # Handoff: HTML build and book.conf metadata
 
-(2026-12-24: the token syntax and heading titles described here are superseded: tokens are `[[...]]` and titles
-come from the headings; see LANGUAGE.md.)
+> **Historical note (2026-12-25):** This Nov 6, 2026 HTML-export handoff is historical and superseded by current `main`.
+> Tokens are now `[[...]]` (not `{{...}}`), titles come from headings, and current build/test baselines are documented
+> in `README.md` and `NEWS`.
 
 Working note for resuming on the machine that has the other books (speedrun,
 recheboc). Not part of the site: `_config.yml` excludes it from Jekyll.

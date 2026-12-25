@@ -1,6 +1,9 @@
 --  shell.adb — run an external command, optionally capturing its output.
 
 with Ada.Directories;
+with Ada.Environment_Variables;
+with Ada.Strings;
+with Ada.Strings.Fixed;
 
 with GNAT.OS_Lib;
 
@@ -10,7 +13,22 @@ package body Shell is
 
    use GNAT.OS_Lib;
 
-   Capture_Path : constant String := "/tmp/buildabook.capture";
+   function Make_Capture_Path return String is
+      Tmp_Dir : constant String := Ada.Environment_Variables.Value ("TMPDIR", Default => "");
+      Run_Dir : constant String := Ada.Environment_Variables.Value ("XDG_RUNTIME_DIR", Default => "");
+      Base    : constant String :=
+        (if Tmp_Dir'Length > 0 then Tmp_Dir
+         elsif Run_Dir'Length > 0 then Run_Dir
+         else ".");
+      Pid_Img : constant String :=
+        Ada.Strings.Fixed.Trim (Integer'Image (Pid_To_Integer (Current_Process_Id)), Ada.Strings.Left);
+   begin
+      if Base (Base'Last) = '/' then
+         return Base & ".buildabook-capture-" & Pid_Img;
+      else
+         return Base & "/.buildabook-capture-" & Pid_Img;
+      end if;
+   end Make_Capture_Path;
 
    function Spawn (Command_Line : String) return Integer is
       Pid     : Process_Id;
@@ -33,7 +51,8 @@ package body Shell is
    end Run;
 
    function Capture (Command_Line : String) return String is
-      Status : Integer;
+      Capture_Path : constant String := Make_Capture_Path;
+      Status       : Integer;
    begin
       if Ada.Directories.Exists (Capture_Path) then
          Ada.Directories.Delete_File (Capture_Path);
@@ -41,6 +60,9 @@ package body Shell is
       Status := Spawn
         (Command_Line & " > " & Capture_Path & " 2>&1");
       if Status = -1 then
+         if Ada.Directories.Exists (Capture_Path) then
+            Ada.Directories.Delete_File (Capture_Path);
+         end if;
          return "";
       end if;
       if not Ada.Directories.Exists (Capture_Path) then
@@ -52,6 +74,12 @@ package body Shell is
          Ada.Directories.Delete_File (Capture_Path);
          return Text;
       end;
+   exception
+      when others =>
+         if Ada.Directories.Exists (Capture_Path) then
+            Ada.Directories.Delete_File (Capture_Path);
+         end if;
+         raise;
    end Capture;
 
 end Shell;
