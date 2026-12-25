@@ -514,7 +514,10 @@ and a
 .B |count:
 on a token becomes a
 .B count:
-directive.  No number of an entry that was there may change; if one would, the files are put back.
+directive.  No number of an entry that was there may change; if one would, the files are put back.  An entry whose row begins with
+.B #
+is left out on purpose and is not proposed; see
+.BR buildabook\-outline (5).
 .SS Order
 The outline says where a section stands.  Move its row, within its chapter or to another, and
 .B buildabook titles

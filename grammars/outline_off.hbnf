@@ -1,0 +1,29 @@
+; outline_off.hbnf -- the rows of outline.txt that are left out: a row with "#" in front of it.
+;
+; Regenerate src/outline_off_grammar* from it:  make regen-parsers  (grammars/regen.sh; needs hbnf).
+;
+; To outline.hbnf such a line is a comment.  This grammar reads the same file again for those lines alone:
+;
+;   off = "#" [ blanks ] prefix [ depth ] ":" id ...       #sec:id01101  Arenas
+;
+; The entry, and what stands under it, is left out of the book; it is never added back as a missing row.
+; Every other line is passed over.
+
+language Ada
+
+include "common.hbnf"
+
+whitespace ws
+
+file       = *( line )
+line       = [ off ] [ rest ] end
+off        = "#" prefix [ depth ] COLON uuid
+end        = LF
+prefix     = "ch" "ap" | "pa" "rt" | "se" "c" | "fi" "g" | "di" "v" | "fro" "nt" | "unl" "isted" | "vo" "l" | 'c' | 'p' | 'a' | 'd' | 'n' | 'u' | 's' | 'v' | 'f'
+depth      = 0x31..0x39
+uuid       = 'i' 'd' 1*DIGIT *slug_char
+slug_char  = 0x2D | 0x30..0x39 | 0x61..0x7A
+rest       = rest_start *rest_char
+rest_start = 0x21..0x10FFFF
+rest_char  = 0x01..0x09 | 0x0B..0x0C | 0x0E..0x10FFFF
+ws         = SP | HTAB | CR

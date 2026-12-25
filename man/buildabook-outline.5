@@ -211,6 +211,26 @@ row for Stacks is still on layer 1.  See
 .BR buildabook\-chapter (5)
 for a chapter that declares all of its sections.
 .
+.SH LEAVING AN ENTRY OUT
+A row with
+.B #
+in front of it leaves its entry out of the book, without touching the text on disk:
+.PP
+.nf
+sec:id00010  One
+#sec:id00020  Not this time        # the section and what stands under it
+# chap:id00002  Beta               # the whole chapter
+.fi
+.PP
+The PDF, the HTML and the Markdown copy are made as if the text were not there, and the numbers close up.
+A section reaches to the next heading of its level or above, or to an entry that has a row of its own; a numbered
+paragraph to the blank line.  Citing an entry that is left out is an error.  An entry that stands in the text with
+no row at all is not left out:
+.B buildabook titles
+proposes its row.  Any other line that begins with
+.B #
+is a comment, as before.
+.
 .SH STATUTES AND OTHER LAWS
 A law has several layers, each with its own style of number, written in its own way; a heading shows the
 provision's own number and a citation the whole chain.  Three directives do this, each taking a depth

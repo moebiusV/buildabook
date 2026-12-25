@@ -336,6 +336,20 @@ package body Build is
    end Units_Of;
 
    --  .md files in Src_Dir that no outline token maps to.
+   --  the chapter of this file has its row begun with "#"
+   function Is_Left_Out (Src_Dir, Fname : String; O : Outline.Outline_Type) return Boolean is
+   begin
+      if O.Excluded.Is_Empty then
+         return False;
+      end if;
+      declare
+         Text : constant String := Files.Read (Ada.Directories.Compose (Src_Dir, Fname));
+      begin
+         return Materialize.Without_Excluded (Text, O, False) /= Text
+           and then Ada.Strings.Fixed.Index (Materialize.Without_Excluded (Text, O, False), "[[") = 0;
+      end;
+   end Is_Left_Out;
+
    function Compute_Unmatched
      (Src_Dir : String; FM : Emit.File_Maps.Map;
       O : Outline.Outline_Type := Outline.Outline_Type'(others => <>); Volume : String := "")
@@ -355,7 +369,9 @@ package body Build is
          end loop;
       end if;
       for Fname of List_Md (Src_Dir) loop
-         if not Mapped.Contains (To_String (Fname)) then
+         if not Mapped.Contains (To_String (Fname))
+           and then not Is_Left_Out (Src_Dir, To_String (Fname), O)
+         then
             Result.Append (Fname);
          end if;
       end loop;
@@ -604,7 +620,7 @@ package body Build is
       end Dir_Of;
 
       procedure One (Fname, Path, Unit : String; Units : Materialize.Str_Sets.Set) is
-         Text    : constant String := Files.Read (Path);
+         Text    : constant String := Materialize.Without_Excluded (Files.Read (Path), O, Literal_Code);
          --  in a set each volume is written to a directory of its own, named by its slug
          function Slug return String is
          begin
@@ -930,7 +946,8 @@ package body Build is
                Path : constant String := Resolve_Path (To_String (V.Src_Dir), To_String (Fname));
             begin
                if Ada.Directories.Exists (Path) then
-                  Register_Anchors (R, Path, Files.Read (Path), Q.Opts.Literal_Code, To_String (V.Uuid));
+                  Register_Anchors (R, Path, Materialize.Without_Excluded (Files.Read (Path), R.O, Q.Opts.Literal_Code),
+                                    Q.Opts.Literal_Code, To_String (V.Uuid));
                end if;
             end;
          end loop;
@@ -1180,7 +1197,7 @@ package body Build is
 
       function Headings_Of (Path : String) return Materialize.Heading_Vectors.Vector is
       begin
-         return Materialize.Headings (Files.Read (Path));
+         return Materialize.Headings (Materialize.Without_Excluded (Files.Read (Path), O, Literal_Code));
       exception
          when E : Materialize.Text_Error =>
             raise Build_Error with Path & ": " & Ada.Exceptions.Exception_Message (E);
@@ -1365,7 +1382,8 @@ package body Build is
                   Path : constant String := Resolve_Path (Src_Of (Q, Vol), To_String (Fname));
                begin
                   if Ada.Directories.Exists (Path) then
-                     Register_Anchors (R, Path, Files.Read (Path), Q.Opts.Literal_Code);
+                     Register_Anchors (R, Path, Materialize.Without_Excluded (Files.Read (Path), O, Q.Opts.Literal_Code),
+                                       Q.Opts.Literal_Code);
                   end if;
                end;
             end loop;
@@ -1592,7 +1610,8 @@ package body Build is
                Path : constant String := Resolve_Path (Src_Of (Q, ""), To_String (Fname));
             begin
                if Ada.Directories.Exists (Path) then
-                  Register_Anchors (R, Path, Files.Read (Path), Q.Opts.Literal_Code);
+                  Register_Anchors (R, Path, Materialize.Without_Excluded (Files.Read (Path), O, Q.Opts.Literal_Code),
+                                       Q.Opts.Literal_Code);
                end if;
             end;
          end loop;

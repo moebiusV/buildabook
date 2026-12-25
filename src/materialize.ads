@@ -4,6 +4,7 @@
 --  literal-code rule, the plain Markdown mode, and the check that the sections of a
 --  chapter stand in outline order.
 
+with Outline;
 with Ada.Containers.Indefinite_Ordered_Sets;
 with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
@@ -66,6 +67,11 @@ package Materialize is
    --  True when the token, if the outline has no row for its id, declares the entry: a section token that leads a
    --  heading (##) or a bold paragraph, a figure token that leads an image's text.
    function Declares (It : Item) return Boolean;
+
+   --  The text with what the outline leaves out made blank lines (so that line numbers stand): for a chapter's
+   --  heading the whole file; for a section's, to the next heading of its level or above, or to an entry that has
+   --  a row; a numbered paragraph to the blank line; a figure its line.
+   function Without_Excluded (Text : String; O : Outline.Outline_Type; Literal_Code : Boolean) return String;
 
    --  The heading lines of a text ("# " to "###### "), outside fenced code and HTML comments: what follows the
    --  marks, with blanks and a closing run of # taken off.

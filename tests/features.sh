@@ -1087,5 +1087,26 @@ expect_has "order: numbered where it stands now" rendered-md/a.md '## 1.1 Three'
 expect_status "order: nothing left to do" 0 B titles
 cd "$T"
 
+# -- "#" in front of a row: the entry is left out of the renderings, stays on disk and is not added back -----------
+D=$T/off; new_book "$D"; cd "$D" || exit 1
+printf 'sec:root:chapter\nsec:prefix:\nchap:id00001  Alpha\nsec:id00010  One\n#sec:id00020  Hidden\nsec:id00030  Three\n# chap:id00002  Beta\n' > outline.txt
+printf 'id00001:a.md\n' > filemap.txt
+printf '# [[chap:id00001]] Alpha\n\n## [[sec:id00010]] One\n\nkept.\n\n## [[sec:id00020]] Hidden\n\nsecret one [[sec:id00021-kid]]\n\n### [[sec:id00021-kid]] Under it\n\nsecret two.\n\n## [[sec:id00030]] Three\n\nalso kept.\n' > chapters/a.md
+printf '# [[chap:id00002]] Beta\n\nsecret chapter\n' > chapters/b.md
+cp chapters/a.md a.keep
+expect_status "left out: the book checks" 0 B check
+expect_not "left out: no word about the chapter's file" "$T/out.txt" "b.md"
+expect_status "left out: markdown" 0 B markdown
+expect_not "left out: the section" rendered-md/a.md 'secret'
+expect_has "left out: what follows closes up" rendered-md/a.md '## 1.2 Three'
+expect_status "left out: typst" 0 B typst
+expect_not "left out: not in the PDF's source" rendered/a.md 'secret'
+expect_status "left out: titles has nothing to add" 0 B titles --dry-run
+expect_status "left out: the text on disk stays" 0 cmp chapters/a.md a.keep
+printf '\nSee [[sec:id00020]].\n' >> chapters/a.md
+expect_status "left out: citing it is an error" 1 B check
+expect_has "left out: and says why" "$T/out.txt" 'left out of the book'
+cd "$T"
+
 echo "features: $ok passed, $bad failed, $skipped skipped"
 [ "$bad" -eq 0 ]

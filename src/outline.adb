@@ -8,6 +8,8 @@ with Ada.Strings.Fixed;
 
 with Outline_Grammar;
 with Outline_Grammar.Parser;
+with Outline_Off_Grammar;
+with Outline_Off_Grammar.Parser;
 
 package body Outline is
 
@@ -736,6 +738,17 @@ package body Outline is
          Sts (F_Id, K).Root_Chapter := True;      --  figures are numbered 5.1, 5.2 within their unit unless f:root:book
       end loop;
       Tree := Outline_Grammar.Parser.Parse_Text (Read_File (Path) & ASCII.LF);
+      --  the rows with "#" in front, which the outline reads as comments: what they name is left out
+      declare
+         Off : constant Outline_Off_Grammar.Hyper_file_Type :=
+           Outline_Off_Grammar.Parser.Parse_Text (Read_File (Path) & ASCII.LF);
+      begin
+         for L of Off loop
+            for Row of L.Hyper_line_1 loop
+               R.Excluded.Include (Canonical_Id (To_String (Row.Hyper_uuid)), 1);
+            end loop;
+         end loop;
+      end;
 
       --  a line is an entry or nothing (a blank or comment line); the file text
       --  gets a final LF so that a last line without one parses

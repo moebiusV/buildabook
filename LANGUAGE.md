@@ -462,6 +462,9 @@ tell), as for titles.
 asks; no number changes), and moves a section's text when its row has been moved, even to another chapter.  The
 build's lint reports what is missing.
 
+To leave something out on purpose, put `#` in front of its row (`#sec:id00020  Title`, `# chap:id00002`): it is
+skipped in the PDF, HTML and Markdown output, stays in your files, and is not proposed again.
+
 ## Statutes and other laws
 
 Each layer takes a number style (`arabic`, `letter`, `letter-lower`, `roman`, `roman-lower`; after z comes aa),

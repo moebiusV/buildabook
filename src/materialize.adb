@@ -513,6 +513,65 @@ package body Materialize is
       return Result;
    end Items_Of;
 
+   function Without_Excluded (Text : String; O : Outline.Outline_Type; Literal_Code : Boolean) return String is
+   begin
+      if O.Excluded.Is_Empty or else Ada.Strings.Fixed.Index (Text, "[[") = 0 then
+         return Text;
+      end if;
+      declare
+         Items : constant Item_Vectors.Vector := Items_Of (Text, Literal_Code);
+      begin
+         if not (for some It of Items => O.Excluded.Contains (To_String (It.Id))) then
+            return Text;
+         end if;
+         declare
+            Lines  : Line_Vectors.Vector := Split_Lines (Text);
+            Count  : constant Natural := Natural (Lines.Length);
+            --  the level of the heading of each line (0: none), and whether an entry with a row stands there
+            Level  : array (1 .. Count + 1) of Natural := [others => 0];
+            Listed : array (1 .. Count + 1) of Boolean := [others => False];
+            Blank  : array (1 .. Count + 1) of Boolean := [others => False];
+         begin
+            for H of Headings (Text, Comments => True) loop
+               Level (H.Line) := H.Level;
+            end loop;
+            for It of Items loop
+               if O.By_Uuid.Contains (To_String (It.Id)) then
+                  Listed (It.Line) := True;
+               end if;
+            end loop;
+            for It of Items loop
+               if O.Excluded.Contains (To_String (It.Id)) then
+                  if It.Level = 1 and then It.Head /= 's' then
+                     Blank := [others => True];
+                  elsif It.Level > 1 then
+                     Blank (It.Line) := True;
+                     for L in It.Line + 1 .. Count loop
+                        exit when Listed (L) or else (Level (L) > 0 and then Level (L) <= It.Level);
+                        Blank (L) := True;
+                     end loop;
+                  elsif It.Place = Bold_Lead then
+                     Blank (It.Line) := True;
+                     for L in It.Line + 1 .. Count loop
+                        exit when Listed (L) or else Level (L) > 0
+                          or else (for all C of To_String (Lines (L)) => C in ' ' | ASCII.HT | ASCII.CR);
+                        Blank (L) := True;
+                     end loop;
+                  elsif It.Place in Image_Lead | Line_Lead then
+                     Blank (It.Line) := True;
+                  end if;
+               end if;
+            end loop;
+            for L in 1 .. Count loop
+               if Blank (L) then
+                  Lines.Replace_Element (L, Null_Unbounded_String);
+               end if;
+            end loop;
+            return To_String (Join_Lines (Lines));
+         end;
+      end;
+   end Without_Excluded;
+
    function Scan (Text : String; Literal_Code : Boolean; Want_Text : Boolean := True) return Segment_Vectors.Vector is
       Pieces : constant Piece_Vectors.Vector := Pieces_Of (Text, Literal_Code);
       Result : Segment_Vectors.Vector;
@@ -1081,7 +1140,9 @@ package body Materialize is
    function Source_Text
      (R : Tokens.Resolver; Src_Path : String; Units : Str_Sets.Set; Opts : Options;
       Errors : in out Error_List; Warnings : in out Error_List) return Unbounded_String is
-      Raw : constant Unbounded_String := Files.Read_Text (Src_Path);
+      Raw : constant Unbounded_String :=
+        (if R.O.Excluded.Is_Empty then Files.Read_Text (Src_Path)
+         else To_Unbounded_String (Without_Excluded (To_String (Files.Read_Text (Src_Path)), R.O, Opts.Literal_Code)));
 
       function Rendered return Unbounded_String is
       begin

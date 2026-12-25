@@ -96,7 +96,10 @@ package body Rows is
 
    function Items_In (Q : Build.Request; Path : String) return Materialize.Item_Vectors.Vector is
    begin
-      return Materialize.Items_Of (Files.Read (Path), Q.Opts.Literal_Code);
+      return Materialize.Items_Of
+        (Materialize.Without_Excluded
+           (Files.Read (Path), Build.Parse_Outline (To_String (Q.Outline_Path)), Q.Opts.Literal_Code),
+         Q.Opts.Literal_Code);
    exception
       when E : Materialize.Text_Error =>
          raise Build.Build_Error with Path & ": " & Ada.Exceptions.Exception_Message (E);

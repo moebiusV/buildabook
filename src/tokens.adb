@@ -1188,6 +1188,10 @@ package body Tokens is
          Kid : constant Outline.Kind := Kind_Of (To_String (Prefix));
       begin
          if not R.O.By_Uuid.Contains (To_String (Uuid)) then
+            if R.O.Excluded.Contains (To_String (Uuid)) then
+               raise Tokens_Error with
+                 To_String (Prefix) & ":" & To_String (Uuid) & " is left out of the book (its outline row begins with #)";
+            end if;
             raise Tokens_Error with
               "UUID not in outline: " & To_String (Prefix) & ":" & To_String (Uuid);
          end if;

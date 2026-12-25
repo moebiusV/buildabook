@@ -55,6 +55,7 @@ package Outline is
    type Outline_Type is record
       Rows    : Row_List;
       By_Uuid : Uuid_Maps.Map;
+      Excluded : Uuid_Maps.Map;     -- ids whose row begins with "#": left out of the book, never added back
       Nested  : Boolean := False;   -- True when a section is deeper than 1 (number_map.csv then has a depth column)
       Has_Volumes : Boolean := False;   -- True when the outline has v: rows (number_map.csv then has a volume column)
    end record;
