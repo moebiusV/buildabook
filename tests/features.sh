@@ -1137,6 +1137,7 @@ expect_has "title: and says so" "$T/out.txt" 'has no title'
 cd "$T"
 
 # -- a ";" right after a footnote mark is printed ----------------------------------------------------------------
+if [ $HAVE_TYPST = 1 ] && command -v pdftotext >/dev/null 2>&1; then
 D=$T/semi; new_book "$D"; cd "$D" || exit 1
 printf 'c:id00001  Alpha\n' > outline.txt
 printf 'id00001:a.md\n' > filemap.txt
@@ -1147,6 +1148,9 @@ expect_status "footnote then semicolon: pdf" 0 B pdf
 pdftext ./*.pdf > "$T/out.txt"
 expect_has "footnote then semicolon: the semicolon is printed" "$T/out.txt" '; after'
 cd "$T"
+else
+    echo "skip footnote then semicolon: no typst or pdftotext"; skipped=$((skipped+1))
+fi
 
 # -- the web template's style sheet keeps its straight quotes ----------------------------------------------------
 D=$T/css; new_book "$D"; cd "$D" || exit 1
