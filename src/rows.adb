@@ -94,12 +94,10 @@ package body Rows is
       return R;
    end Book_Files;
 
-   function Items_In (Q : Build.Request; Path : String) return Materialize.Item_Vectors.Vector is
+   function Items_In (Q : Build.Request; O : Outline.Outline_Type; Path : String) return Materialize.Item_Vectors.Vector is
    begin
       return Materialize.Items_Of
-        (Materialize.Without_Excluded
-           (Files.Read (Path), Build.Parse_Outline (To_String (Q.Outline_Path)), Q.Opts.Literal_Code),
-         Q.Opts.Literal_Code);
+        (Materialize.Without_Excluded (Files.Read (Path), O, Q.Opts.Literal_Code), Q.Opts.Literal_Code);
    exception
       when E : Materialize.Text_Error =>
          raise Build.Build_Error with Path & ": " & Ada.Exceptions.Exception_Message (E);
@@ -223,7 +221,7 @@ package body Rows is
                Text  : constant Lines.Vector := Split (Files.Read (Path));
                Ends  : Natural := 0;
             begin
-               for It of Items_In (Q, Path) loop
+               for It of Items_In (Q, O, Path) loop
                   if It.Level = 1 and then Is_Unit_Head (It.Head) then
                      declare
                         Id : constant String := To_String (It.Id);
@@ -320,7 +318,7 @@ package body Rows is
       for F in 1 .. Natural (Paths.Length) loop
          declare
             Text    : constant Lines.Vector := Split (Files.Read (Paths (F)));
-            Items   : constant Materialize.Item_Vectors.Vector := Items_In (Q, Paths (F));
+            Items   : constant Materialize.Item_Vectors.Vector := Items_In (Q, O, Paths (F));
             Current : Natural := 0;      -- the section row being collected (0: a preamble)
             Line    : Positive := 1;
 
@@ -507,7 +505,7 @@ package body Rows is
             Sec_At  : Natural := 0;      -- outline index the next missing section follows
             Fig_At  : Natural := 0;
          begin
-            for It of Items_In (Q, Path) loop
+            for It of Items_In (Q, O, Path) loop
                declare
                   Id : constant String := To_String (It.Id);
                begin
