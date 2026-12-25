@@ -7,8 +7,8 @@ define the document structure; their order in the file is the order of the
 book. Directives set rendering state that applies to subsequent content
 entries of the same prefix.
 
-**First, the UUID.** Every entry carries a UUID, written `idNNNNN` (five
-digits). The UUID is a name, not a number:
+**First, the UUID.** Every entry carries a UUID, written `idNNNNN` (five to nine
+digits, with an optional slug). The UUID is a name, not a number:
 its digits carry no order and no count. `c:id00042` does not mean "chapter 42";
 it means "the chapter named `id00042`". The number a chapter renders with
 (Chapter 1, Chapter 2, and so on) is computed from the entry's position in
@@ -22,7 +22,7 @@ nothing may be inferred from their digits. All numbering (Chapter 3,
 Warrant 42, Title I, Appendix B, §2) is computed from row position at build
 time. To insert, delete, or reorder anything, edit `outline.txt`; every
 number and every cross-reference in the prose updates on the next build.
-Titles can change freely; content stays attached to the UUID.
+Titles can change freely (in the chapter heading); content stays attached to the UUID.
 
 **Authority.** If it is not in the outline, it is not in the book. Order is
 determined by outline row position and nothing else. Filenames carry no
@@ -33,7 +33,7 @@ structural meaning.
 ## Line format
 
 ```
-prefix:uuid<whitespace>title        content entry
+prefix:uuid[-slug] [title]          content entry
 prefix:name:value                   directive
 ```
 
@@ -47,7 +47,7 @@ is `#` are comments; blank lines are ignored.
 ## Content entries
 
 ```
-prefix:uuid<whitespace>title
+prefix:uuid[-slug] [title]
 ```
 
 The prefix is a single letter determining the structural kind:
@@ -542,8 +542,8 @@ error and nothing is moved. The check runs in `typst`, `html`, `markdown` and `c
 
 ## Errors and the file map
 
-buildabook maps outline entries to source files by reading each `.md` file's
-first `# ` heading and matching the full token (`c:id00001`) against it. The
+Without a `filemap.txt`, buildabook maps outline entries to source files by reading each `.md` file's
+first `# ` heading and matching the full token (`c:id00001`, without any slug) against it. The
 build fails before writing anything if a source file's heading matches no
 outline token, if a heading matches two tokens, if two files claim one token,
 or if the outline is malformed (duplicate UUID, unknown prefix, unknown
@@ -595,8 +595,8 @@ a 540,000-entry index (`tests/scale.sh`), and the limits.
 
 ## The template
 
-buildabook ships a default Typst template (`template/book.typ`). A book may
-override it, but the engine requires this coupling contract of any template:
+A book supplies its own Typst template; `template/book.typ` in the source is the one to copy (there is no built-in
+default). The engine requires this coupling contract of any template:
 
 * define `book-title`, `running-title`, `fm-pages`, and `body-pages`
 * define `chapter(path, token, part, toc)`

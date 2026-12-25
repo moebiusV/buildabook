@@ -1,11 +1,11 @@
-.TH BUILDABOOK 1 "October 2026" "buildabook 0.1.0" "User Commands"
+.TH BUILDABOOK 1 "2026-12-24" "buildabook 0.1.0" "User Commands"
 .
 .SH NAME
 buildabook \- build a typeset book from a plain-text outline
 .
 .SH SYNOPSIS
 .B buildabook
-.RI [ typst | pdf | html | cover | full | check | number-map | uuid | readme | markdown | titles ]
+.RI [ typst | pdf | html | cover | full | check | number\-map | markdown | set | readme | titles | uuid ]
 .RI [ options ]
 .
 .SH DESCRIPTION
@@ -38,9 +38,21 @@ duplicate UUIDs, unmatched files, and unresolvable tokens.
 .SH SUBCOMMANDS
 With no subcommand,
 .B buildabook
-builds all three stages in order, building whatever it can: a missing or
-failing stage is reported and the next stage is still attempted when its own
-inputs are present.
+runs the
+.BR typst ,
+.B pdf
+and
+.B cover
+stages in order, after the lint of the titles (see
+.BR TITLES ).
+A stage that fails stops the run; a book with no cover source is built without a cover.  For a set of volumes every
+volume is built, again while page numbers that point from one volume into another still change, then the covers, the
+title page of the set if
+.I book.conf
+has a
+.B set
+block, and the number map.  HTML is built only by
+.BR html .
 .TP
 .B typst
 Render the book: parse the outline, resolve tokens, and emit
@@ -142,6 +154,10 @@ can go to GitHub as they are.  A page reference takes its number from the page m
 volumes; in a book without volumes there is none and a page reference is an error.  Exit status 1 on anything that
 does not resolve.
 .TP
+.B titles
+Make the titles written in the outline and in the chapter headings agree; see
+.BR TITLES .
+.TP
 .BR readme
 Rebuild
 .I README.md
@@ -162,6 +178,36 @@ missing is listed without tagline and dates and noted on standard error, never a
 A command-line flag overrides
 .IR book.conf ,
 which overrides the built-in default.
+.TP
+.B \-\-force
+Build although the lint of the titles fails; the headings' titles are used.
+.TP
+.B \-\-dry\-run
+With
+.BR titles :
+say what would change, write nothing, ask nothing.
+.TP
+.B \-\-with\-html
+With
+.BR set :
+write the title page as HTML too.
+.TP
+.BR \-\-print\-set\-template ", " \-\-print\-set\-html\-template
+With
+.BR set :
+print the built-in template and build nothing.
+.TP
+.BI \-\-description " file"
+The book header that
+.B readme
+reads (default
+.IR DESCRIPTION.md ).
+.TP
+.BI \-\-readme " file"
+What
+.B readme
+writes (default
+.IR README.md ).
 .TP
 .BI \-\-config " file"
 Book config to read (default
@@ -191,9 +237,10 @@ if present; otherwise headings are matched).
 Typst template to emit from (default
 .IR book.header.typ ,
 else
-.IR book.prefix.typ ,
-else the shared
-.IR template/book.typ ).
+.IR book.prefix.typ ;
+there is no built-in one, and without a template nothing is rendered: copy
+.I template/book.typ
+from the source distribution to start).
 .TP
 .BI \-\-number-map " file"
 Where to write the CSV audit (default
@@ -228,11 +275,12 @@ It must not be the source directory.
 .B \-\-literal-code
 Leave every
 .B [[ ]]
-inside fenced code and inline code spans as it is (the
+inside fenced code, code spans, and the raw text and math of
+.B <!\-\-raw\-typst
+comments as it is (the
 .B literal-code
 setting of the build block).  See
-.BR buildabook-outline (5),
-ESCAPING.
+.BR buildabook\-chapter (5).
 .TP
 .BI \-\-jobs " n"
 For a set of volumes: build up to
@@ -297,58 +345,60 @@ PRINT SETTINGS and WATERMARK.
 .SH FILES
 .TP
 .I outline.txt
-The outline: one entry or directive per line, with
-.B #
-comments.  See
-.BR buildabook-outline (5).
+The order of the book and its numbering:
+.BR buildabook\-outline (5).
+.TP
+.I chapters/*.md
+The text, Markdown with
+.B [[ ]]
+tokens:
+.BR buildabook\-chapter (5).
 .TP
 .I filemap.txt
 Optional
 .IR UUID:filename
-map.  When absent, each source file is matched by its first heading.
+map:
+.BR buildabook\-filemap (5).
+When absent, each source file is matched by the token in its first heading.
 .TP
 .I book.conf
-Book metadata and build paths in the OpenBSD-style configuration language,
-parsed by the hbnf runtime.  See
-.B "CONFIGURATION"
-below.
+Metadata and build paths:
+.BR buildabook\-conf (5).
 .TP
-.I template/book.typ
-The shared default Typst template.
+.IR book.typ ", " book.header.typ ", " book.html.typ
+The book's Typst templates:
+.BR buildabook\-template (5).
+.TP
+.I rendered/
+The Typst sources written from the book.
+.TP
+.I rendered\-md/
+The plain Markdown copy.
 .TP
 .I number_map.csv
-Generated audit of every UUID and its rendered designation.
+Generated audit of every UUID and its rendered designation:
+.BR buildabook\-numbermap (5).
 .
 .SH CONFIGURATION
 .I book.conf
-is obconf syntax: bareword or "quoted" directives, `{ }` blocks, `#`
-comments, `;`- or newline-terminated entries.
+is obconf syntax: bareword or "quoted" directives, { } blocks, # comments.  Every field is optional and every
+.B \-\-
+flag overrides it.  A malformed file is reported as
+.I file:line:col: message
+and stops the run.  The directives are in
+.BR buildabook\-conf (5).
 .PP
 .nf
 title "Telegraph to Turbo Jet"
 author "David Walther"
-slug   speedrun-telegraph-to-turbo-jet
+slug   speedrun\-telegraph\-to\-turbo\-jet
 
 build {
     outline    outline.txt
     src        chapters
-    out        rendered
     template   book.header.typ
-    number-map number_map.csv
-}
-
-cover {
-    source cover.typ
-    output speedrun-cover.pdf
 }
 .fi
-.PP
-Every field is optional; a field left out falls back to the built-in default
-(and any
-.B \-\-
-flag still overrides).  A malformed file is reported as
-.I file:line:col: message
-and stops the run.
 .
 .SH LIMITATIONS
 .PP
@@ -356,8 +406,8 @@ A title or directive value runs to end of line, so it cannot contain a literal
 newline, and there is no trailing-comment syntax.  Each entry is addressed by a
 UUID written
 .BR idNNNNN ,
-which is a name, not a number; the writer must look up a UUID rather than a
-number, and
+(five to nine digits, with an optional slug), which is a name, not a number; the writer must look up a UUID rather
+than a number, and
 .I number_map.csv
 is the look-up aid.  A page reference to a section requires that section's
 heading to carry its token.  A book is
@@ -378,7 +428,7 @@ went wrong:
 .TP
 .B 0
 Success.  Warnings (a section out of order that was put in order, an entry without a file, a page of another
-volume not yet known) are written to standard error and do not change the status.
+volume not yet known, a reference with an outdated slug) are written to standard error and do not change the status.
 .TP
 .B 1
 An error in the book or in the build: a token that does not resolve (the stage fails, although it still writes
@@ -388,7 +438,11 @@ where the token was, so that the errors can be seen in place), a malformed outli
 .IR book.conf ,
 a duplicate UUID, a missing outline, source file, template or tool
 .RB ( typst ),
-a section that cannot be put in order, a
+a section that cannot be put in order, titles that the lint finds different (or that
+.B titles
+leaves different, or with
+.B \-\-dry\-run
+would change), a chapter that is not UTF\-8, a
 .BR typst (1)
 compile that fails, a page map that does not settle, a figure or a section before any unit.  The message is on
 standard error as
@@ -398,8 +452,7 @@ standard error as
 A usage error: an unknown subcommand, an unknown option, an option without its value, a stray argument, an
 unknown volume.  Nothing is built.
 .PP
-The default build (no subcommand) stops at the first stage that fails and exits 1 (a skipped cover, because there
-is no cover source, is only a notice).  The plain 0/1/2 convention of
+A skipped cover, because there is no cover source, is only a notice.  The plain 0/1/2 convention of
 .BR grep (1)
 and
 .BR diff (1)
@@ -415,8 +468,10 @@ progress ("built ...", "wrote ..."); errors and warnings go to standard error.
 .SH EXAMPLES
 .PP
 .nf
-buildabook                    # typst -> pdf -> cover, building what it can
+buildabook                    # typst -> pdf -> cover
 buildabook check
+buildabook titles --dry-run   # where outline and headings disagree
+buildabook uuid s memory-model
 buildabook typst --outline outline.txt --src chapters --out rendered
 buildabook cover --cover speedrun-cover.pdf
 buildabook number-map
@@ -445,6 +500,25 @@ committed) both are printed and the answer is read from standard input.
 .B \-\-dry\-run
 says what would be done and writes nothing.  A heading whose title holds more than its text (a reference, a marker)
 is not rewritten.
+.
+.SH UPGRADING
+Before 0.1.0 tokens were written in doubled braces.  They are now written
+.BR [[ ]] ,
+and doubled braces are ordinary text, printed as they stand with no error.  In a book's directory,
+.PP
+.nf
+path/to/buildabook/tools/migrate\-tokens.py .          # show what would change
+path/to/buildabook/tools/migrate\-tokens.py \-\-write .  # change it
+.fi
+.PP
+converts the chapters, the escapes, and the
+.B // [[FRONT\-MATTER]]
+and
+.B // [[HALF\-TITLE]]
+markers of the templates.  It reports, and leaves alone, what it cannot decide.  Programs that write chapter files
+have to be changed by hand.  Then
+.B buildabook titles
+\-\-dry\-run shows where the outline and the headings disagree.
 .
 .SH SEE ALSO
 .BR buildabook\-chapter (5),

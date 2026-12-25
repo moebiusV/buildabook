@@ -1,13 +1,13 @@
-.TH BUILDABOOK-TEMPLATE 5 "2026-11-25" "buildabook 0.1.0" "File Formats"
+.TH BUILDABOOK-TEMPLATE 5 "2026-12-24" "buildabook 0.1.0" "File Formats"
 .
 .SH NAME
 buildabook-template \- the Typst template of buildabook (book.typ, book.header.typ, book.html.typ)
 .
 .SH DESCRIPTION
 A book is typeset from a Typst template, which owns the look of the pages: the title page, the front matter, the
-table of contents, the heading styles, the running headers.  The shared default is
-.IR template/book.typ .
-A book may use a template of its own, named by
+table of contents, the heading styles, the running headers.  A book must have one: there is no built-in default, so start from a copy of
+.I template/book.typ
+in the source distribution.  It is named by
 .B template
 in the
 .B build
@@ -153,4 +153,5 @@ turned into
 .BR buildabook (1),
 .BR buildabook-conf (5),
 .BR buildabook-outline (5),
+.BR buildabook\-chapter (5),
 .BR typst (1)

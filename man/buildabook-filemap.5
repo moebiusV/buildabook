@@ -1,4 +1,4 @@
-.TH BUILDABOOK-FILEMAP 5 "2026-11-25" "buildabook 0.1.0" "File Formats"
+.TH BUILDABOOK-FILEMAP 5 "2026-12-24" "buildabook 0.1.0" "File Formats"
 .
 .SH NAME
 buildabook-filemap \- the map from outline entries to source files (filemap.txt)
@@ -13,8 +13,12 @@ reads the first
 heading of every
 .I .md
 file in the source directory and matches the full token of an outline entry
-.RB ( c:id00001 )
-against it.
+.RB ( c:id00001 ,
+written
+.BR [[c:id00001]] )
+against it.  A slug on the id
+.RB ( id00001\-memory )
+is not part of the match, in the heading or in the map.
 .PP
 The file has one line for each entry:
 .PP
@@ -36,9 +40,10 @@ matched.  Two files that claim one entry are an error.
 # UUID:filename
 id00001:00_introduction_the_wrong_question.md
 id00101:01_chapter_1_intelligence_needs_bodies.md
-id00201:09_appendix_the_recovered_word.md
+id00201\-recovered\-word:09_appendix_the_recovered_word.md
 .fi
 .
 .SH SEE ALSO
 .BR buildabook (1),
+.BR buildabook\-chapter (5),
 .BR buildabook-outline (5)

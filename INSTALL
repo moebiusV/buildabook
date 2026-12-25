@@ -2,32 +2,33 @@ buildabook — installation
 
 Prerequisites
 -------------
-An Ada 2022 toolchain:
+To build: an Ada 2022 toolchain (gcc with GNAT, and gprbuild), make and a POSIX shell.  It is built and
+tested with GNAT 14.2 (Debian); the ada-toolchain:edge container image (the ada-on-alpine overlay) has gcc-gnat
+15.  See build.sh.
 
-    gcc-gnat 15.x   gprbuild
+To run: typst (0.15 or later; the shipped template fetches the cmarker package on first use).  Some stages want
+more: pdfinfo (poppler) for the cover, qpdf for `buildabook full`, git for `buildabook titles` to tell which title
+is newer.
 
-(hbnf is not needed to build: the two parsers it generates are checked in.  It
-is needed only to regenerate them, with make regen-parsers (grammars/regen.sh); use the
-moebiusV/hbnf main branch of 2026-11-14 or later, which names the generated types hyper_...)
+To run the tests: aunit, python3, git, and typst with pdftotext for the tests that build PDFs.
 
-The ada-toolchain:edge container image (built by the ada-on-alpine overlay)
-has all of these.  See build.sh.
+hbnf is not needed to build: the parsers it generates (outline, book.conf, chapter text) are checked in.  It is
+needed only to regenerate them, with `make regen-parsers` (grammars/regen.sh).
 
-Building from a release tarball
--------------------------------
-    ./configure
-    make
-    make check        # aunit tests
+Building from a release tarball or a git checkout
+-------------------------------------------------
+A git checkout has configure.ac but not the generated configure script; make it first (needs autoconf):
 
-Building from a git checkout
-----------------------------
-A checkout has configure.ac, not the generated configure script.  Generate it
-first (requires autoconf), then build as above:
+    autoreconf -i
 
-    autoconf
+Then
+
     ./configure
     make
     make check
+
+The generated parsers are compiled with the same switches as the rest; do not suppress checks on them (-gnatp
+makes a clean build fail at run time).
 
 configure options
 -----------------
@@ -38,12 +39,12 @@ configure options
     GNATMAKE=path       gnatmake to use           (detected, probe only)
     TYPST=path          Typst for `buildabook build` (detected, optional)
 
-configure checks for gprbuild, gnatmake, Ada 2022 support, and that the hbnf
-and mustache-ada gpr projects are visible to gprbuild.
+configure checks for gprbuild, gnatmake and Ada 2022 support, and warns when typst or aunit is missing.
 
 Installing
 ----------
-    make install      # installs buildabook + man page, default /usr/local
+    make install      # installs buildabook + its man pages, default /usr/local
+    ./configure --prefix=$HOME/.local && make && make install      # for one user
     make uninstall    # removes what make install put in place
 
 Distribution

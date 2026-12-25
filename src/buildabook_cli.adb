@@ -539,9 +539,9 @@ procedure Buildabook_Cli is
    begin
       Put_Line ("buildabook — the outline-language book builder");
       New_Line;
-      Put_Line ("Usage: buildabook [typst|pdf|html|cover] [options]");
+      Put_Line ("Usage: buildabook [subcommand] [options]        (man buildabook)");
       New_Line;
-      Put_Line ("With no subcommand, build all three stages in order:");
+      Put_Line ("With no subcommand: typst, then pdf, then cover (a set of volumes: every volume, then the set page).");
       Put_Line ("  typst       render rendered/book.typ + number_map.csv from outline.txt");
       Put_Line ("  pdf         compile rendered/book.typ to a PDF");
       Put_Line ("  html        render the book with the HTML template and compile it to one HTML file");
@@ -554,10 +554,11 @@ procedure Buildabook_Cli is
       Put_Line ("  uuid [c|p|d|n|u|s|v|f [slug]]  print the next free UUID (prefixed, slugged)");
       Put_Line ("  titles      make the titles of the outline and the headings agree (--dry-run: only say what)");
       Put_Line ("  readme      rebuild README.md from DESCRIPTION.md + .desc sidecars");
+      Put_Line ("  set         the title page of a set of volumes (--with-html: and as HTML)");
       New_Line;
       Put_Line ("Each stage reports what is missing and what it needs, and a");
-      Put_Line ("missing or failing stage never blocks the others — no cover.typ");
-      Put_Line ("just means the cover is skipped.");
+      Put_Line ("a stage that fails stops the run; no cover.typ just means the cover");
+      Put_Line ("is skipped.");
       New_Line;
       Put_Line ("Options (all optional):");
       Put_Line ("  --force             build although the titles lint fails (see the titles subcommand)");
@@ -586,6 +587,10 @@ procedure Buildabook_Cli is
       Put_Line ("  --md-out DIR        plain Markdown output (default rendered-md)");
       Put_Line ("  --literal-code      leave [[ ]] in fenced code and code spans as it is");
       Put_Line ("  --volume NAME       a set of volumes: this volume only (slug or UUID)");
+      Put_Line ("  --jobs N            a set of volumes: N volumes at a time (default 4)");
+      Put_Line ("  --with-html         set: the title page as HTML too");
+      Put_Line ("  --dry-run           titles: say what would change, write nothing");
+      Put_Line ("  --print-set-template, --print-set-html-template   set: print the built-in template");
       New_Line;
       Put_Line ("Exit status: 0 success; 1 an error in the book or the build; 2 a usage error.");
    end Usage;

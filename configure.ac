@@ -2,8 +2,8 @@
 #
 # GNU-style configure for an Ada 2022 project built with gprbuild.  There is
 # no AC_PROG_Ada, so the Ada toolchain is detected by hand (gprbuild + the
-# GNAT gcc).  hbnf is not needed to build: the two parsers it generates
-# (src/outline_grammar*, src/book_conf_grammar*) are checked in; hbnf is only
+# GNAT gcc).  hbnf is not needed to build: the parsers it generates
+# (src/outline_grammar*, src/book_conf_grammar*, src/chapter_*) are checked in; hbnf is only
 # needed to regenerate them (grammars/regen.sh).
 #
 #   ./configure && make && make check && make install

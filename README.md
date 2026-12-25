@@ -24,7 +24,7 @@ inserts a chapter so that 14 becomes 15 without noticing the reference.
 
 buildabook removes that failure mode by separating identity from rendering.
 The writer, human or LLM, never writes a number. It writes a stable reference,
-`[[c:id00042]]`, and the number is computed at build time from the row order of
+`[[c:id00042]]` (or, easier to read, `[[c:id00042-memory-model]]`), and the number is computed at build time from the row order of
 `outline.txt`. The UUID (`id00042`) is a name, not a number: its digits are not
 the chapter's number, and a chapter named `c:id00042` can render as "Chapter 1"
 if it sits first in the outline. Inserting, deleting, or reordering a chapter
@@ -57,6 +57,9 @@ What it does
   rendering regime for the entries of a prefix that follow them. The regime is
   snapshotted onto each entry, so a cross-reference renders with the regime in
   force at the target's position.
+* **Titles from the text.** A chapter's or section's title is what stands in its heading beside its token
+  (`# [[c:id00042]] How Memory Works`). The outline's title is optional; if the two differ the build stops, and
+  `buildabook titles` makes them agree.
 * **Cross-references.** `[[c:id00042]]`, `[[c:id00042|n]]`, `[[c:id00042|s]]`,
   `[[cc:id00001,00002]]`, `[[toc]]`, and the `s:` form resolve at build
   time.
@@ -71,7 +74,8 @@ What it does
 * **Volumes** (`v:`): one outline for a set of books; every volume its own PDF, HTML and number map, one run
   resolves every cross-reference across volumes, volume, chapter, section and page.
 * **A plain Markdown copy** (`buildabook markdown`): real numbers, no page markers, no raw Typst, for GitHub.
-* **Escaping** `[[` with a backslash (`\[[`), and an option that leaves code literal.
+* **No collisions.** Only a known token opens on `[[`, so Markdown links and Typst content blocks need no escape;
+  `\[[c:...]]` writes a token as text, and an option leaves code literal.
 * **Sections in outline order**: a chapter whose sections stand in another order than the outline is written in
   outline order, with a warning.
 * **One PDF with the cover.** The default build keeps the cover (one wide spread for the printer) and the book PDF
@@ -86,13 +90,42 @@ What it does
 * **Watermark.** `watermark { ... }` in `book.conf` holds Typst that is laid over every interior page, never the
   cover: a review or draft stamp. `--no-watermark` builds without it.
 
-The input language is specified in `LANGUAGE.md`.
+Documentation
+-------------
+
+* `LANGUAGE.md` — the outline language, the tokens, sets of volumes.
+* `buildabook(1)` — subcommands, options, exit status, upgrading.
+* `buildabook-outline(5)`, `buildabook-chapter(5)`, `buildabook-conf(5)`, `buildabook-filemap(5)`,
+  `buildabook-numbermap(5)`, `buildabook-template(5)` — the file formats.
+* `INSTALL`, `NEWS`, `ChangeLog`.
+
+A book in five minutes
+----------------------
+
+    outline.txt          c:id00001
+                         s:id00101
+    chapters/one.md      # [[c:id00001]] How Memory Works
+
+                         ## [[s:id00101]] The Arena
+
+                         See [[s:id00101]] on page [[page:id00101]].
+
+    cp BUILDABOOK/template/book.typ book.header.typ   # the look of the pages; BUILDABOOK is the source tree
+    buildabook check     # everything resolves?
+    buildabook           # <slug>.pdf
+
+Upgrading a book written with `{{...}}`
+---------------------------------------
+
+Until 0.1.0 tokens were written in doubled braces. Braces are now ordinary text, so an unconverted book builds
+without an error and prints them. Run `tools/migrate-tokens.py BOOK` to see the changes and
+`tools/migrate-tokens.py --write BOOK` to make them; change by hand any program of yours that writes chapter files.
 
 Building
 --------
 
 buildabook is Ada 2022, built with gprbuild. It does not need hbnf to build:
-the two parsers hbnf generates (the outline and `book.conf`, from
+the parsers hbnf generates (for the outline, `book.conf` and the chapter text, from
 `grammars/*.hbnf`) are checked in, and `make regen-parsers` (`grammars/regen.sh`) regenerates them
 with hbnf 0.7.0 or later. The canonical toolchain is the ada-on-alpine overlay,
 packaged as the `ada-toolchain:edge` container image.
@@ -100,7 +133,7 @@ packaged as the `ada-toolchain:edge` container image.
     ./configure
     make
     make check        # the aunit suite, tests/nested.sh and tests/features.sh
-    make install      # installs buildabook and its man page
+    make install      # installs buildabook and its man pages (--prefix=$HOME/.local for one user)
 
 `configure` checks for gprbuild and the GNAT compiler (and that aunit is
 visible, for `make check`; hbnf is optional, for `make regen-parsers`). `build.sh` wraps the whole build in the container if you prefer
@@ -109,7 +142,7 @@ that to a host toolchain.
 Usage
 -----
 
-    buildabook               typst -> pdf -> cover, building what it can
+    buildabook               typst -> pdf -> cover
     buildabook typst         render rendered/book.typ + number_map.csv
     buildabook pdf           compile rendered/book.typ with Typst
     buildabook html          render with the HTML template, compile to <slug>.html
@@ -118,13 +151,16 @@ Usage
     buildabook check         validate outline, filemap, and tokens; emit nothing
     buildabook number-map    write number_map.csv only
     buildabook markdown      resolve every token, write plain Markdown to rendered-md/ (for GitHub)
-    buildabook uuid [c|p|d|n|u|s|v|f]  print the next free UUID
+    buildabook set           the title page of a set of volumes
+    buildabook titles        make the titles of the outline and the headings agree (--dry-run)
+    buildabook uuid [c|p|d|n|u|s|v|f [slug]]  print the next free UUID
     buildabook readme        rebuild README.md from the outline, DESCRIPTION.md and the .desc sidecars (tagline, dates)
 
 A command-line flag overrides `book.conf`, which overrides the built-in
-default. The default (`buildabook` with no subcommand) builds all three stages
-in order, and a missing or failing stage never blocks the next: no `cover.typ`
-just means the cover is skipped, never the book or the PDF.
+default. The default (`buildabook` with no subcommand) runs typst, pdf and cover
+in order; a stage that fails stops the run, and no `cover.typ` just means the
+cover is skipped. Before building, the titles of the outline and of the headings
+are compared (`--force` builds although they differ).
 
 Exit status, for shell scripts: 0 success; 1 an error in the book or the build (a token that does not
 resolve, a malformed outline or `book.conf`, a missing file, `typst` failing; `buildabook typst` fails when a token
@@ -152,6 +188,10 @@ entry.
 
 Size and speed
 --------------
+
+The figures below were measured before the chapter text was read by a generated parser (December 2026). That made
+`typst` and `markdown` about twice as slow, and `check` nearly so, on a synthetic set with a token every 150 bytes;
+the large run has not been repeated.
 
 buildabook is meant to build a work of the size of an encyclopedia. `tests/scale.sh` builds a synthetic one (30 volumes and a
 notes-and-index volume, 60,000 articles as chapters, 479,000 sections, 90,000 figures, a table of 10,000 rows, a bibliography,
@@ -222,8 +262,8 @@ Its parser is generated by hbnf from `grammars/book_conf.hbnf`.
 The template
 ------------
 
-The engine ships a default Typst template (`template/book.typ`). A book may
-override it. The coupling contract an override must honour is documented in
+A book supplies its own Typst template (`book.header.typ`, or `template` in `book.conf`); `template/book.typ` in the
+source is the one to copy. The contract a template must honour is documented in
 `LANGUAGE.md`: define `book-title`, `running-title`, `fm-pages`, `body-pages`,
 `chapter(path, token, part, toc)`, `pgan(id)`, `pageof(id)`, and import
 cmarker.
@@ -244,16 +284,16 @@ Limitations
 
 * **Line-oriented.** A title or directive value runs to end of line, so it
   cannot contain a literal newline. There is no trailing-comment syntax.
-* **Five-digit UUIDs.** Each entry is addressed by a five-digit UUID. That is a finite namespace, and the writer
+* **UUIDs, not names.** Each entry is addressed by a UUID of five to nine digits, with an optional slug. The writer
   must look up a UUID rather than a number when writing a reference. The
   `number_map.csv` is the look-up aid.
 * **Sections need their token for page refs.** A `[[page:...]]` reference to a
   section requires that section's heading to carry its token
-  (`## [[ s:id02104 ]] — Title`), because that token is what plants the page
+  (`## [[s:id02104]] Title`), because that token is what plants the page
   marker.
 * **One document per book or volume.** A book is one Typst document. A set of books is one outline with `v:`
   rows, and each volume is its own document (see Volumes in `LANGUAGE.md`).
-* **Toolchain weight.** Ada, gprbuild, hbnf, and Typst are more to install
+* **Toolchain weight.** Ada, gprbuild and Typst are more to install
   than a Python script. In exchange the numbering and reference machinery is
   checked at compile time and the output is reproducible.
 

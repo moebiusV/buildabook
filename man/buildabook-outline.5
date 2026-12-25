@@ -1,4 +1,4 @@
-.TH BUILDABOOK-OUTLINE 5 "2026-11-25" "buildabook 0.1.0" "File Formats"
+.TH BUILDABOOK-OUTLINE 5 "2026-12-24" "buildabook 0.1.0" "File Formats"
 .
 .SH NAME
 buildabook-outline \- the outline language of buildabook (outline.txt)
@@ -20,7 +20,7 @@ runs to the end of the line, so a title or a directive value may hold spaces.
 .
 .SH CONTENT ENTRIES
 .nf
-\fIprefix\fR[\fIdepth\fR]\fB:\fIuuid\fR  \fItitle\fR
+\fIprefix\fR[\fIdepth\fR]\fB:\fIuuid\fR[\fB\-\fIslug\fR]  [\fItitle\fR]
 .fi
 .PP
 The prefix is one letter, which gives the kind of the entry:
@@ -67,15 +67,21 @@ volume: "Volume 2"; starts a volume of a set; see
 .PP
 The
 .I uuid
-is the name of the entry, not a number: five digits written
-.BR idNNNNN .
+is the name of the entry, not a number:
+.B id
+and five to nine digits, written
+.BR idNNNNN ,
+with an optional slug (see
+.BR "TITLES AND IDS" ).
 It must be unique in the outline.  Its digits mean nothing to the numbering:
 .B c:id00042
 is not "Chapter 42"; it is the chapter named id00042, and it renders as "Chapter 1" if it is the first chapter.
 .PP
 The
 .I title
-is the display text.  Do not write the computed designation into it ("Angelic Governance", not "Warrant 1 \(em
+is optional: the title of a chapter or section is taken from its heading (see
+.BR "TITLES AND IDS" ).
+Do not write the computed designation into it ("Angelic Governance", not "Warrant 1 \(em
 Angelic Governance"): the label and the number are the program's work.
 .PP
 A section belongs to the nearest chapter, part, division, front-matter or unlisted entry before it, and
@@ -310,14 +316,28 @@ with a warning in the first pass).
 .
 .SH TITLES AND IDS
 The title of a chapter or a section is what stands beside its token in a heading of its file
-.RB ( "# [[c:id00042]] How Memory Works" ).
-The title of the outline is optional and is used only while no heading gives one.
+.RB ( "# [[c:id00042]] How Memory Works" ,
+.BR "## [[s:id01101]] Laying Out the Arena" ).
+The table of contents, the references,
+.I number_map.csv
+and
+.I README.md
+all take it from there.  The title of the outline is optional, and is used while no heading gives one.  An entry
+that has both, and different, stops the build:
+.B buildabook titles
+makes them agree (see
+.BR buildabook (1)).
+An entry with no file, such as a part, keeps the outline's title.
 .PP
 A UUID may carry a slug,
-.BR c:id00042-memory-model :
-lower-case letters and digits joined by single \(lq\-\(rq.  The identity is
+.BR c:id00042\-memory\-model :
+lower-case letters and digits in parts joined by single \(lq\-\(rq.  The identity is
 .B id00042
-alone; two slugs of one id are a duplicate, and a reference with another slug than the outline's is a warning.
+alone: the file map, the number map, labels and anchors use it without the slug, two entries with one id and
+different slugs are a duplicate, and a reference with another slug than the outline's resolves with a warning.
+.B buildabook uuid
+.I prefix slug
+prints a new id with its slug.
 .
 .SH ESCAPING
 What a token is, how it is escaped and what
@@ -408,7 +428,7 @@ finds.
 .SH ERRORS
 The build stops, before it writes anything, for a malformed line (a line that is neither an entry nor a
 directive), an unknown prefix or directive value, a duplicate UUID, a count that is not an integer, a section
-before any chapter, a depth digit on any prefix but
+before any chapter, a malformed id or slug, a depth digit on any prefix but
 .BR s ,
 a figure before any unit, an entry before the first volume of an outline with volumes, a
 section more than one layer deeper than the one before it, an
@@ -436,6 +456,7 @@ c:id09001   Notes on the sources
 .
 .SH SEE ALSO
 .BR buildabook (1),
+.BR buildabook\-chapter (5),
 .BR buildabook-conf (5),
 .BR buildabook-filemap (5),
 .BR buildabook-numbermap (5),

@@ -1,14 +1,33 @@
 .TH BUILDABOOK-CHAPTER 5 "2026-12-24" "buildabook 0.1.0" "File Formats"
 .
 .SH NAME
-buildabook-chapter \- the text of a buildabook chapter file: tokens, escapes and code
+buildabook-chapter \- the text of a buildabook chapter file: headings, tokens, escapes and code
 .
 .SH DESCRIPTION
-A chapter file is Markdown in UTF\-8.  buildabook replaces its
+A chapter file is Markdown in UTF\-8, set by Typst through the cmarker package.  buildabook replaces its
 .I tokens
 before Typst sees the text; everything else is passed on as it is.  The format is read by parsers generated from
 .IR grammars/chapter_tokens.hbnf .
 Nothing is refused but text that is not UTF\-8: what is none of the things below is text.
+.
+.SH HEADINGS
+The first
+.B #
+heading carries the token of the file's entry, which ties the file to the outline when there is no
+.BR buildabook\-filemap (5),
+and each section heading
+.RB ( ## " to " ###### )
+carries the token of its section.  What stands beside the token is the title, used in the table of contents, the
+references and the number map:
+.PP
+.nf
+# [[c:id00042]] How Memory Works
+
+## [[s:id01101]] Laying Out the Arena
+.fi
+.PP
+A page reference to a section needs the token in its heading.  If the headings of a chapter's sections stand in
+another order than the outline rows, the output has them in outline order, with a warning.
 .
 .SH TOKENS
 A token is
@@ -17,55 +36,104 @@ a head, a body and
 .BR ]] .
 Blanks and line ends may follow
 .BR [[ .
-The heads are
-.TP
-.BR c: " " p: " " d: " " n: " " u: " " s: " " s2: "... " v: " " f:
-a reference to an entry of the outline
-.RB ( a: " and " k:
-are old forms, and an error)
-.TP
-.B cc:
-a list of chapters
-.TP
-.BR page: " " anchor:
-a page number, and the place it is taken from
-.TP
-.BR ix: " " fn: " " bib: " " cite: " " notes:
-an index marker, a footnote, a bibliography entry, a citation, the notes of a chapter or volume
-.TP
-.BR toc " " toc:all " " notes " " references " " index
-(followed by
-.BR ]] " or " |\fIflag\fR )
-.PP
 .B [[
-followed by anything else is text, so a Markdown link
+followed by anything but one of these heads is text, so a Markdown link
 .RB ( "[[see](url)]" ),
 .B [[1]]
 and a Typst content block
 .RB ( #box[[x]] )
 need no escape.
+.SS References
+.nf
+[[c:id00042]]          chapter (an appendix is a chapter): "Chapter 4"
+[[p:id00100]]          part: "Part II"
+[[s:id01101]]          section: "\(sc3.1" (s2:, s3: ... name the depth)
+[[d:id02000]]          division: its title
+[[n:id00001]]          front matter: its title
+[[u:id02100]]          unlisted entry: its title
+[[v:id00900]]          volume: "Volume 1"
+[[f:id00600]]          figure: "Figure 5.1"
+[[cc:id00001,00002]]   several chapters: "Chapters 1 and 2"
+.fi
 .PP
-The body of a reference is the id, which may be preceded by the id of a volume
-.RB ( c:id00900:id00042 ),
-may carry a slug
-.RB ( id00042\-memory\-model ),
-and may be followed by flags, each after a
-.BR | .
-The flags and what each token renders are in
-.BR buildabook\-outline (5).
-It ends at the first
+The prefix must be that of the entry in the outline; a mismatch is an error.
+.B a:
+and
+.B k:
+are old forms, and an error that says so.  An id may carry a slug
+.RB ( id00042\-memory\-model )
+and may be preceded by the id of its volume
+.RB ( c:id00900:id00042 ).
+.PP
+Flags follow the id, each after a
+.BR | :
+.TP
+.B n
+the number alone
+.TP
+.B s
+the short form ("Ch 4")
+.TP
+.B p
+for a section, the path without its sign
+.TP
+.B page
+the page where the entry begins
+.TP
+.B pg
+the reference and its page in parentheses: "Chapter 7 (page 83)"
+.TP
+.B pgi
+the same inside parentheses: "Chapter 7, page 83"
+.TP
+.B cf
+a see-also aside: "(cf. Chapter 7, page 83)"
+.TP
+.B cfi
+the same inside parentheses: "cf. Chapter 7, page 83"
+.TP
+.BR v ", " local
+always, or never, say the volume
+.TP
+.B sort
+with
+.BR cc: ,
+list in the order of the numbers
+.SS Pages and anchors
+.nf
+[[page:id00042]]       the page of an entry or an anchor, a bare number
+[[anchor:id90001]]     an invisible anchor at this spot
+.fi
+.SS Contents, index, notes and citations
+.nf
+[[toc]]                the table of contents; [[toc:all]] of every volume
+[[ix:fruit!apple]]     an index marker (@ sort key, |see: |seealso: |start |end)
+[[index]]              the index
+[[fn:the text]]        a footnote
+[[notes]]              the notes; [[notes:id00001]] those of one chapter or volume
+[[bib:key author=A; title=T; year=1999]]   declares a work
+[[cite:key|p:12]]      a citation; [[cite:a,b]] several
+[[references]]         the reference list; [[references|cited]] the cited only
+.fi
+.PP
+Index markers, notes, citations and the reference list need a set of volumes (one volume will do); see
+.IR LANGUAGE.md .
+.SS Where a token ends
+A reference ends at the first
 .BR ]] .
 The body of
 .BR ix: ", " fn: ", " bib: ", " cite: " and " notes:
 is free text: it may run over lines and end in
-.BR ] ,
+.B ]
+.RB ( "[[fn:see [1]]]" ),
 and it ends with the last
 .B ]]
 of its run of
 .BR ] .
 .
 .SH ESCAPE
-A run of backslashes directly before a token is halved; if the run was odd the token is text.
+A run of backslashes directly before a token is halved; if the run was odd the token is text.  A backslash
+anywhere else is left alone.
 .PP
 .nf
 \e[[c:id00042]]      the characters [[c:id00042]]
@@ -73,10 +141,10 @@ A run of backslashes directly before a token is halved; if the run was odd the t
 \e\e\e[[c:id00042]]    a backslash, then the characters [[c:id00042]]
 .fi
 .
-.SH CODE
+.SH CODE AND COMMENTS
 Tokens in code are resolved unless code is literal
 .RB ( "literal\-code yes"
-in
+in the build block of
 .BR buildabook\-conf (5),
 or
 .BR \-\-literal\-code ).
@@ -88,19 +156,37 @@ than five is closed by five or more.
 .IP \(bu 2
 a code span: one, two or three backticks to the next run of as many, on the same line
 .IP \(bu 2
-raw text and math of Typst in a
-.B <!\-\-raw\-typst
-comment: it has its tokens outside raw text
+raw text
 .RB ( `...` )
 and math
-.RB ( $...$ ).
+.RB ( $...$ )
+of Typst in a
+.B <!\-\-raw\-typst
+comment; the rest of such a comment has its tokens
 .PP
-An HTML comment is not code: its tokens are resolved whether code is literal or not.
-.PP
-The heading of a chapter or a section gives its title: see
-.BR buildabook\-outline (5).
+Indented code blocks are not recognised.  An HTML comment is not code: its tokens are resolved whether code is
+literal or not, so a mistaken reference in a commented-out passage still fails the build.
+.
+.SH RAW TYPST
+.B <!\-\-raw\-typst ... \-\->
+passes Typst markup through to the PDF (a page break, a figure layout).  The plain Markdown copy
+.RB ( "buildabook markdown" )
+leaves these comments out.
+.
+.SH ERRORS
+A token that does not resolve is reported with its file and line, written as
+.B [[ERROR:...]]
+in the rendered file, and fails the stage.
+.
+.SH "DOUBLED BRACES"
+Before 0.1.0 tokens were written in doubled braces.  Braces are ordinary text now.  See
+.B UPGRADING
+in
+.BR buildabook (1).
 .
 .SH SEE ALSO
 .BR buildabook (1),
 .BR buildabook\-outline (5),
-.BR buildabook\-conf (5)
+.BR buildabook\-filemap (5),
+.BR buildabook\-conf (5),
+.BR buildabook\-template (5)

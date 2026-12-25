@@ -1,5 +1,8 @@
 2026-12-24  David Walther
 
+	* man/*, README.md, LANGUAGE.md, INSTALL: brought up to date and completed.  buildabook_cli.adb: --help lists
+	  every subcommand and option.
+
 	* materialize.adb: literal-code no longer covers HTML comments.  chapter_tokens.hbnf (comment),
 	  man/buildabook-chapter.5, LANGUAGE.md, NEWS, tests/features.sh.
 

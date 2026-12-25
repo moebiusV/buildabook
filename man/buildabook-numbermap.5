@@ -1,4 +1,4 @@
-.TH BUILDABOOK-NUMBERMAP 5 "2026-11-25" "buildabook 0.1.0" "File Formats"
+.TH BUILDABOOK-NUMBERMAP 5 "2026-12-24" "buildabook 0.1.0" "File Formats"
 .
 .SH NAME
 buildabook-numbermap \- the audit of every number of a book (number_map.csv)
@@ -16,14 +16,14 @@ do not edit it.
 The file is CSV with lines ending in CR LF.  The first line names the columns:
 .TP
 .B uuid
-the UUID of the entry
+the UUID of the entry, without its slug
 .RB ( id00001 ).
 .TP
 .B kind
 chapter, part, division, front-matter, unlisted, section, volume or figure.
 .TP
 .B title
-the title.
+the title of the entry's heading in its chapter file, or the outline's when no heading gives one.
 .TP
 .B label
 the label in force at the entry ("Chapter"), or empty.

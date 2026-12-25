@@ -1,4 +1,4 @@
-.TH BUILDABOOK-CONF 5 "2026-12-21" "buildabook 0.1.0" "File Formats"
+.TH BUILDABOOK-CONF 5 "2026-12-24" "buildabook 0.1.0" "File Formats"
 .
 .SH NAME
 buildabook-conf \- the book configuration of buildabook (book.conf)
@@ -85,8 +85,8 @@ the directory of the rendered output (default
 the Typst template of the PDF (default
 .IR book.header.typ ,
 else
-.IR book.prefix.typ ,
-else the shared template);
+.IR book.prefix.typ ;
+a book must have one);
 .TP
 .B html-template
 the Typst template of the HTML (default
@@ -101,9 +101,10 @@ where to write the number map (default
 .B yes
 leaves
 .B [[ ]]
-inside fenced code and inline code spans as it is (see
-.BR buildabook-outline (5),
-ESCAPING);
+inside fenced code, code spans, and the raw text and math of
+.B <!\-\-raw\-typst
+comments as it is (see
+.BR buildabook\-chapter (5));
 .TP
 .B cf
 the lead word of a reference written with the
@@ -374,5 +375,6 @@ print {
 .
 .SH SEE ALSO
 .BR buildabook (1),
-.BR buildabook-outline (5),
-.BR buildabook-template (5)
+.BR buildabook\-outline (5),
+.BR buildabook\-chapter (5),
+.BR buildabook\-template (5)
