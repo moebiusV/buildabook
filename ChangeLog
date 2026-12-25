@@ -1,12 +1,12 @@
 2026-12-24  David Walther
 
-	Names declared in the text, numbered with the outline: [[#name]] and [[r:name]].
-	* grammars/chapter_tokens.hbnf: the two heads; parsers regenerated.
-	* outline.ads, outline.adb: Declared, Load with the entries the text declares.
-	* build.adb: Declare_Names.  materialize.ads, materialize.adb: Define, Items_Of, Rename, May_Open;
-	  anchors, links.  tokens.ads, tokens.adb, titles.adb: to match.
-	* buildabook_cli.adb: rename.  template/book.html.typ: pgan makes a label.
-	* tests/features.sh, man pages, LANGUAGE.md, README.md, NEWS.
+	Entries declared in the text, word prefixes, [[ref:]].
+	* grammars/chapter_tokens.hbnf, outline.hbnf: the word prefixes; parsers regenerated.
+	* outline.ads, outline.adb: Declared, Load with the entries the text declares; Short_Prefix.
+	* build.adb: Declare_Names.  materialize.ads, materialize.adb: Items_Of, Declares; anchors, links;
+	  [[s2:id]] references.  tokens.adb: |hide.  titles.adb: to match.
+	* template/book.html.typ: pgan makes a label.
+	* tests/features.sh, man pages, LANGUAGE.md, NEWS.
 
 	* man/*, README.md, LANGUAGE.md, INSTALL: brought up to date and completed.  buildabook_cli.adb: --help lists
 	  every subcommand and option.

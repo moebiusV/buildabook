@@ -74,9 +74,9 @@ package Tokens is
       Cf_Label         : Unbounded_String := To_Unbounded_String ("cf.");   -- the lead word of a |cf reference: (cf. Chapter 8, page 70)
       Page_Word        : Unbounded_String := To_Unbounded_String ("page");   -- the word before the page number
       Xref_Auto        : Boolean := False;   -- every plain reference carries its page (the xref of the build block is set)
-      Targets    : Str_Maps.Map;   -- what a [[r:...]] can link to: name or id -> its file (in a set: slug/file)
+      Targets    : Str_Maps.Map;   -- what a [[ref:...]] can link to: id -> its file (in a set: slug/file)
       Vol_Dir    : Unbounded_String;   -- the slug of the volume being rendered, which names its directory ("" = none)
-      Cited      : Str_Sets.Set;   -- the names and ids some [[r:...]] cites (a listed one gets an anchor in Markdown)
+      Cited      : Str_Sets.Set;   -- the ids some [[ref:...]] cites (a listed one gets an anchor in Markdown)
       Vol_Rows   : Id_Vectors.Vector;      -- the indexes of the volume rows of the outline, in order (set by the pre-scan)
       Note_Count : Natural := 0;           -- pre-scan state of the numbering of the notes
       Note_Scope : Unbounded_String;

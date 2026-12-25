@@ -95,6 +95,31 @@ package body Outline_Grammar.Parser is
          if Ok then Off := Off + N; end if;
       end if;
       if Ok then
+         declare
+            Cnt : Natural := 0;
+         begin
+            loop
+               declare
+                  Br    : Natural := 0;
+                  O     : Natural;
+                  Match : Boolean;
+               begin
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 97 and then Cp <= 122);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  exit when Br = 0;
+                  Off := Off + Br;
+                  Cnt := Cnt + 1;
+               end;
+            end loop;
+         end;
+      end if;
+      if Ok then
          N := Decode_Utf8 (S, Pos + Off, Len, Cp);
          Ok := N > 0 and then (Cp >= 43 and then Cp <= 43);
          if Ok then Off := Off + N; end if;
@@ -106,6 +131,31 @@ package body Outline_Grammar.Parser is
          N := Decode_Utf8 (S, Pos + Off, Len, Cp);
          Ok := N > 0 and then (Cp >= 115 and then Cp <= 115);
          if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         declare
+            Cnt : Natural := 0;
+         begin
+            loop
+               declare
+                  Br    : Natural := 0;
+                  O     : Natural;
+                  Match : Boolean;
+               begin
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 97 and then Cp <= 122);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  exit when Br = 0;
+                  Off := Off + Br;
+                  Cnt := Cnt + 1;
+               end;
+            end loop;
+         end;
       end if;
       if Ok then
          N := Decode_Utf8 (S, Pos + Off, Len, Cp);
@@ -164,6 +214,195 @@ package body Outline_Grammar.Parser is
       Off  : Natural;
       Ok   : Boolean;
    begin
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 99 and then Cp <= 99);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 104 and then Cp <= 104);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 97 and then Cp <= 97);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 112 and then Cp <= 112);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok and then Off > Best then Best := Off; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 112 and then Cp <= 112);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 97 and then Cp <= 97);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 114 and then Cp <= 114);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 116 and then Cp <= 116);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok and then Off > Best then Best := Off; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 115 and then Cp <= 115);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 101 and then Cp <= 101);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 99 and then Cp <= 99);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok and then Off > Best then Best := Off; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 102 and then Cp <= 102);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 105 and then Cp <= 105);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 103 and then Cp <= 103);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok and then Off > Best then Best := Off; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 100 and then Cp <= 100);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 105 and then Cp <= 105);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 118 and then Cp <= 118);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok and then Off > Best then Best := Off; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 102 and then Cp <= 102);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 114 and then Cp <= 114);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 111 and then Cp <= 111);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 110 and then Cp <= 110);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 116 and then Cp <= 116);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok and then Off > Best then Best := Off; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 117 and then Cp <= 117);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 110 and then Cp <= 110);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 108 and then Cp <= 108);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 105 and then Cp <= 105);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 115 and then Cp <= 115);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 116 and then Cp <= 116);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 101 and then Cp <= 101);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 100 and then Cp <= 100);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok and then Off > Best then Best := Off; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 118 and then Cp <= 118);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 111 and then Cp <= 111);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 108 and then Cp <= 108);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok and then Off > Best then Best := Off; end if;
       Off := 0;
       Ok := True;
       if Ok then
@@ -1126,7 +1365,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Hyper_uuid (P : in out Parser) return Hyper_uuid_Type is
    begin
-      Enter (P, 14);
+      Enter (P, 15);
       declare
          R : constant Hyper_uuid_Type := Body_Of_Hyper_uuid (P);
       begin
@@ -1150,7 +1389,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Hyper_COLON (P : in out Parser) return Hyper_COLON_Type is
    begin
-      Enter (P, 27);
+      Enter (P, 28);
       declare
          R : constant Hyper_COLON_Type := Body_Of_Hyper_COLON (P);
       begin
@@ -1174,7 +1413,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Word (P : in out Parser) return Word_Type is
    begin
-      Enter (P, 28);
+      Enter (P, 29);
       declare
          R : constant Word_Type := Body_Of_Word (P);
       begin
@@ -1198,7 +1437,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Int (P : in out Parser) return Int_Type is
    begin
-      Enter (P, 29);
+      Enter (P, 30);
       declare
          R : constant Int_Type := Body_Of_Int (P);
       begin
@@ -1222,7 +1461,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Str (P : in out Parser) return Str_Type is
    begin
-      Enter (P, 30);
+      Enter (P, 31);
       declare
          R : constant Str_Type := Body_Of_Str (P);
       begin
@@ -1250,7 +1489,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Hyper_line_1 (P : in out Parser) return Hyper_line_1_Type is
    begin
-      Enter (P, 31);
+      Enter (P, 32);
       declare
          R : constant Hyper_line_1_Type := Body_Of_Hyper_line_1 (P);
       begin
@@ -1274,7 +1513,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Hyper_content_1 (P : in out Parser) return Hyper_content_1_Type is
    begin
-      Enter (P, 32);
+      Enter (P, 33);
       declare
          R : constant Hyper_content_1_Type := Body_Of_Hyper_content_1 (P);
       begin
@@ -1298,7 +1537,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Hyper_content_2 (P : in out Parser) return Hyper_content_2_Type is
    begin
-      Enter (P, 33);
+      Enter (P, 34);
       declare
          R : constant Hyper_content_2_Type := Body_Of_Hyper_content_2 (P);
       begin
@@ -1322,7 +1561,7 @@ package body Outline_Grammar.Parser is
 
    function Parse_Hyper_directive_1 (P : in out Parser) return Hyper_directive_1_Type is
    begin
-      Enter (P, 34);
+      Enter (P, 35);
       declare
          R : constant Hyper_directive_1_Type := Body_Of_Hyper_directive_1 (P);
       begin
@@ -1346,27 +1585,28 @@ package body Outline_Grammar.Parser is
         when 11 => "prefix",
         when 12 => "depth",
         when 13 => "shift_dir",
-        when 14 => "uuid",
-        when 15 => "slug_char",
-        when 16 => "title",
-        when 17 => "title_start",
-        when 18 => "title_char",
-        when 19 => "ws",
-        when 20 => "comment",
-        when 21 => "comment_char",
-        when 22 => "DIGIT",
-        when 23 => "LF",
-        when 24 => "CR",
-        when 25 => "SP",
-        when 26 => "HTAB",
-        when 27 => "COLON",
-        when 28 => "word",
-        when 29 => "int",
-        when 30 => "str",
-        when 31 => "",
+        when 14 => "shift_more",
+        when 15 => "uuid",
+        when 16 => "slug_char",
+        when 17 => "title",
+        when 18 => "title_start",
+        when 19 => "title_char",
+        when 20 => "ws",
+        when 21 => "comment",
+        when 22 => "comment_char",
+        when 23 => "DIGIT",
+        when 24 => "LF",
+        when 25 => "CR",
+        when 26 => "SP",
+        when 27 => "HTAB",
+        when 28 => "COLON",
+        when 29 => "word",
+        when 30 => "int",
+        when 31 => "str",
         when 32 => "",
         when 33 => "",
         when 34 => "",
+        when 35 => "",
         when others => "");
    
    function Render (P : Parser) return String is

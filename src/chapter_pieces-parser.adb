@@ -92,11 +92,11 @@ package body Chapter_Pieces.Parser is
 
    function Scan_Hyper_tbody (S : String; Pos, Len : Natural) return Natural is
       type Table is array (Natural range <>) of Natural;
-      Lo    : constant Table := (91, 9, 13, 32, 35, 97, 98, 99, 100, 102, 105, 107, 110, 112, 114, 115, 116, 117, 48, 97, 48, 58, 110, 105, 48, 58, 99, 105, 48, 58, 48, 58, 110, 110, 120, 48, 58, 111, 48, 58, 97, 58, 101, 111, 0, 93, 94, 99, 98, 58, 116, 58, 100, 116, 103, 102, 99, 0, 93, 94, 104, 101, 0, 93, 94, 101, 101, 101, 101, 9, 13, 32, 58, 93, 124, 111, 0, 93, 94, 120, 115, 114, 9, 13, 32, 93, 124, 97, 93, 114, 93, 9, 13, 32, 58, 93, 124, 101, 108, 110, 108, 99, 101, 115, 1, 1);
-      Hi    : constant Table := (91, 10, 13, 32, 35, 97, 98, 99, 100, 102, 105, 107, 110, 112, 114, 115, 116, 118, 57, 122, 57, 58, 110, 105, 57, 58, 99, 105, 57, 58, 57, 58, 110, 110, 120, 57, 58, 111, 57, 58, 97, 58, 101, 111, 92, 93, 1114111, 99, 98, 58, 116, 58, 100, 116, 103, 102, 99, 92, 93, 1114111, 104, 101, 92, 93, 1114111, 101, 101, 101, 101, 10, 13, 32, 58, 93, 124, 111, 92, 93, 1114111, 120, 115, 114, 10, 13, 32, 93, 124, 97, 93, 114, 93, 10, 13, 32, 58, 93, 124, 101, 108, 110, 108, 99, 101, 115, 0, 0);
-      To    : constant Table := (1, 1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 6, 9, 10, 11, 6, 12, 6, 13, 13, 6, 13, 14, 15, 6, 13, 16, 17, 6, 13, 6, 13, 18, 19, 18, 6, 13, 20, 6, 13, 21, 13, 22, 23, 13, 24, 13, 25, 18, 13, 26, 27, 28, 29, 30, 31, 32, 13, 33, 13, 34, 18, 27, 35, 27, 36, 37, 16, 38, 39, 39, 39, 40, 41, 13, 42, 27, 43, 27, 39, 44, 45, 39, 39, 39, 41, 13, 46, 33, 16, 43, 39, 39, 39, 27, 41, 13, 47, 48, 49, 39, 50, 51, 39, 0, 0);
-      First : constant Table := (0, 1, 18, 20, 23, 24, 28, 30, 33, 35, 38, 41, 43, 44, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 60, 61, 62, 65, 66, 67, 68, 69, 75, 75, 76, 79, 80, 81, 82, 87, 88, 89, 90, 91, 97, 98, 99, 100, 101, 102, 103, 104);
-      Acc   : constant Table := (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+      Lo    : constant Table := (91, 9, 13, 32, 97, 98, 99, 100, 102, 105, 107, 110, 112, 114, 115, 116, 117, 118, 48, 58, 110, 105, 48, 58, 99, 104, 105, 48, 58, 105, 48, 58, 105, 110, 114, 110, 120, 48, 58, 48, 58, 111, 48, 58, 97, 101, 48, 58, 101, 111, 48, 58, 110, 48, 58, 111, 0, 93, 94, 99, 98, 58, 97, 116, 118, 103, 58, 111, 100, 116, 103, 114, 102, 99, 99, 108, 108, 0, 93, 94, 104, 112, 101, 0, 93, 94, 110, 101, 101, 101, 116, 58, 101, 9, 13, 32, 58, 93, 124, 105, 111, 0, 93, 94, 120, 115, 114, 9, 13, 32, 93, 124, 97, 93, 115, 114, 93, 9, 13, 32, 58, 93, 124, 101, 108, 116, 110, 108, 101, 99, 100, 101, 115, 1, 1);
+      Hi    : constant Table := (91, 10, 13, 32, 97, 98, 99, 100, 102, 105, 107, 110, 112, 114, 115, 116, 117, 118, 57, 58, 110, 105, 57, 58, 99, 104, 105, 57, 58, 105, 57, 58, 105, 110, 114, 110, 120, 57, 58, 57, 58, 111, 57, 58, 97, 101, 57, 58, 101, 111, 57, 58, 110, 57, 58, 111, 92, 93, 1114111, 99, 98, 58, 97, 116, 118, 103, 58, 111, 100, 116, 103, 114, 102, 99, 99, 108, 108, 92, 93, 1114111, 104, 112, 101, 92, 93, 1114111, 110, 101, 101, 101, 116, 58, 101, 10, 13, 32, 58, 93, 124, 105, 111, 92, 93, 1114111, 120, 115, 114, 10, 13, 32, 93, 124, 97, 93, 115, 114, 93, 10, 13, 32, 58, 93, 124, 101, 108, 116, 110, 108, 101, 99, 100, 101, 115, 0, 0);
+      To    : constant Table := (1, 1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 8, 16, 17, 18, 8, 16, 19, 20, 21, 8, 16, 22, 8, 16, 23, 24, 25, 26, 24, 8, 16, 8, 16, 27, 8, 16, 28, 29, 8, 16, 30, 31, 8, 16, 32, 8, 16, 33, 16, 34, 16, 35, 24, 16, 36, 37, 19, 19, 38, 39, 40, 41, 42, 43, 44, 8, 45, 46, 19, 16, 47, 16, 48, 19, 24, 38, 49, 38, 43, 50, 51, 19, 19, 16, 52, 53, 53, 53, 54, 55, 16, 56, 57, 38, 58, 38, 53, 59, 60, 53, 53, 53, 55, 16, 61, 47, 62, 19, 58, 53, 53, 53, 38, 55, 16, 63, 64, 65, 66, 53, 67, 68, 19, 69, 53, 0, 0);
+      First : constant Table := (0, 1, 18, 21, 22, 27, 30, 35, 37, 39, 42, 45, 46, 49, 50, 53, 56, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 72, 73, 74, 75, 76, 77, 80, 81, 82, 83, 86, 87, 88, 89, 90, 91, 93, 99, 100, 100, 101, 104, 105, 106, 107, 112, 113, 114, 115, 116, 117, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133);
+      Acc   : constant Table := (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
       I     : Natural := Pos;
       Best  : Natural := 0;
       St    : Natural := 0;
@@ -1303,7 +1303,22 @@ package body Chapter_Pieces.Parser is
       end if;
       if Ok then
          N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 114 and then Cp <= 114);
+         Ok := N > 0 and then (Cp >= 99 and then Cp <= 99);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 104 and then Cp <= 104);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 97 and then Cp <= 97);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 112 and then Cp <= 112);
          if Ok then Off := Off + N; end if;
       end if;
       if Ok then
@@ -1365,12 +1380,27 @@ package body Chapter_Pieces.Parser is
       end if;
       if Ok then
          N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 35 and then Cp <= 35);
+         Ok := N > 0 and then (Cp >= 112 and then Cp <= 112);
          if Ok then Off := Off + N; end if;
       end if;
       if Ok then
          N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 97 and then Cp <= 122);
+         Ok := N > 0 and then (Cp >= 97 and then Cp <= 97);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 114 and then Cp <= 114);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 116 and then Cp <= 116);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 58 and then Cp <= 58);
          if Ok then Off := Off + N; end if;
       end if;
       if Ok then return True; end if;
@@ -1427,12 +1457,514 @@ package body Chapter_Pieces.Parser is
       end if;
       if Ok then
          N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 35 and then Cp <= 35);
+         Ok := N > 0 and then (Cp >= 115 and then Cp <= 115);
          if Ok then Off := Off + N; end if;
       end if;
       if Ok then
          N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 48 and then Cp <= 57);
+         Ok := N > 0 and then (Cp >= 101 and then Cp <= 101);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 99 and then Cp <= 99);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         declare
+            Cnt : Natural := 0;
+         begin
+            loop
+               declare
+                  Br    : Natural := 0;
+                  O     : Natural;
+                  Match : Boolean;
+               begin
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 48 and then Cp <= 57);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  exit when Br = 0;
+                  Off := Off + Br;
+                  Cnt := Cnt + 1;
+               end;
+            end loop;
+         end;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 58 and then Cp <= 58);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then return True; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         declare
+            Cnt : Natural := 0;
+         begin
+            loop
+               declare
+                  Br    : Natural := 0;
+                  O     : Natural;
+                  Match : Boolean;
+               begin
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 32 and then Cp <= 32);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 9 and then Cp <= 9);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 13 and then Cp <= 13);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 10 and then Cp <= 10);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  exit when Br = 0;
+                  Off := Off + Br;
+                  Cnt := Cnt + 1;
+               end;
+            end loop;
+         end;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 102 and then Cp <= 102);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 105 and then Cp <= 105);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 103 and then Cp <= 103);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 58 and then Cp <= 58);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then return True; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         declare
+            Cnt : Natural := 0;
+         begin
+            loop
+               declare
+                  Br    : Natural := 0;
+                  O     : Natural;
+                  Match : Boolean;
+               begin
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 32 and then Cp <= 32);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 9 and then Cp <= 9);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 13 and then Cp <= 13);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 10 and then Cp <= 10);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  exit when Br = 0;
+                  Off := Off + Br;
+                  Cnt := Cnt + 1;
+               end;
+            end loop;
+         end;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 100 and then Cp <= 100);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 105 and then Cp <= 105);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 118 and then Cp <= 118);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 58 and then Cp <= 58);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then return True; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         declare
+            Cnt : Natural := 0;
+         begin
+            loop
+               declare
+                  Br    : Natural := 0;
+                  O     : Natural;
+                  Match : Boolean;
+               begin
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 32 and then Cp <= 32);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 9 and then Cp <= 9);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 13 and then Cp <= 13);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 10 and then Cp <= 10);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  exit when Br = 0;
+                  Off := Off + Br;
+                  Cnt := Cnt + 1;
+               end;
+            end loop;
+         end;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 102 and then Cp <= 102);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 114 and then Cp <= 114);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 111 and then Cp <= 111);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 110 and then Cp <= 110);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 116 and then Cp <= 116);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 58 and then Cp <= 58);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then return True; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         declare
+            Cnt : Natural := 0;
+         begin
+            loop
+               declare
+                  Br    : Natural := 0;
+                  O     : Natural;
+                  Match : Boolean;
+               begin
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 32 and then Cp <= 32);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 9 and then Cp <= 9);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 13 and then Cp <= 13);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 10 and then Cp <= 10);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  exit when Br = 0;
+                  Off := Off + Br;
+                  Cnt := Cnt + 1;
+               end;
+            end loop;
+         end;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 117 and then Cp <= 117);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 110 and then Cp <= 110);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 108 and then Cp <= 108);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 105 and then Cp <= 105);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 115 and then Cp <= 115);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 116 and then Cp <= 116);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 101 and then Cp <= 101);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 100 and then Cp <= 100);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 58 and then Cp <= 58);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then return True; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         declare
+            Cnt : Natural := 0;
+         begin
+            loop
+               declare
+                  Br    : Natural := 0;
+                  O     : Natural;
+                  Match : Boolean;
+               begin
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 32 and then Cp <= 32);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 9 and then Cp <= 9);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 13 and then Cp <= 13);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 10 and then Cp <= 10);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  exit when Br = 0;
+                  Off := Off + Br;
+                  Cnt := Cnt + 1;
+               end;
+            end loop;
+         end;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 118 and then Cp <= 118);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 111 and then Cp <= 111);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 108 and then Cp <= 108);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 58 and then Cp <= 58);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then return True; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         declare
+            Cnt : Natural := 0;
+         begin
+            loop
+               declare
+                  Br    : Natural := 0;
+                  O     : Natural;
+                  Match : Boolean;
+               begin
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 32 and then Cp <= 32);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 9 and then Cp <= 9);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 13 and then Cp <= 13);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 10 and then Cp <= 10);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  exit when Br = 0;
+                  Off := Off + Br;
+                  Cnt := Cnt + 1;
+               end;
+            end loop;
+         end;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 114 and then Cp <= 114);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 101 and then Cp <= 101);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 102 and then Cp <= 102);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 58 and then Cp <= 58);
          if Ok then Off := Off + N; end if;
       end if;
       if Ok then return True; end if;
@@ -4539,7 +5071,22 @@ package body Chapter_Pieces.Parser is
       end if;
       if Ok then
          N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 114 and then Cp <= 114);
+         Ok := N > 0 and then (Cp >= 99 and then Cp <= 99);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 104 and then Cp <= 104);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 97 and then Cp <= 97);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 112 and then Cp <= 112);
          if Ok then Off := Off + N; end if;
       end if;
       if Ok then
@@ -4611,12 +5158,27 @@ package body Chapter_Pieces.Parser is
       end if;
       if Ok then
          N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 35 and then Cp <= 35);
+         Ok := N > 0 and then (Cp >= 112 and then Cp <= 112);
          if Ok then Off := Off + N; end if;
       end if;
       if Ok then
          N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 97 and then Cp <= 122);
+         Ok := N > 0 and then (Cp >= 97 and then Cp <= 97);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 114 and then Cp <= 114);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 116 and then Cp <= 116);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 58 and then Cp <= 58);
          if Ok then Off := Off + N; end if;
       end if;
       if Ok then return True; end if;
@@ -4683,12 +5245,574 @@ package body Chapter_Pieces.Parser is
       end if;
       if Ok then
          N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 35 and then Cp <= 35);
+         Ok := N > 0 and then (Cp >= 115 and then Cp <= 115);
          if Ok then Off := Off + N; end if;
       end if;
       if Ok then
          N := Decode_Utf8 (S, Pos + Off, Len, Cp);
-         Ok := N > 0 and then (Cp >= 48 and then Cp <= 57);
+         Ok := N > 0 and then (Cp >= 101 and then Cp <= 101);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 99 and then Cp <= 99);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         declare
+            Cnt : Natural := 0;
+         begin
+            loop
+               declare
+                  Br    : Natural := 0;
+                  O     : Natural;
+                  Match : Boolean;
+               begin
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 48 and then Cp <= 57);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  exit when Br = 0;
+                  Off := Off + Br;
+                  Cnt := Cnt + 1;
+               end;
+            end loop;
+         end;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 58 and then Cp <= 58);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then return True; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 91 and then Cp <= 91);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 91 and then Cp <= 91);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         declare
+            Cnt : Natural := 0;
+         begin
+            loop
+               declare
+                  Br    : Natural := 0;
+                  O     : Natural;
+                  Match : Boolean;
+               begin
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 32 and then Cp <= 32);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 9 and then Cp <= 9);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 13 and then Cp <= 13);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 10 and then Cp <= 10);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  exit when Br = 0;
+                  Off := Off + Br;
+                  Cnt := Cnt + 1;
+               end;
+            end loop;
+         end;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 102 and then Cp <= 102);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 105 and then Cp <= 105);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 103 and then Cp <= 103);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 58 and then Cp <= 58);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then return True; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 91 and then Cp <= 91);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 91 and then Cp <= 91);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         declare
+            Cnt : Natural := 0;
+         begin
+            loop
+               declare
+                  Br    : Natural := 0;
+                  O     : Natural;
+                  Match : Boolean;
+               begin
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 32 and then Cp <= 32);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 9 and then Cp <= 9);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 13 and then Cp <= 13);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 10 and then Cp <= 10);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  exit when Br = 0;
+                  Off := Off + Br;
+                  Cnt := Cnt + 1;
+               end;
+            end loop;
+         end;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 100 and then Cp <= 100);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 105 and then Cp <= 105);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 118 and then Cp <= 118);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 58 and then Cp <= 58);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then return True; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 91 and then Cp <= 91);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 91 and then Cp <= 91);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         declare
+            Cnt : Natural := 0;
+         begin
+            loop
+               declare
+                  Br    : Natural := 0;
+                  O     : Natural;
+                  Match : Boolean;
+               begin
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 32 and then Cp <= 32);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 9 and then Cp <= 9);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 13 and then Cp <= 13);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 10 and then Cp <= 10);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  exit when Br = 0;
+                  Off := Off + Br;
+                  Cnt := Cnt + 1;
+               end;
+            end loop;
+         end;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 102 and then Cp <= 102);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 114 and then Cp <= 114);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 111 and then Cp <= 111);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 110 and then Cp <= 110);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 116 and then Cp <= 116);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 58 and then Cp <= 58);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then return True; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 91 and then Cp <= 91);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 91 and then Cp <= 91);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         declare
+            Cnt : Natural := 0;
+         begin
+            loop
+               declare
+                  Br    : Natural := 0;
+                  O     : Natural;
+                  Match : Boolean;
+               begin
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 32 and then Cp <= 32);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 9 and then Cp <= 9);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 13 and then Cp <= 13);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 10 and then Cp <= 10);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  exit when Br = 0;
+                  Off := Off + Br;
+                  Cnt := Cnt + 1;
+               end;
+            end loop;
+         end;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 117 and then Cp <= 117);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 110 and then Cp <= 110);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 108 and then Cp <= 108);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 105 and then Cp <= 105);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 115 and then Cp <= 115);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 116 and then Cp <= 116);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 101 and then Cp <= 101);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 100 and then Cp <= 100);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 58 and then Cp <= 58);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then return True; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 91 and then Cp <= 91);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 91 and then Cp <= 91);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         declare
+            Cnt : Natural := 0;
+         begin
+            loop
+               declare
+                  Br    : Natural := 0;
+                  O     : Natural;
+                  Match : Boolean;
+               begin
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 32 and then Cp <= 32);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 9 and then Cp <= 9);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 13 and then Cp <= 13);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 10 and then Cp <= 10);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  exit when Br = 0;
+                  Off := Off + Br;
+                  Cnt := Cnt + 1;
+               end;
+            end loop;
+         end;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 118 and then Cp <= 118);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 111 and then Cp <= 111);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 108 and then Cp <= 108);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 58 and then Cp <= 58);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then return True; end if;
+      Off := 0;
+      Ok := True;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 91 and then Cp <= 91);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 91 and then Cp <= 91);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         declare
+            Cnt : Natural := 0;
+         begin
+            loop
+               declare
+                  Br    : Natural := 0;
+                  O     : Natural;
+                  Match : Boolean;
+               begin
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 32 and then Cp <= 32);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 9 and then Cp <= 9);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 13 and then Cp <= 13);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  O := 0;
+                  Match := True;
+                  if Match then
+                     N := Decode_Utf8 (S, Pos + Off + O, Len, Cp);
+                     Match := N > 0 and then (Cp >= 10 and then Cp <= 10);
+                     if Match then O := O + N; end if;
+                  end if;
+                  if Match and then O > Br then Br := O; end if;
+                  exit when Br = 0;
+                  Off := Off + Br;
+                  Cnt := Cnt + 1;
+               end;
+            end loop;
+         end;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 114 and then Cp <= 114);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 101 and then Cp <= 101);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 102 and then Cp <= 102);
+         if Ok then Off := Off + N; end if;
+      end if;
+      if Ok then
+         N := Decode_Utf8 (S, Pos + Off, Len, Cp);
+         Ok := N > 0 and then (Cp >= 58 and then Cp <= 58);
          if Ok then Off := Off + N; end if;
       end if;
       if Ok then return True; end if;
@@ -7068,7 +8192,7 @@ package body Chapter_Pieces.Parser is
 
    function Parse_Hyper_escape (P : in out Parser) return Hyper_escape_Type is
    begin
-      Enter (P, 15);
+      Enter (P, 14);
       declare
          R : constant Hyper_escape_Type := Body_Of_Hyper_escape (P);
       begin
@@ -7092,7 +8216,7 @@ package body Chapter_Pieces.Parser is
 
    function Parse_Hyper_escaped (P : in out Parser) return Hyper_escaped_Type is
    begin
-      Enter (P, 16);
+      Enter (P, 15);
       declare
          R : constant Hyper_escaped_Type := Body_Of_Hyper_escaped (P);
       begin
@@ -7116,7 +8240,7 @@ package body Chapter_Pieces.Parser is
 
    function Parse_Hyper_halved (P : in out Parser) return Hyper_halved_Type is
    begin
-      Enter (P, 17);
+      Enter (P, 16);
       declare
          R : constant Hyper_halved_Type := Body_Of_Hyper_halved (P);
       begin
@@ -7140,7 +8264,7 @@ package body Chapter_Pieces.Parser is
 
    function Parse_Hyper_text (P : in out Parser) return Hyper_text_Type is
    begin
-      Enter (P, 19);
+      Enter (P, 18);
       declare
          R : constant Hyper_text_Type := Body_Of_Hyper_text (P);
       begin
@@ -7164,7 +8288,7 @@ package body Chapter_Pieces.Parser is
 
    function Parse_Word (P : in out Parser) return Word_Type is
    begin
-      Enter (P, 30);
+      Enter (P, 29);
       declare
          R : constant Word_Type := Body_Of_Word (P);
       begin
@@ -7188,7 +8312,7 @@ package body Chapter_Pieces.Parser is
 
    function Parse_Int (P : in out Parser) return Int_Type is
    begin
-      Enter (P, 31);
+      Enter (P, 30);
       declare
          R : constant Int_Type := Body_Of_Int (P);
       begin
@@ -7212,7 +8336,7 @@ package body Chapter_Pieces.Parser is
 
    function Parse_Str (P : in out Parser) return Str_Type is
    begin
-      Enter (P, 32);
+      Enter (P, 31);
       declare
          R : constant Str_Type := Body_Of_Str (P);
       begin
@@ -7236,7 +8360,7 @@ package body Chapter_Pieces.Parser is
 
    function Parse_Ws (P : in out Parser) return Ws_Type is
    begin
-      Enter (P, 33);
+      Enter (P, 32);
       declare
          R : constant Ws_Type := Body_Of_Ws (P);
       begin
@@ -7255,33 +8379,30 @@ package body Chapter_Pieces.Parser is
         when 6 => "tstart",
         when 7 => "word_end",
         when 8 => "ref_head",
-        when 9 => "def_head",
-        when 10 => "prefix",
-        when 11 => "free_head",
-        when 12 => "word_head",
-        when 13 => "body",
-        when 14 => "word_tail",
-        when 15 => "escape",
-        when 16 => "escaped",
-        when 17 => "halved",
-        when 18 => "thead",
-        when 19 => "text",
-        when 20 => "punit",
-        when 21 => "plain",
-        when 22 => "nobr",
-        when 23 => "blank",
-        when 24 => "any_ch",
-        when 25 => "DIGIT",
-        when 26 => "LF",
-        when 27 => "CR",
-        when 28 => "SP",
-        when 29 => "HTAB",
-        when 30 => "word",
-        when 31 => "int",
-        when 32 => "str",
-        when 33 => "ws",
-        when 34 => "def_head-x61-7A",
-        when 35 => "def_head-x30-39",
+        when 9 => "prefix",
+        when 10 => "free_head",
+        when 11 => "word_head",
+        when 12 => "body",
+        when 13 => "word_tail",
+        when 14 => "escape",
+        when 15 => "escaped",
+        when 16 => "halved",
+        when 17 => "thead",
+        when 18 => "text",
+        when 19 => "punit",
+        when 20 => "plain",
+        when 21 => "nobr",
+        when 22 => "blank",
+        when 23 => "any_ch",
+        when 24 => "DIGIT",
+        when 25 => "LF",
+        when 26 => "CR",
+        when 27 => "SP",
+        when 28 => "HTAB",
+        when 29 => "word",
+        when 30 => "int",
+        when 31 => "str",
+        when 32 => "ws",
         when others => "");
    
    function Render (P : Parser) return String is

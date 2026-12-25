@@ -5,7 +5,7 @@ buildabook \- build a typeset book from a plain-text outline
 .
 .SH SYNOPSIS
 .B buildabook
-.RI [ typst | pdf | html | cover | full | check | number\-map | markdown | set | readme | titles | uuid | rename ]
+.RI [ typst | pdf | html | cover | full | check | number\-map | markdown | set | readme | titles | uuid ]
 .RI [ options ]
 .
 .SH DESCRIPTION
@@ -116,26 +116,13 @@ Write
 .I number_map.csv
 only.
 .TP
-.BI rename " old new"
-Rename a
-.BI [[# name ]]
-declared in the text: its definition and every
-.B [[r:]]
-(and
-.BR s: ", " f: )
-citation in the chapter sources.  Nothing is written unless
-.I old
-is declared exactly once and
-.I new
-is free.
-.TP
 .BR uuid " [" c | p | d | n | u | s | v | f " [" \fIslug\fR "]]"
 Print the next free UUID (the highest
 .B idNNNNN
 already in use, in the outline and the source files, plus one).  An optional
 prefix prints it as
 .IR prefix :idNNNNN ,
-for a writer minting a fresh chapter, section, or anchor reference.
+for a writer minting a fresh chapter, section, or anchor reference.  The word forms of the prefixes work too.
 .TP
 .B set
 For a set of volumes: build the title page of the whole work from the

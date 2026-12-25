@@ -845,109 +845,108 @@ B check >out.txt 2>&1; expect_has "grammar: not UTF-8 is said, with the file" ou
 expect_has "grammar: not UTF-8 is said" out.txt 'not valid UTF-8'
 cd "$T"
 
-# -- names declared in the text: one numbering with the outline ---------------------------------------------
-D=$T/names; new_book "$D"; cd "$D" || exit 1
+# -- entries declared in the text, the word forms of the prefixes, [[ref:]] ---------------------------------
+D=$T/declare; new_book "$D"; cd "$D" || exit 1
 sed -i 's/scope: (render: render, pgan: pgan/scope: (image: (p, ..a) => image("\/x.svg"), render: render, pgan: pgan/' template.typ
 mkdir rendered; echo '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>' > rendered/x.svg
 cat > outline.txt <<'O'
-c:root:book
-s:root:chapter
-s:prefix:
-c:id00001
-s:id00005 Listed
-c:id00002
+chap:root:book
+sec:root:chapter
+sec:prefix:
+chap:id00001
+sec:id00005 Listed
+chap:id00002
 O
 printf 'id00001:a.md\nid00002:b.md\n' > filemap.txt
 cat > chapters/a.md <<'M'
-# [[c:id00001]] Alpha
+# [[chap:id00001]] Alpha
 
-See [[r:second]], [[r:guard]], [[r:fig-one]], [[c:id00002|n]], [[r:id00005]] and `code [[r:second]]`.
+See [[ref:id00012]], [[ref:id00011]], [[ref:id00013]], [[chap:id00002|n]], [[ref:id00005]], [[sec:id00012]] and `code [[ref:id00012]]`.
 
-## [[#first]] Named first
+## [[sec:id00010-first]] Named first
 
-**[[#guard]]** A statement ([[r:first|n]]).
+**[[sec2:id00011-guard]]** A statement ([[ref:id00010|n]]).
 
 ## [[s:id00005]] Listed
 
-![[[#fig-one]]A figure](x.png)
+![[[fig:id00013|hide]]A figure](x.png)
 
-## [[#second]] Second [[r:first]]
+## [[sec:id00012-second]] Second [[ref:id00010]]
 
-### [[#sub]] Sub
+### [[sec:id00014]] Sub
 
-A [link [[r:sub]]](u) and [[s:sub]].
+A [link [[ref:id00014]]](u) and [[s:id00014]].
 M
 cat > chapters/b.md <<'M'
 # [[c:id00002]] Beta
 
-Back to [[r:second]], [[r:id00001]].
-
-```
-[[#not-a-def]]
-```
+Back to [[ref:id00012-second]], [[ref:id00001]].
 M
-expect_status "names: check" 0 B check
-expect_status "names: markdown" 0 B markdown
+expect_status "declare: check" 0 B check
+expect_status "declare: markdown" 0 B markdown
 F=rendered-md/a.md
-expect_has "names: a section" $F '## 1.1 Named first<a id="first"></a>'
-expect_has "names: a statement" $F '**1.1.1** A statement ([1](#first)).<a id="guard"></a>'
-expect_has "names: a listed section keeps its depth, numbered in text order" $F '## 1.2 Listed<a id="id00005"></a>'
-expect_has "names: the next section" $F '## 1.3 Second 1.1<a id="second"></a>'
-expect_has "names: a subsection" $F '### 1.3.1 Sub<a id="sub"></a>'
-expect_has "names: a figure" $F '![A figure](x.png)<a id="fig-one"></a>'
-expect_has "names: a cited chapter has an anchor" $F '# Chapter 1 Alpha<a id="id00001"></a>'
-expect_has "names: a citation is a link" $F '[1.3](#second), [1.1.1](#guard), [Figure 1.1](#fig-one)'
-expect_has "names: a citation of a listed section" $F '[1.2](#id00005)'
-expect_has "names: no link in code" $F '`code 1.3`'
-expect_has "names: no link inside a link" $F 'A [link 1.3.1](u) and 1.3.1.'
-expect_has "names: a link into another file" rendered-md/b.md '[1.3](a.md#second), [Chapter 1](a.md#id00001)'
-expect_has "names: a definition in a fence is text" rendered-md/b.md '[[#not-a-def]]'
-expect_status "names: number-map" 0 B number-map
-expect_has "names: number-map has the names" number_map.csv 'guard,section,'
-expect_status "names: typst" 0 B typst
-expect_has "names: a link in the PDF" rendered/a.md '[1.3](#pg-second)'
-expect_has "names: a label in the PDF" rendered/a.md '#pgan("second")'
-if [ $HAVE_TYPST = 1 ]; then expect_status "names: pdf" 0 B pdf; else skipped=$((skipped+1)); fi
+expect_has "declare: a section" $F '## 1.1 Named first<a id="id00010"></a>'
+expect_has "declare: a statement" $F '**1.1.1** A statement ([1](#id00010)).<a id="id00011"></a>'
+expect_has "declare: a listed section keeps its depth, numbered in text order" $F '## 1.2 Listed<a id="id00005"></a>'
+expect_has "declare: the next section" $F '## 1.3 Second 1.1<a id="id00012"></a>'
+expect_has "declare: a subsection" $F '### 1.3.1 Sub<a id="id00014"></a>'
+expect_has "declare: a figure that writes nothing" $F '![A figure](x.png)<a id="id00013"></a>'
+expect_has "declare: a cited chapter has an anchor" $F '# Chapter 1 Alpha<a id="id00001"></a>'
+expect_has "ref: is a link, sec: is not" $F '[1.3](#id00012), [1.1.1](#id00011), [Figure 1.1](#id00013), 2, [1.2](#id00005), 1.3 and'
+expect_has "ref: no link in code" $F '`code 1.3`'
+expect_has "ref: no link inside a link" $F 'A [link 1.3.1](u) and 1.3.1.'
+expect_has "ref: a link into another file" rendered-md/b.md '[1.3](a.md#id00012), [Chapter 1](a.md#id00001)'
+expect_status "declare: number-map" 0 B number-map
+expect_has "declare: number-map has the declared entries" number_map.csv 'id00011,section,'
+expect_status "declare: typst" 0 B typst
+expect_has "declare: a link in the PDF" rendered/a.md '[1.3](#pg-id00012)'
+expect_has "declare: a label in the PDF" rendered/a.md '#pgan("id00012")'
+if [ $HAVE_TYPST = 1 ]; then expect_status "declare: pdf" 0 B pdf; else skipped=$((skipped+1)); fi
+expect_status "uuid with a word prefix" 0 B uuid sec kernel
+expect_has "uuid counts the declared ids" "$T/out.txt" 'sec:id00015-kernel'
 
 cp chapters/a.md a.keep
-expect_status "rename" 0 B rename second third
-expect_has "rename: the definition" chapters/a.md '## [[#third]] Second'
-expect_has "rename: a citation in another file" chapters/b.md '[[r:third]]'
-expect_status "rename: to a name in use" 1 B rename third first
-expect_status "rename: of nothing" 1 B rename second other
-expect_status "rename: a bad name" 2 B rename third 'Bad Name'
-expect_status "rename: one name only" 2 B rename third
-cp a.keep chapters/a.md; sed -i 's/r:third/r:second/' chapters/b.md
-
-printf '\n[[r:nowhere]]\n' >> chapters/a.md
-expect_status "names: an unknown name" 1 B check
-expect_has "names: an unknown name is said" "$T/out.txt" 'nothing is named nowhere'
-{ cat a.keep; printf '\n## [[#first]] Again\n'; } > chapters/a.md
-expect_status "names: declared twice" 1 B check
-expect_has "names: declared twice is said" "$T/out.txt" 'declared twice'
-{ cat a.keep; printf '\nIn a sentence [[#stray]].\n'; } > chapters/a.md
-expect_status "names: a name in the wrong place" 1 B check
-expect_has "names: the wrong place is said" "$T/out.txt" 'must begin a heading'
-{ cat a.keep; printf '\n## [[#id00099]] Shaped as an id\n'; } > chapters/a.md
-expect_status "names: an id is no name" 1 B check
+printf '\n[[ref:id09999]]\n' >> chapters/a.md
+expect_status "ref: of nothing" 1 B check
+expect_has "ref: of nothing is said" "$T/out.txt" 'UUID not in outline: ref:id09999'
+{ cat a.keep; printf '\n## [[sec:id00010]] Again\n'; } > chapters/a.md
+expect_status "declare: twice" 1 B check
+expect_has "declare: twice is said" "$T/out.txt" 'declared twice'
+{ cat a.keep; printf '\n```\n## [[sec:id00099]] in a fence\n```\n'; } > chapters/a.md
+expect_status "declare: a heading in a fence declares nothing" 1 B check
+expect_has "declare: the fenced one is said" "$T/out.txt" 'UUID not in outline: s:id00099'
+{ cat a.keep; printf '\nIn a sentence [[sec:id00077]].\n'; } > chapters/a.md
+expect_status "declare: elsewhere it is a reference to nothing" 1 B check
+expect_has "declare: that is said" "$T/out.txt" 'UUID not in outline'
 sed 's/^## \[\[s:id00005\]\] Listed/## Listed/' a.keep > chapters/a.md
-expect_status "names: a listed section without its heading" 1 B check
-expect_has "names: the missing heading is said" "$T/out.txt" 'has no heading in'
-cd "$T"
+expect_status "declare: a listed section without its heading" 1 B check
+expect_has "declare: the missing heading is said" "$T/out.txt" 'has no heading in'
 
-# names across the volumes of a set: a link stays inside its volume in the PDF, and crosses it in Markdown
-D=$T/names-set; new_book "$D"; cd "$D" || exit 1
-printf 'v:id00900  One\ns:root:chapter\ns:prefix:\nc:id00001\nv:id00901  Two\nc:id00002\n' > outline.txt
+# the word forms in the outline: shifts and depths too
+cp a.keep chapters/a.md
+printf 'chap:id00001\nsec:id00005 Listed\nsec+\nsec:id00006 Under\nsec-\nsec2:id00007 Again\nfig:id00008 F\nchap:id00002\n' > outline.txt
+printf '# [[chap:id00001]] Alpha\n\n## [[sec:id00005]] Listed\n\n### [[sec:id00006]] Under\n\n### [[sec2:id00007]] Again\n\nSee [[s2:id00007]] and [[sec2:id00006|page]].\n' > chapters/a.md
+printf '# [[chap:id00002]] Beta\n' > chapters/b.md
+expect_status "words in the outline" 0 B number-map
+expect_has "words in the outline: under" number_map.csv 'id00006,section,'
+expect_status "a reference may name the depth" 0 B typst
+expect_has "a section at depth 2 has its page marker" rendered/a.md '#pgan("id00007")'
+printf 'chap:id00001\nsce+\n' > bad.txt
+expect_status "a shift that is neither" 1 B number-map --outline bad.txt
+
+# across the volumes of a set: a link stays inside its volume in the PDF, and crosses it in Markdown
+D=$T/declare-set; new_book "$D"; cd "$D" || exit 1
+printf 'vol:id00900  One\nsec:root:chapter\nsec:prefix:\nchap:id00001\nvol:id00901  Two\nchap:id00002\n' > outline.txt
 printf 'title "x"\nbuild {\n  template template.typ\n}\nvolumes {\n  id00900 {\n    slug one\n    src one\n  }\n  id00901 {\n    slug two\n    src two\n  }\n}\n' > book.conf
 printf 'id00001:a.md\nid00002:b.md\n' > filemap.txt
 mkdir one two
-printf '# [[c:id00001]] Alpha\n\n## [[#here]] Here\n\nSee [[r:there]].\n' > one/a.md
-printf '# [[c:id00002]] Beta\n\n## [[#there]] There\n\nSee [[r:here]] and [[r:there]].\n' > two/b.md
-expect_status "names: a set checks" 0 B check
-expect_status "names: a volume renders" 0 B typst --volume id00901
-expect_has "names: a link inside the volume, none across it" rendered/two/b.md 'See Volume 1, 1.1 and [1.1](#pg-there).'
-expect_status "names: the Markdown of a volume" 0 B markdown --volume id00901
-expect_has "names: Markdown links across volumes" rendered-md/two/b.md '[Volume 1, 1.1](../one/a.md#here) and [1.1](#there).'
+printf '# [[c:id00001]] Alpha\n\n## [[sec:id00020]] Here\n\nSee [[ref:id00021]].\n' > one/a.md
+printf '# [[c:id00002]] Beta\n\n## [[sec:id00021]] There\n\nSee [[ref:id00020]] and [[ref:id00021]].\n' > two/b.md
+expect_status "ref: a set checks" 0 B check
+expect_status "ref: a volume renders" 0 B typst --volume id00901
+expect_has "ref: a link inside the volume, none across it" rendered/two/b.md 'See Volume 1, 1.1 and [1.1](#pg-id00021).'
+expect_status "ref: the Markdown of a volume" 0 B markdown --volume id00901
+expect_has "ref: Markdown links across volumes" rendered-md/two/b.md '[Volume 1, 1.1](../one/a.md#id00020) and [1.1](#id00021).'
 cd "$T"
 
 echo "features: $ok passed, $bad failed, $skipped skipped"

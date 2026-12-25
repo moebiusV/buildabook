@@ -54,7 +54,7 @@ need no escape.
 [[v:id00900]]          volume: "Volume 1"
 [[f:id00600]]          figure: "Figure 5.1"
 [[cc:id00001,00002]]   several chapters: "Chapters 1 and 2"
-[[r:name]]             what the name declares, as a link (see NAMES below)
+[[ref:id01101]]        an entry of any kind, as a link (see LINKED REFERENCES below)
 .fi
 .PP
 The prefix must be that of the entry in the outline; a mismatch is an error.
@@ -132,58 +132,68 @@ and it ends with the last
 of its run of
 .BR ] .
 .
-.SH "NAMES DECLARED IN THE TEXT"
-A section, a numbered statement or a figure may be declared where it stands instead of on a row of the outline.
-It is numbered as if its row stood there: there is one numbering, and the directives of the outline say how it
-looks.
+.SH "PREFIXES"
+Every prefix has a word form that means the same, here and in
+.BR buildabook\-outline (5):
 .PP
 .nf
-## [[#memory\-model]] Memory             a section
-### [[#walk]] The walk                  one layer down (####, two)
-**[[#guard]]** The guard never ...      a numbered statement, one layer under the section
-![[[#arena\-figure]]The arena](a.svg)    a figure
+c  chap      chapter            n  front     front matter
+p  part      part               u  unlisted  unlisted entry
+s  sec       section            v  vol       volume
+d  div       division           f  fig       figure
 .fi
 .PP
-The definition is replaced by the number.  A figure's writes nothing; its caption is the author's.  A name is
-lower\-case letters, digits and
-.BR \- ,
-does not have the shape of an id, and is declared once in the book.  A definition anywhere else is an error; one
-in code or in a comment is text.
+.B sec2:
+is
+.BR s2: ,
+and so on.  In a reference the depth says nothing:
+.BR [[s:id01102]] ", " [[sec2:id01102]] " and " [[sec:id01102]]
+cite one section.
+.
+.SH "ENTRIES DECLARED IN THE TEXT"
+A section, a numbered statement or a figure needs no row in the outline: an id that has none, standing where the
+token of a heading stands, declares the entry there.  It is numbered as if its row stood there; there is one
+numbering, and the directives of the outline say how it looks.
 .PP
-A named entry follows, in the outline, the listed section heading before it in the file (or the file's own entry),
-and takes the directives in force on the line after that row.  It does not move the layer a bare
+.nf
+## [[sec:id01101\-memory\-model]] Memory          a section
+### [[sec:id01102\-walk]] The walk               one layer down
+**[[sec2:id01103\-guard]]** The guard never ...  a numbered statement
+![[[fig:id00600]]The arena](arena.svg)         a figure
+.fi
+.PP
+Only these places declare: the start of a heading
+.RB ( ## " to " ###### ),
+the start of a bold paragraph, and the start of an image's text (figures).  Anywhere else, or in code or a
+comment, an id without a row is an error.  A token with flags declares nothing, except
+.BR |hide ,
+which writes nothing:
+.BR ![[[fig:id00600|hide]]...] .
+The depth is the digit written, else it follows the heading
+.RB ( ## " is 1, " ### " is 2);"
+a bold paragraph is 2.
+.PP
+A declared entry follows, in the outline, the listed section heading before it in the file (or the file's own
+entry), and takes the directives in force on the line after that row.  It does not move the layer a bare
 .B s:
-row takes.  In a file that declares names every
+row takes.  In a file that declares entries every
 .B s:
-row of its chapter must have its heading.  A statement needs a section above it.  Named headings are in the table
-of contents; named statements are not.
+row of its chapter must have its heading.  A statement needs a section above it.  Declared headings are in the
+table of contents; statements are not.  An id is declared once in the book;
+.B "buildabook uuid sec walk"
+prints a new one.
 .PP
-.B [[r:name]]
-cites it, with the same flags as the other references, and is a link to it:
-.B [[r:name|p]]
-for a section's path without its sign,
-.B |n
-for its own number alone (the last part of the path),
-.B |page
-for its page.
-.B r:
-takes the id of a chapter, section or figure of the outline as well.  No link is written in a heading, in code, in a
-comment, inside the text of another link or image, or in the PDF to another volume of a set.
-.B [[s:name]]
-and
-.B [[f:name]]
-write the same reference without the link.
-.PP
-.B "buildabook rename"
-.I old new
-changes a name where it is declared and wherever it is cited.
-.PP
-In the plain Markdown copy the line that declares a name ends with
-.BR "<a id=\(dqname\(dq></a>"
-(so does the heading of an outline entry that something cites),
-and links point to it (in another file,
-.BR file.md#name ).
-An HTML template of a book's own needs a Typst label in
+In the plain Markdown copy the line that declares an entry ends with
+.BR "<a id=\(dqid01102\(dq></a>" .
+.
+.SH "LINKED REFERENCES"
+.B [[ref:id01102]]
+cites the entry of that id, whatever its kind, and is a link to it, in the PDF, the HTML and the Markdown copy
+(in another file,
+.BR file.md#id01102 ;
+the heading of a listed entry that is cited gets its anchor too).  It takes the same flags as the other
+references.  No link is written in a heading, in code, in a comment, inside the text of another link or image, or
+in the PDF to another volume of a set.  An HTML template of a book's own needs a Typst label in
 .B pgan
 for the links; see
 .BR buildabook\-template (5).

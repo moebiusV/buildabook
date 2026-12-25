@@ -581,9 +581,9 @@ package body Build is
    procedure Prepare
      (Q : Request; O : out Outline.Outline_Type; R : out Tokens.Resolver; FM : out Emit.File_Maps.Map);
 
-   --  The names the chapters' text declares ([[#name]]) take their places in the outline: each one is numbered as
-   --  if its row stood after the entry whose heading it follows in the text.  Targets says what a [[r:...]] can
-   --  link to (and in which file), Cited what some [[r:...]] does cite.
+   --  The entries the chapters' text declares (an id with no row, where a heading has its) take their places in the outline: each one is numbered as
+   --  if its row stood after the entry whose heading it follows in the text.  Targets says what a [[ref:...]] can
+   --  link to (and in which file), Cited what some [[ref:...]] does cite.
    procedure Declare_Names
      (Outline_Path : String; O : in out Outline.Outline_Type; FM : Emit.File_Maps.Map; Src_Dir : String;
       Volumes : Volume_Vectors.Vector; Literal_Code : Boolean;
@@ -621,7 +621,7 @@ package body Build is
          --  the rows the next named section and the next named figure follow
          Sec_At, Fig_At : Unbounded_String := To_Unbounded_String (Unit);
          Listed  : Materialize.Str_Sets.Set;
-         Declares : Boolean := False;
+         Declared_Here : Boolean := False;
 
          procedure File_Under (Key : Unbounded_String; D : Outline.Declared) is
             K : constant String := To_String (Key);
@@ -636,7 +636,7 @@ package body Build is
          if Ada.Strings.Fixed.Index (Text, "[[") = 0 then
             return;
          end if;
-         if Ada.Strings.Fixed.Index (Text, "r:") > 0 then
+         if Ada.Strings.Fixed.Index (Text, "ref:") > 0 then
             for Sg of Materialize.Scan (Text, Literal_Code, Want_Text => False) loop
                if Sg.Is_Token then
                   declare
@@ -653,41 +653,45 @@ package body Build is
          end if;
          for It of Materialize.Items_Of (Text, Literal_Code) loop
             declare
-               Name  : constant String := To_String (It.Name);
+               Id    : constant String := To_String (It.Id);
                Where : constant String := Path & ":" & Ada.Strings.Fixed.Trim (Positive'Image (It.Line), Ada.Strings.Left);
             begin
-               if It.Is_Def then
-                  if Seen.Contains (Name) then
-                     raise Build_Error with Where & ": the name " & Name & " is declared twice (also at " & Seen.Element (Name) & ")";
+               if Materialize.Declares (It) and then not O.By_Uuid.Contains (Id) and then Is_Id_Uuid (Id) then
+                  if Seen.Contains (Id) then
+                     raise Build_Error with Where & ": " & Id & " is declared twice (also at " & Seen.Element (Id) & ")";
                   end if;
-                  Seen.Insert (Name, Where);
-                  Targets.Include (Name, Simple);
-                  Declares := True;
+                  Seen.Insert (Id, Where);
+                  Targets.Include (Id, Simple);
+                  Declared_Here := True;
                   File_Under
-                    ((if It.Figure then Fig_At else Sec_At),
-                     (Name => It.Name, Figure => It.Figure, Depth => It.Depth, In_Toc => It.Heading,
-                      Where => To_Unbounded_String (Where)));
-               elsif O.By_Uuid.Contains (Name) then
+                    ((if It.Head = 'f' then Fig_At else Sec_At),
+                     (Written => It.Written, Figure => It.Head = 'f',
+                      Depth   => (if It.Digit > 0 then It.Digit elsif It.Level >= 2 then It.Level - 1 else 2),
+                      In_Toc  => It.Level > 0,
+                      Where   => To_Unbounded_String (Where)));
+               elsif O.By_Uuid.Contains (Id) then
                   declare
-                     E : constant Outline.Row := O.Rows (O.By_Uuid.Element (Name));
+                     E : constant Outline.Row := O.Rows (O.By_Uuid.Element (Id));
                   begin
                      case E.K is
                         when Outline.Section =>
                            if It.Level > 1 and then Units.Contains (To_String (E.Parent)) then
-                              Sec_At := It.Name;
-                              Listed.Include (Name);
-                              Targets.Include (Name, Simple);
+                              Sec_At := It.Id;
+                              Listed.Include (Id);
+                              Targets.Include (Id, Simple);
                            end if;
                         when Outline.Figure =>
-                           if It.Figure and then Units.Contains (To_String (E.Parent)) then
-                              Fig_At := It.Name;
-                              Targets.Include (Name, Simple);
+                           if It.Place in Materialize.Line_Lead | Materialize.Image_Lead
+                             and then Units.Contains (To_String (E.Parent))
+                           then
+                              Fig_At := It.Id;
+                              Targets.Include (Id, Simple);
                            end if;
                         when others =>
-                           if It.Level = 1 and then Units.Contains (Name) then
-                              Sec_At := It.Name;
-                              Fig_At := It.Name;
-                              Targets.Include (Name, Simple);
+                           if It.Level = 1 and then Units.Contains (Id) then
+                              Sec_At := It.Id;
+                              Fig_At := It.Id;
+                              Targets.Include (Id, Simple);
                            end if;
                      end case;
                   end;
@@ -696,7 +700,7 @@ package body Build is
          end loop;
          --  where the text numbers things itself, the listed sections have to stand in it, or their numbers would
          --  not follow the order of the text
-         if Declares then
+         if Declared_Here then
             for E of O.Rows loop
                if E.K = Outline.Section and then Units.Contains (To_String (E.Parent))
                  and then not Listed.Contains (To_String (E.Uuid))
@@ -704,7 +708,7 @@ package body Build is
                   raise Build_Error with
                     Outline_Path & ":" & Ada.Strings.Fixed.Trim (Natural'Image (E.Line), Ada.Strings.Left) & ": section "
                     & To_String (E.Uuid) & " has no heading in " & Path
-                    & ", which declares names: every s: row of such a chapter needs one";
+                    & ", which declares entries of its own: every s: row of such a chapter needs one";
                end if;
             end loop;
          end if;
@@ -712,31 +716,62 @@ package body Build is
          when Ex : Materialize.Text_Error =>
             raise Build_Error with Path & ": " & Ada.Exceptions.Exception_Message (Ex);
       end One;
+      --  A quick look, no parse: a "ref:" anywhere, or a section or figure token whose id has no row
+      function Concerned (D : Document) return Boolean is
+         Path : constant String := Resolve_Path (Dir_Of (To_String (D.Row.Volume)), To_String (D.File));
+      begin
+         if Ends_With (To_String (D.File), ".typ") or else not Ada.Directories.Exists (Path) then
+            return False;
+         end if;
+         declare
+            Text : constant String := Files.Read (Path);
+            I    : Natural := Text'First;
+         begin
+            if Ada.Strings.Fixed.Index (Text, "ref:") > 0 then
+               return True;
+            end if;
+            while I < Text'Last loop
+               I := Ada.Strings.Fixed.Index (Text, "[[", From => I);
+               exit when I = 0;
+               declare
+                  K : Natural := I + 2;
+                  F : Natural;
+               begin
+                  while K <= Text'Last and then Text (K) in ' ' | ASCII.HT loop
+                     K := K + 1;
+                  end loop;
+                  if K < Text'Last and then Text (K) in 's' | 'f' then
+                     while K <= Text'Last and then Text (K) in 'a' .. 'z' | '0' .. '9' loop
+                        K := K + 1;
+                     end loop;
+                     if K < Text'Last and then Text (K) = ':' then
+                        F := K + 1;
+                        K := F;
+                        while K <= Text'Last and then Text (K) in 'a' .. 'z' | '0' .. '9' | '-' loop
+                           K := K + 1;
+                        end loop;
+                        declare
+                           Id : constant String := Outline.Canonical_Id (Text (F .. K - 1));
+                        begin
+                           if Is_Id_Uuid (Id) and then not O.By_Uuid.Contains (Id) then
+                              return True;
+                           end if;
+                        end;
+                     end if;
+                  end if;
+               end;
+               I := I + 1;
+            end loop;
+         end;
+         return False;
+      end Concerned;
    begin
       Targets.Clear;
       Cited.Clear;
-      --  a book that neither declares nor cites a name is left alone
-      declare
-         Named : Boolean := False;
-      begin
-         for D of Document_List (O, FM) loop
-            declare
-               Path : constant String := Resolve_Path (Dir_Of (To_String (D.Row.Volume)), To_String (D.File));
-            begin
-               if Ada.Directories.Exists (Path) then
-                  declare
-                     Text : constant String := Files.Read (Path);
-                  begin
-                     Named := Materialize.May_Open (Text, "#") or else Materialize.May_Open (Text, "r:");
-                  end;
-               end if;
-            end;
-            exit when Named;
-         end loop;
-         if not Named then
-            return;
-         end if;
-      end;
+      --  a book that neither declares an entry nor cites one by ref: is not read a second time for them
+      if not (for some D of Document_List (O, FM) => Concerned (D)) then
+         return;
+      end if;
       for D of Document_List (O, FM) loop
          declare
             Fname : constant String := To_String (D.File);
@@ -1139,7 +1174,7 @@ package body Build is
 
       function Headings_Of (Path : String) return Materialize.Heading_Vectors.Vector is
       begin
-         return Materialize.Headings (To_String (Materialize.Define (Files.Read (Path), Literal_Code)));
+         return Materialize.Headings (Files.Read (Path));
       exception
          when E : Materialize.Text_Error =>
             raise Build_Error with Path & ": " & Ada.Exceptions.Exception_Message (E);

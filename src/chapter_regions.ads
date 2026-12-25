@@ -17,9 +17,7 @@ package Chapter_Regions is
    -- (each word is written in two parts so that a list of them stays text, not a list of values)
    subtype Hyper_ref_head_Type is Unbounded_String;
 
-   -- [[#name]] declares a numbered thing in the text: "#" and a lower-case letter or digit
-   subtype Hyper_def_head_Type is Unbounded_String;
-
+   -- (the word forms of the prefixes: chap: is c:, sec3: is s3:, ...; ref: cites an entry of any kind, as a link)
    -- c p a d n u s v f, and k (gone, but the engine still says so)
    subtype Hyper_prefix_Type is Unbounded_String;
 
@@ -118,10 +116,6 @@ package Chapter_Regions is
    subtype Str_Type is Unbounded_String;
 
    subtype Ws_Type is Unbounded_String;
-
-   subtype Hyper_def_head_x61_7A_Type is Unbounded_String;
-
-   subtype Hyper_def_head_x30_39_Type is Unbounded_String;
 
    type Hyper_rpiece_Type;
    type Hyper_token_Type;

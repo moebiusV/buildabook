@@ -42,13 +42,13 @@ tpiece  = traw | tmath | token | escape | ttext
 ; (the lookahead in tmark keeps a token a node of its own, apart from text; the whole of a token is tmark tbody)
 token     = tmark tbody
 tmark     = &"[[" "["
-tbody     = "[" *blank ( ref_head body "]]" | def_head body "]]" | free_head body "]]" *"]" | word_head word_tail "]]" )
-tstart    = "[[" *blank ( ref_head | def_head | free_head | word_head word_end )
+tbody     = "[" *blank ( ref_head body "]]" | free_head body "]]" *"]" | word_head word_tail "]]" )
+tstart    = "[[" *blank ( ref_head | free_head | word_head word_end )
 word_end  = *blank ( "]]" | "|" )
 ; (each word is written in two parts so that a list of them stays text, not a list of values)
-ref_head  = prefix *DIGIT ":" | "c" "c:" | "p" "age:" | "a" "nchor:" | "r" ":"
-; [[#name]] declares a numbered thing in the text: "#" and a lower-case letter or digit
-def_head  = "#" ( 0x61..0x7A | 0x30..0x39 )
+ref_head  = prefix *DIGIT ":" | "c" "c:" | "p" "age:" | "a" "nchor:"
+          | "ch" "ap:" | "pa" "rt:" | "se" "c" *DIGIT ":" | "fi" "g:" | "di" "v:" | "fro" "nt:" | "unl" "isted:" | "vo" "l:" | "re" "f:"
+; (the word forms of the prefixes: chap: is c:, sec3: is s3:, ...; ref: cites an entry of any kind, as a link)
 ; c p a d n u s v f, and k (gone, but the engine still says so)
 prefix    = 0x63 | 0x70 | 0x61 | 0x64 | 0x6E | 0x75 | 0x73 | 0x76 | 0x66 | 0x6B
 free_head = "i" "x:" | "f" "n:" | "b" "ib:" | "c" "ite:" | "n" "otes:"
@@ -62,7 +62,7 @@ word_tail = *blank [ "|" body ]
 escape    = escaped | halved
 escaped   = *( 0x5C 0x5C ) 0x5C "[[" &thead
 halved    = 1*( 0x5C 0x5C ) &tstart
-thead     = *blank ( ref_head | def_head | free_head | word_head word_end )
+thead     = *blank ( ref_head | free_head | word_head word_end )
 
 ; -- fenced code: up to three blanks, three or more ` or ~ , closed by as many of the same or more ----------
 ; (one rule for each length of the opener, three, four, and five or more: a longer one is closed by five or more)

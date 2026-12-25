@@ -10,6 +10,7 @@
 ;
 ;   content   = prefix [ depth ] ":" uuid [ title ]  c:id00001  Title     s2:id01101-arena  A subsection
 ;   directive = prefix [ depth ] ":" name ":" value  c:label:Warrant|Wt   s2:number:letter
+;   a prefix is a letter or its word: c chap, p part, s sec, f fig, d div, n front, u unlisted, v vol
 ;   shift     = "s+" | "s-"                          go down or up one layer of sections, numbering nothing
 ;   name is a fixed keyword set; value is free text (a title with no limit on
 ;   what it holds: words, `|`, digits, blanks inside).
@@ -26,7 +27,8 @@ line      = [ entry ] line_end
 entry     = content | directive | shift
 content   = prefix [ depth ] COLON uuid [ title ]
 directive = prefix [ depth ] COLON tail
-shift     = 's' shift_dir
+; (s+ s- sec+ sec-: written as a flat run so that it stays one string; the engine refuses any other letters)
+shift     = 's' *shift_more shift_dir
 tail      = name COLON value
 value     = [ title ]
 line_end  = LF
@@ -35,11 +37,12 @@ line_end  = LF
 name      = "label" | "number" | "count" | "default" | "none" | "root" | "prefix"
 
 ; -- tokens ------------------------------------------------------------------
-prefix     = 'c' | 'p' | 'a' | 'd' | 'n' | 'u' | 's' | 'v' | 'f'
+prefix     = "ch" "ap" | "pa" "rt" | "se" "c" | "fi" "g" | "di" "v" | "fro" "nt" | "unl" "isted" | "vo" "l" | 'c' | 'p' | 'a' | 'd' | 'n' | 'u' | 's' | 'v' | 'f'
 ; the depth of a section, one digit: s1 (= s), s2, s3 ... s9.  The grammar lets any prefix
 ; carry one; the engine refuses it on any prefix but s.
 depth      = 0x31..0x39
 shift_dir  = '+' | '-'
+shift_more = 0x61..0x7A
 ; a uuid is one token: "id" + digits.  The "id" prefix marks it as a name, not a number.  A slug may follow,
 ; "-" and lower-case letters and digits in "-"-joined parts, for the reader: the identity is "id" + digits alone.
 ; The token is read as a flat run of characters (so that it stays one string in a file that skips blanks); the

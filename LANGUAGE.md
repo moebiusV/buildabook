@@ -348,24 +348,25 @@ and the markers `// [[FRONT-MATTER]]` and `// [[HALF-TITLE]]` of a template.  Pr
 be changed by hand to write `[[`.
 
 ---
-## Names declared in the text
+## Word prefixes, declared entries, linked references
 
-Sections, numbered statements and figures can be declared in the chapter instead of on a row of the outline, and
-cited by name.  There is one numbering: a named entry is numbered as if its row stood where it stands in the text,
-and the directives say how it looks.
+Every prefix has a word form, here and in chapter text: `chap` (c), `part` (p), `sec` (s, `sec2` = `s2`), `fig` (f),
+`div` (d), `front` (n), `unlisted` (u), `vol` (v).
+
+A section, numbered statement or figure needs no row in the outline.  An id without one, standing where a heading's
+token stands, declares it there, and it is numbered as if its row stood there:
 
 ```
-## [[#memory-model]] Memory             a section
-### [[#walk]] The walk                  one layer down
-**[[#guard]]** The guard never ...      a numbered statement
-![[[#arena-figure]]The arena](a.svg)    a figure
+## [[sec:id01101-memory-model]] Memory          a section
+### [[sec:id01102-walk]] The walk               one layer down
+**[[sec2:id01103-guard]]** The guard never ...  a numbered statement
+![[[fig:id00600]]The arena](arena.svg)         a figure
 
-See [[r:guard]], [[r:memory-model|p]], page [[r:walk|page]].
+See [[sec:id01103]], and [[ref:id01101]].
 ```
 
-`[[r:name]]` (or `[[r:id00042]]`) is a link in the PDF, the HTML and the Markdown copy, except in headings, code,
-comments and inside another link.  `buildabook rename OLD NEW` renames a name everywhere.  `number_map.csv` lists
-every name with its number.  buildabook-chapter(5) has the rules.
+`[[ref:id]]` cites an entry of any kind and is a link to it.  `number_map.csv` lists declared entries with the
+rest.  buildabook-chapter(5) has the rules.
 
 ## Volumes: one outline for a set of books
 

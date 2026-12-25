@@ -134,13 +134,21 @@ package body Outline is
    -- ── prefix / kind ────────────────────────────────────────────────────────
 
    function Prefix_Char (P : Outline_Grammar.Hyper_prefix_Type) return Character is
-      S : constant String := To_String (P);
+      S : constant String := Short_Prefix (To_String (P));
    begin
       if S'Length /= 1 then
          raise Outline_Error with "bad prefix";
       end if;
       return S (S'First);
    end Prefix_Char;
+
+   function Short_Prefix (Word : String) return String is
+   begin
+      return (if    Word = "chap" then "c" elsif Word = "part" then "p" elsif Word = "sec" then "s"
+              elsif Word = "fig" then "f" elsif Word = "div" then "d" elsif Word = "front" then "n"
+              elsif Word = "unlisted" then "u" elsif Word = "vol" then "v" elsif Word = "ref" then "r"
+              else Word);
+   end Short_Prefix;
 
    --  the a: kind was dropped: an appendix is a chapter with another label, style and count
    Gone_A : constant String :=
@@ -471,7 +479,7 @@ package body Outline is
         (Ch : Character; Written : String; Dg : Natural; Title : Unbounded_String; I : Positive;
          Named : Boolean := False; In_Toc : Boolean := True; Where : String := "") is
                   Kid  : constant Kind := Kind_Of (Ch);
-                  Uuid : constant String := (if Named then Written else Canonical_Id (Written));
+                  Uuid : constant String := Canonical_Id (Written);
                   --  the depth of a section: the digit written, else the current layer (a bare s:)
                   Sec_D : constant Depth_Range := (if Ch = 's' then (if Dg = 0 then Layer else Dg) else 1);
                   St   : State renames Sts (Prefix_Id_Of (Ch), Sec_D);
@@ -485,7 +493,7 @@ package body Outline is
                        Path & ":" & Dec (I) & ": a depth digit belongs to s only: " & Ch & Dec (Dg) & ":" & Uuid;
                   end if;
                   --  what is left after the slug is taken off is the id: letters or a lone "-" mean a bad slug
-                  if not Named and then (for some K in Uuid'First + 2 .. Uuid'Last => Uuid (K) not in '0' .. '9') then
+                  if (for some K in Uuid'First + 2 .. Uuid'Last => Uuid (K) not in '0' .. '9') then
                      raise Outline_Error with
                        Path & ":" & Dec (I) & ": bad id or slug '" & Written
                        & "' (idNNNNN, or idNNNNN-slug: lower-case letters and digits, joined by single '-')";
@@ -497,7 +505,7 @@ package body Outline is
                   E := (Token          => To_Unbounded_String (Ch & ':' & Uuid),
                         K              => Kid,
                         Uuid           => To_Unbounded_String (Uuid),
-                        Slug           => To_Unbounded_String (if Named then "" else Slug_Of (Written)),
+                        Slug           => To_Unbounded_String (Slug_Of (Written)),
                         Title          => Title,
                         Parent         => Null_Unbounded_String,
                         N              => 0,
@@ -705,6 +713,9 @@ package body Outline is
                declare
                   Sh : constant String := To_String (EG.Hyper_shift);
                begin
+                  if Sh not in "s+" | "s-" | "sec+" | "sec-" then
+                     raise Outline_Error with Path & ":" & Dec (I) & ": not an outline line: " & Sh;
+                  end if;
                   if Length (Current_Parent) = 0 then
                      raise Outline_Error with Path & ":" & Dec (I) & ": " & Sh & " appears before any chapter, division, front-matter, or unlisted entry";
                   end if;
@@ -739,7 +750,7 @@ package body Outline is
                         Kept_Layer : constant Depth_Range := Layer;
                      begin
                      for D of Inserts.Element (After) loop
-                        Add_Content ((if D.Figure then 'f' else 's'), To_String (D.Name), (if D.Figure then 0 else D.Depth),
+                        Add_Content ((if D.Figure then 'f' else 's'), To_String (D.Written), (if D.Figure then 0 else D.Depth),
                                      Null_Unbounded_String, I, Named => True, In_Toc => D.In_Toc,
                                      Where => To_String (D.Where));
                      end loop;

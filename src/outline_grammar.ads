@@ -8,6 +8,7 @@ package Outline_Grammar is
    use Ada.Strings.Unbounded;
    use Interfaces;
 
+   -- (s+ s- sec+ sec-: written as a flat run so that it stays one string; the engine refuses any other letters)
    subtype Hyper_shift_Type is Unbounded_String;
 
    subtype Hyper_value_Type is Unbounded_String;
@@ -23,6 +24,8 @@ package Outline_Grammar is
    subtype Hyper_depth_Type is Unbounded_String;
 
    subtype Hyper_shift_dir_Type is Unbounded_String;
+
+   subtype Hyper_shift_more_Type is Unbounded_String;
 
    -- a uuid is one token: "id" + digits.  The "id" prefix marks it as a name, not a number.  A slug may follow,
    -- "-" and lower-case letters and digits in "-"-joined parts, for the reader: the identity is "id" + digits alone.

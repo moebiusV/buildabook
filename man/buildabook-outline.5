@@ -272,13 +272,17 @@ renders "5.1" and
 the page of the line of the chapter text that begins with the token (an anchor is planted at the end of that line).  A
 figure has no file of its own and is not in the table of contents.
 .
+.SH "WORD PREFIXES"
+Each prefix may be written as a word, in rows, directives and shifts:
+.BR chap: " (c), " part: " (p), " sec: " (s), " sec2: " (s2), " sec+ " (s+), " sec\- ", " fig: " (f), " div: " (d), " front: " (n),"
+.BR unlisted: " (u), " vol: " (v)."
+.
 .SH "ENTRIES DECLARED IN THE TEXT"
-Sections and figures need no row here when the chapter declares them with
-.BI [[# name ]] ;
-see
+Sections and figures need no row here when the chapter declares them; see
 .BR buildabook\-chapter (5).
 Each is numbered as if its row stood after the row of the heading it follows, so
-.BR "s:root:chapter" ", " s:prefix: " and the rest apply to it."
+.BR s:root:chapter ", " s:prefix:
+and the rest apply to it.
 .
 .SH VOLUMES
 A set of books (an encyclopedia, a trilogy, a manual and its annex) is one outline with

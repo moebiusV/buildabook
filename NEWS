@@ -10,9 +10,12 @@ buildabook NEWS — user-visible changes
   * Titles come from the chapter and section headings; the outline's titles are optional fallbacks.
   * A build stops when the outline and a heading give one entry different titles (--force builds anyway);
     `buildabook titles` makes them agree, going by git which is newer and asking when git cannot say.
-  * Sections, numbered statements and figures can be declared in the text ([[#name]]) and cited by name
-    ([[r:name]], always a link).  They share the outline's numbering.  `buildabook rename OLD NEW`.  A book's own HTML
-    template needs a label in pgan for the links (buildabook-template(5)).
+  * Sections, numbered statements and figures can be declared in the text: an id with no outline row, where a
+    heading's token stands (## [[sec:id01101-slug]], **[[sec2:...]]**, ![[[fig:...]]...]).  They share the outline's
+    numbering.  [[ref:id]] cites any entry as a link.  A book's own HTML template needs a label in pgan for the
+    links (buildabook-template(5)).
+  * Every prefix has a word form (chap, part, sec, fig, div, front, unlisted, vol), in chapters and outline.
+    A [[ reference may name a section's depth ([[s2:id]]), which used to be refused.
   * Ids may carry a slug (id00042-memory-model); `buildabook uuid s slug` prints one.
   * New man page buildabook-chapter(5).  Builds of large books are somewhat slower (the chapter parser is
     generated from a grammar).

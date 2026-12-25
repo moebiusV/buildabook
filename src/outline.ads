@@ -39,7 +39,7 @@ package Outline is
       Sec_Prefix     : Unbounded_String;   -- an unlabelled section's sign: "§" by default, "" for none, "Section" ...
       Volume         : Unbounded_String;   -- the uuid of the volume the entry is in ("" = the outline has no volumes)
       Line           : Natural := 0;       -- the line of the outline the row stands on (0: declared in the text)
-      Named          : Boolean := False;   -- declared in the text with [[#name]]: Uuid is the name
+      Named          : Boolean := False;   -- declared in the text, not by a row of the outline
    end record;
 
    package Row_Vectors is new Ada.Containers.Vectors (Positive, Row);
@@ -61,7 +61,7 @@ package Outline is
    --  A section or figure declared in a chapter's text.  It is numbered as if its row stood in the outline after the
    --  entry it is filed under.
    type Declared is record
-      Name    : Unbounded_String;
+      Written : Unbounded_String;      -- the id, with its slug if it has one
       Figure  : Boolean := False;
       Depth   : Positive := 1;
       In_Toc  : Boolean := True;
@@ -81,6 +81,9 @@ package Outline is
    --  slug off (anything else comes back as it is, so that a message shows what was written), and Slug_Of gives it.
    function Canonical_Id (S : String) return String;
    function Slug_Of (S : String) return String;
+
+   --  The letter a prefix word stands for: "chap" is "c", "sec" is "s", "ref" is "r" ...; anything else is itself.
+   function Short_Prefix (Word : String) return String;
 
    --  True for a well-formed slug: parts of lower-case letters and digits joined by single "-".
    function Valid_Slug (S : String) return Boolean;
