@@ -102,22 +102,12 @@ package body Outline is
    end Roman;
 
    function Letter_Num (N : Natural) return String is
-      X   : Natural := N;
-      Buf : Unbounded_String;
-      Rev : Unbounded_String;
    begin
       if N = 0 then
          return "0";
       end if;
-      while X > 0 loop
-         X := X - 1;
-         Append (Buf, Character'Val (Character'Pos ('A') + (X mod 26)));
-         X := X / 26;
-      end loop;
-      for I in reverse 1 .. Length (Buf) loop
-         Append (Rev, Element (Buf, I));
-      end loop;
-      return To_String (Rev);
+      --  A .. Z, then AA, BB .. ZZ, AAA: as laws and word processors letter
+      return (1 .. (N - 1) / 26 + 1 => Character'Val (Character'Pos ('A') + (N - 1) mod 26));
    end Letter_Num;
 
    function Format_Number (Style : Number_Style; N : Natural) return String is
@@ -127,6 +117,7 @@ package body Outline is
          when Roman       => return Roman (N);
          when Roman_Lower => return To_Lower (Roman (N));
          when Letter      => return Letter_Num (N);
+         when Letter_Lower => return To_Lower (Letter_Num (N));
          when No_Number   => return "";
       end case;
    end Format_Number;
@@ -234,6 +225,9 @@ package body Outline is
       Number         : Number_Style := Arabic;
       Has_Next       : Boolean := False;
       Next           : Natural := 0;
+      Next_Suffix    : Unbounded_String;
+      Format         : Unbounded_String;   -- s only: how this depth's number joins the path, "%" standing for it ("" = ".%")
+      Own_Heading    : Boolean := False;   -- s only
       Suppress_Title : Boolean := False;
       No_Toc         : Boolean := False;
       Root_Chapter   : Boolean := False;   -- s and f: the path begins with the number of the unit (chapter, appendix ...): "§3.7", "Figure 5.1"
@@ -264,12 +258,31 @@ package body Outline is
          return Roman_Lower;
       elsif Value = "letter" then
          return Letter;
+      elsif Value = "letter-lower" then
+         return Letter_Lower;
       elsif Value = "none" then
          return No_Number;
       else
          raise Outline_Error with "unknown number style '" & Value & "'";
       end if;
    end Style_Of;
+
+   --  "7", "4A", "12.1": the number to count from, and what is written after it
+   procedure Split_Count (V : String; N : out Natural; Suffix : out Unbounded_String; Ok : out Boolean) is
+      K : Natural := V'First;
+   begin
+      N := 0;
+      Suffix := Null_Unbounded_String;
+      while K <= V'Last and then V (K) in '0' .. '9' loop
+         K := K + 1;
+      end loop;
+      Ok := K > V'First and then K - V'First <= 9
+        and then (for all C of V (K .. V'Last) => C in '0' .. '9' | 'a' .. 'z' | 'A' .. 'Z' | '.' | '-');
+      if Ok then
+         N := Natural'Value (V (V'First .. K - 1));
+         Suffix := To_Unbounded_String (V (K .. V'Last));
+      end if;
+   end Split_Count;
 
    procedure Apply_Directive
      (St : in out State; Name : Outline_Grammar.Hyper_name_Type;
@@ -295,14 +308,28 @@ package body Outline is
             St.Has_Number := True;
             St.Number := Style_Of (V);
          when Outline_Grammar.Hyper_name_Count =>
+            declare
+               Ok : Boolean;
             begin
-               St.Next := Natural'Value (V);
+               Split_Count (V, St.Next, St.Next_Suffix, Ok);
+               if not Ok then
+                  raise Outline_Error with "count requires a number (7, 4A, 12.1), got '" & V & "'";
+               end if;
                St.Has_Next := True;
-            exception
-               when Constraint_Error =>
-                  raise Outline_Error with
-                    "count requires an integer, got '" & V & "'";
             end;
+         when Outline_Grammar.Hyper_name_Format =>
+            if Ada.Strings.Fixed.Count (V, "%") /= 1 then
+               raise Outline_Error with "format takes one % where the number goes, such as (%) or .%, got '" & V & "'";
+            end if;
+            St.Format := Value;
+         when Outline_Grammar.Hyper_name_Heading =>
+            if V = "own" then
+               St.Own_Heading := True;
+            elsif V = "path" then
+               St.Own_Heading := False;
+            else
+               raise Outline_Error with "heading takes own or path, got '" & V & "'";
+            end if;
          when Outline_Grammar.Hyper_name_Default =>
             if V = "label" then
                St.Has_Label := False;
@@ -311,7 +338,12 @@ package body Outline is
                St.Has_Number := False;
             elsif V = "count" then
                St.Next := 1;
+               St.Next_Suffix := Null_Unbounded_String;
                St.Has_Next := True;
+            elsif V = "format" then
+               St.Format := Null_Unbounded_String;
+            elsif V = "heading" then
+               St.Own_Heading := False;
             elsif V = "title" then
                St.Suppress_Title := False;
             elsif V = "toc" then
@@ -322,7 +354,7 @@ package body Outline is
                St.Has_Prefix := False;
             else
                raise Outline_Error with
-                 "default takes label/number/count/title/toc/root/prefix, got '" & V & "'";
+                 "default takes label/number/count/title/toc/root/prefix/format/heading, got '" & V & "'";
             end if;
          when Outline_Grammar.Hyper_name_Root =>
             --  s:root:chapter makes the path of the sections that follow begin with the number of
@@ -449,12 +481,15 @@ package body Outline is
       Sec_Count   : array (Depth_Range) of Natural := [others => 0];
       Sec_Style   : array (Depth_Range) of Number_Style := [others => Arabic];
       Sec_Labeled : array (Depth_Range) of Boolean := [others => False];
+      Sec_Suffix  : array (Depth_Range) of Unbounded_String;
+      Sec_Format  : array (Depth_Range) of Unbounded_String;
       Sec_Root    : array (Depth_Range) of Boolean := [others => False];   --  the root:chapter in force when the depth's section was made
       Root_Txt    : Unbounded_String;   -- the number of the unit (chapter, appendix, part) the entry is in, in its own style: "3", "A", "II"; "" for a division, front matter, unlisted
       Cur_Vol     : Unbounded_String;   -- the uuid of the volume the entry is in ("" before the first v: row)
       Fig_Count   : Natural := 0;       -- the figure counter
       Fig_Unit    : Unbounded_String;   -- the unit the figure counter was last used in (it restarts at a new unit when root:chapter is in force)
       Layer       : Depth_Range := 1;
+      Any_Suffix  : Unbounded_String;
       Next_Any    : Natural := 0;       -- s:count:N, no depth written: the number of the next section, whatever its depth (0 = none pending)
       Last_Depth  : Natural := 0;
 
@@ -462,6 +497,8 @@ package body Outline is
       begin
          Sec_Count := [others => 0];
          Sec_Labeled := [others => False];
+         Sec_Suffix := [others => Null_Unbounded_String];
+         Sec_Format := [others => Null_Unbounded_String];
          Layer := 1;
          Last_Depth := 0;
       end Reset_Sections;
@@ -477,7 +514,7 @@ package body Outline is
 
       procedure Add_Content
         (Ch : Character; Written : String; Dg : Natural; Title : Unbounded_String; I : Positive;
-         Named : Boolean := False; In_Toc : Boolean := True; Where : String := "") is
+         Named : Boolean := False; In_Toc : Boolean := True; Where : String := ""; Count : String := "") is
                   Kid  : constant Kind := Kind_Of (Ch);
                   Uuid : constant String := Canonical_Id (Written);
                   --  the depth of a section: the digit written, else the current layer (a bare s:)
@@ -510,6 +547,9 @@ package body Outline is
                         Parent         => Null_Unbounded_String,
                         N              => 0,
                         Has_N          => False,
+                        Suffix         => Null_Unbounded_String,
+                        Own_Heading    => Ch = 's' and then St.Own_Heading,
+                        Own            => Null_Unbounded_String,
                         Label          => Label,
                         Short          => (if St.Has_Short then St.Short
                                           else Default_Short (Ch, Label)),
@@ -524,6 +564,19 @@ package body Outline is
                         Line           => (if Named then 0 else I),
                         Named          => Named);
 
+                  --  a section or figure declared in the text says its number on its own token
+                  if Count /= "" then
+                     declare
+                        Ok : Boolean;
+                     begin
+                        Split_Count (Count, St.Next, St.Next_Suffix, Ok);
+                        if not Ok then
+                           raise Outline_Error with Where & ": count requires a number (7, 4A, 12.1), got '" & Count & "'";
+                        end if;
+                        St.Has_Next := True;
+                     end;
+                  end if;
+
                   case Kid is
                      when Chapter | Part | Volume =>
                         declare
@@ -531,6 +584,7 @@ package body Outline is
                         begin
                            if St.Has_Next then
                               N := St.Next;
+                              E.Suffix := St.Next_Suffix;
                               St.Has_Next := False;   -- one-shot
                            else
                               N := Counters (Prefix_Id_Of (Ch)) + 1;
@@ -552,7 +606,7 @@ package body Outline is
                               --  them, and the path of a section can begin with their own number or letter ("A.1.2")
                               Current_Parent := E.Uuid;
                               Root_Txt := (if E.Style = No_Number then Null_Unbounded_String
-                                           else To_Unbounded_String (Format_Number (E.Style, E.N)));
+                                           else To_Unbounded_String (Number_Text (E)));
                               Reset_Sections;
                            end if;
                         end;
@@ -579,6 +633,7 @@ package body Outline is
                         Fig_Unit := Current_Parent;
                         if St.Has_Next then
                            E.N := St.Next;
+                           E.Suffix := St.Next_Suffix;
                            St.Has_Next := False;   -- one-shot
                         else
                            E.N := Fig_Count + 1;
@@ -587,7 +642,7 @@ package body Outline is
                         Fig_Count := E.N;
                         E.Path := To_Unbounded_String
                           ((if St.Root_Chapter and then Length (Root_Txt) > 0 then To_String (Root_Txt) & "." else "")
-                           & Format_Number (E.Style, E.N));
+                           & Number_Text (E));
                      when Section =>
                         if Length (Current_Parent) = 0 then
                            raise Outline_Error with
@@ -604,11 +659,13 @@ package body Outline is
                              & "; a section may go only one layer deeper at a time (add a depth-"
                              & Dec (Last_Depth + 1) & " section, or use s" & Dec (Last_Depth + 1) & ")";
                         end if;
-                        if Next_Any > 0 then
+                        if Next_Any > 0 and then Count = "" then
                            E.N := Next_Any;
+                           E.Suffix := Any_Suffix;
                            Next_Any := 0;          -- one-shot
                         elsif St.Has_Next then
                            E.N := St.Next;
+                           E.Suffix := St.Next_Suffix;
                            St.Has_Next := False;   -- one-shot, as for the other kinds
                         else
                            E.N := Sec_Count (Sec_D) + 1;
@@ -620,6 +677,8 @@ package body Outline is
                            Sec_Count (K) := 0;      --  a new section restarts every depth below it
                         end loop;
                         Sec_Style (Sec_D) := E.Style;
+                        Sec_Suffix (Sec_D) := E.Suffix;
+                        Sec_Format (Sec_D) := St.Format;
                         Sec_Labeled (Sec_D) := Length (E.Label) > 0;
                         Sec_Root (Sec_D) := St.Root_Chapter;
                         Layer := Sec_D;
@@ -642,13 +701,25 @@ package body Outline is
                               Start := Sec_D;
                            end if;
                            if Sec_Root (Start) and then Length (E.Label) = 0 and then Length (Root_Txt) > 0 then
-                              Append (P, To_String (Root_Txt) & ".");     --  a unit without a number (a division) gives no root
+                              Append (P, To_String (Root_Txt));      --  a unit without a number (a division) gives no root
                            end if;
                            for K in Start .. Sec_D loop
-                              if K > Start then
-                                 Append (P, ".");
-                              end if;
-                              Append (P, Format_Number (Sec_Style (K), Sec_Count (K)));
+                              declare
+                                 Num : constant String :=
+                                   Format_Number (Sec_Style (K), Sec_Count (K)) & To_String (Sec_Suffix (K));
+                                 F   : constant String := To_String (Sec_Format (K));
+                                 Mark : constant Natural := Ada.Strings.Fixed.Index (F, "%");
+                                 Part : constant String :=
+                                   (if Mark = 0 then Num else F (F'First .. Mark - 1) & Num & F (Mark + 1 .. F'Last));
+                              begin
+                                 if Mark = 0 and then Length (P) > 0 then
+                                    Append (P, ".");
+                                 end if;
+                                 Append (P, Part);
+                                 if K = Sec_D then
+                                    E.Own := To_Unbounded_String (Part);
+                                 end if;
+                              end;
                            end loop;
                            E.Path := P;
                         end;
@@ -686,18 +757,21 @@ package body Outline is
                   end if;
                   if Pc = 's' and then Dg = 0 and then D.Hyper_tail.all.Hyper_name = Outline_Grammar.Hyper_name_Count then
                      --  s:count:N numbers the NEXT section, at whatever depth it comes
+                     declare
+                        V  : constant String := To_String (Strip (Value_Text (D.Hyper_tail.all.Hyper_value)));
+                        Ok : Boolean;
                      begin
-                        Next_Any := Natural'Value (To_String (Strip (Value_Text (D.Hyper_tail.all.Hyper_value))));
-                     exception
-                        when Constraint_Error =>
+                        Split_Count (V, Next_Any, Any_Suffix, Ok);
+                        if not Ok then
                            raise Outline_Error with
-                             Path & ":" & Dec (I) & ": count requires an integer, got '"
-                             & To_String (Strip (Value_Text (D.Hyper_tail.all.Hyper_value))) & "'";
+                             Path & ":" & Dec (I) & ": count requires a number (7, 4A, 12.1), got '" & V & "'";
+                        end if;
                      end;
                   elsif Pc = 's' and then Dg = 0 and then D.Hyper_tail.all.Hyper_name = Outline_Grammar.Hyper_name_Default
                     and then To_String (Strip (Value_Text (D.Hyper_tail.all.Hyper_value))) = "count"
                   then
                      Next_Any := 1;
+                     Any_Suffix := Null_Unbounded_String;
                   elsif Pc = 's' and then Dg = 0 then
                      for K in Depth_Range loop       --  s:directive: every depth from here on
                         Apply_Directive (Sts (Pid, K), D.Hyper_tail.all.Hyper_name,
@@ -752,7 +826,7 @@ package body Outline is
                      for D of Inserts.Element (After) loop
                         Add_Content ((if D.Figure then 'f' else 's'), To_String (D.Written), (if D.Figure then 0 else D.Depth),
                                      Null_Unbounded_String, I, Named => True, In_Toc => D.In_Toc,
-                                     Where => To_String (D.Where));
+                                     Where => To_String (D.Where), Count => To_String (D.Count));
                      end loop;
                      Layer := Kept_Layer;
                      end;
@@ -777,10 +851,14 @@ package body Outline is
 
    -- ── Display ──────────────────────────────────────────────────────────────
 
+   function Number_Text (E : Row) return String is
+     (Format_Number (E.Style, E.N) & To_String (E.Suffix));
+
    function Display
      (E : Row; Number_Only : Boolean := False;
       Short_Form : Boolean := False;
-      Path_Only  : Boolean := False) return String is
+      Path_Only  : Boolean := False;
+      Own        : Boolean := False) return String is
 
       --  the sign, then the path: "§3.2", "Section 3.2", "3.2" (a sign that ends in a letter or a dot gets a blank)
       function With_Prefix (Pre, Pth : String) return String is
@@ -798,10 +876,16 @@ package body Outline is
          when Division | Front_Matter | Unlisted =>
             return To_String (E.Title);
          when Section =>
+            if Own and then E.Own_Heading and then not Number_Only and then not Path_Only and then Length (E.Label) = 0
+            then
+               --  where it stands: "(a)"; the top layer keeps the sign, "§552"
+               return (if E.Depth = 1 then With_Prefix (To_String (E.Sec_Prefix), To_String (E.Own))
+                       else To_String (E.Own));
+            end if;
             if Length (E.Label) > 0 then
                --  a labelled depth shows its label and its own number only ("Article II")
                declare
-                  Num : constant String := Format_Number (E.Style, E.N);
+                  Num : constant String := Number_Text (E);
                begin
                   if Number_Only then
                      return Num;
@@ -812,9 +896,9 @@ package body Outline is
                   end if;
                end;
             elsif Number_Only then
-               return Format_Number (E.Style, E.N);
+               return Number_Text (E);
             elsif Path_Only then
-               return (if Length (E.Path) > 0 then To_String (E.Path) else Dec (E.N));
+               return (if Length (E.Path) > 0 then To_String (E.Path) else Number_Text (E));
             elsif Length (E.Path) > 0 then
                return With_Prefix (To_String (E.Sec_Prefix), To_String (E.Path));      --  "§3", "§3.2", "§3.2.1"
             else
@@ -837,7 +921,7 @@ package body Outline is
                end if;
             end if;
             declare
-               Num : constant String := Format_Number (E.Style, E.N);
+               Num : constant String := Number_Text (E);
             begin
                if Number_Only or else Length (E.Label) = 0 then
                   return Num;
@@ -857,7 +941,7 @@ package body Outline is
    function Heading
      (E : Row; Separator : String := ": "; With_Title : Boolean := True) return String is
       Disp  : constant String :=
-        (if E.K in Division | Front_Matter | Unlisted then "" else Display (E));
+        (if E.K in Division | Front_Matter | Unlisted then "" else Display (E, Own => True));
       Title : constant String := (if With_Title then To_String (E.Title) else "");
    begin
       if Disp /= "" and then Title /= "" and then Disp /= Title then

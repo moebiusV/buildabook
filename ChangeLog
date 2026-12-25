@@ -1,5 +1,11 @@
 2026-12-24  David Walther
 
+	* src/outline.ads, src/outline.adb (Number_Text, Split_Count), src/materialize.adb,
+	src/build.adb, grammars/outline.hbnf: numbering for statutes: letter-lower, format:,
+	heading:own, count: with a suffix, |count:.  Letters after Z double.
+
+2026-12-24  David Walther
+
 	Entries declared in the text, word prefixes, [[ref:]].
 	* grammars/chapter_tokens.hbnf, outline.hbnf: the word prefixes; parsers regenerated.
 	* outline.ads, outline.adb: Declared, Load with the entries the text declares; Short_Prefix.

@@ -222,6 +222,12 @@ and then goes under the depth\-2 entry just before it.  A citation never needs t
 In the plain Markdown copy the line that declares an entry ends with
 .BR "<a id=\(dqid01102\(dq></a>" .
 .
+A declaring token may set its number:
+.BR [[sec2:id00036|count:1a]] .
+An entry that has a row takes
+.B count:
+in the outline instead.  See STATUTES AND OTHER LAWS in
+.BR buildabook\-outline (5).
 .SH "LINKED REFERENCES"
 .B [[ref:id01102]]
 cites the entry of that id, whatever its kind, and is a link to it, in the PDF, the HTML and the Markdown copy

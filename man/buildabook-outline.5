@@ -211,6 +211,95 @@ row for Stacks is still on layer 1.  See
 .BR buildabook\-chapter (5)
 for a chapter that declares all of its sections.
 .
+.SH STATUTES AND OTHER LAWS
+A law has several layers, each with its own style of number, written in its own way; a heading shows the
+provision's own number and a citation the whole chain.  Three directives do this, each taking a depth
+.RB ( sec2: ", " sec3: "; without one it applies to every depth):"
+.TP
+.BI number: style
+.BR arabic " (1), " letter " (A), " letter\-lower " (a), " roman " (I), " roman\-lower " (i)."
+After Z comes AA, BB.
+.TP
+.BI format: text
+How this depth's number is joined to what stands before it, with
+.B %
+for the number:
+.B (%)
+gives 552(a),
+.B \-%
+gives 5\-1.  Without it the join is a dot.
+.B default:format
+puts the dot back.
+.TP
+.B heading:own
+Where the provision stands (at the start of its heading or of its bold paragraph) show its own part alone,
+.BR (a) ;
+the top layer keeps its sign,
+.BR \(sc552 .
+The table of contents does the same.
+.B heading:path
+(the default) shows the whole path there.  The flag
+.B |own
+asks for the own part in one reference.
+.PP
+Laws that have been amended keep their numbers.
+.B count:
+sets the number of the next entry and may carry letters or a part number:
+.B sec:count:551A
+is followed by 552,
+.B sec:count:12.1
+by 13, and
+.B sec:count:7
+skips what was repealed.  A provision declared in the text has no row to put a directive before, so its token
+says it:
+.BR "[[sec2:id00036|count:1a]]" ,
+which with lower\-case letters is (aa).
+.PP
+.nf
+outline.txt
+sec:root:book
+sec:heading:own
+sec2:number:letter-lower
+sec2:format:(%)
+sec3:format:(%)
+sec4:number:letter
+sec4:format:(%)
+sec5:number:roman-lower
+sec5:format:(%)
+chap:id00001  Public records
+sec:count:551
+sec:id00010  Definitions
+sec:count:551A
+sec:id00020  Inserted after enactment
+sec:id00030  Public information
+.fi
+.PP
+.nf
+the chapter                                                        printed
+
+# [[chap:id00001]] Public records                                  Title I
+## [[sec:id00010]] Definitions                                     \(sc551
+## [[sec:id00020]] Inserted after enactment                        \(sc551A
+## [[sec:id00030]] Public information                              \(sc552
+**[[sec2:id00031\-availability]]** Each agency shall ...            (a)
+**[[sec3:id00032\-publish]]** Each agency shall publish:            (1)
+**[[sec4:id00033\-organisation]]** descriptions of ...              (A)
+**[[sec5:id00034\-central]]** the central office;                   (i)
+**[[sec3:id00035\-after|count:4]]** After two repealed ones.        (4)
+**[[sec2:id00036\-inserted|count:1a]]** An inserted subsection.     (aa)
+**[[sec2:id00037\-next]]** The next.                                (b)
+
+[[sec:id00034]]        \(sc552(a)(1)(A)(i)
+[[sec:id00034|p]]      552(a)(1)(A)(i)
+[[sec:id00034|n]]      i
+.fi
+.PP
+(With
+.BR chap:label:Title " and " chap:number:roman
+before the chapter row.)  A title of the law, its chapters and parts are
+.BR vol: ", " chap: " and " part:
+rows.
+.
 .SH DIRECTIVES
 .nf
 \fIprefix\fR[\fIdepth\fR]\fB:\fIkeyword\fR\fB:\fIvalue\fR

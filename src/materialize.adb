@@ -472,6 +472,25 @@ package body Materialize is
                            Have_Code := True;
                         end if;
                         if not Covers (Code, P.First) then
+                           declare
+                              Count : Unbounded_String;
+                              Plain : Boolean := True;
+                              From  : Natural := Pipe;
+                           begin
+                              --  the flags, one by one: |hide and |count:4A leave the token a declaration
+                              while From /= 0 loop
+                                 declare
+                                    Next : constant Natural := Ada.Strings.Fixed.Index (B (From + 1 .. B'Last), "|");
+                                    Flag : constant String := Strip_WS (B (From + 1 .. (if Next = 0 then B'Last else Next - 1)));
+                                 begin
+                                    if Starts_With (Flag, "count:") then
+                                       Count := To_Unbounded_String (Strip_WS (Flag (Flag'First + 6 .. Flag'Last)));
+                                    elsif Flag /= "hide" then
+                                       Plain := False;
+                                    end if;
+                                    From := Next;
+                                 end;
+                              end loop;
                            Result.Append
                              (Item'(Head    => B (B'First),
                                     Digit   => (if Colon = B'First + 2
@@ -479,9 +498,11 @@ package body Materialize is
                                     Written => To_Unbounded_String (Written),
                                     Id      => To_Unbounded_String (Outline.Canonical_Id (Written)),
                                     Place   => Place,
-                                    Plain   => Pipe = 0 or else Strip_WS (B (Pipe + 1 .. B'Last)) = "hide",
+                                    Plain   => Plain,
+                                    Count   => Count,
                                     Level   => S.Level,
                                     Line    => S.Line));
+                           end;
                         end if;
                      end if;
                   end;
@@ -508,7 +529,7 @@ package body Materialize is
       procedure Flush is
       begin
          if Length (Lit) > 0 then
-            Result.Append (Segment'(Is_Token => False, Text => Lit, Line => 0, Col => 0, Heading => False, Lead => False, End_Line => 0, Code => False));
+            Result.Append (Segment'(Is_Token => False, Text => Lit, Line => 0, Col => 0, Heading => False, Lead => False, End_Line => 0, Code => False, Own => False));
             Lit := Null_Unbounded_String;
          end if;
       end Flush;
@@ -589,7 +610,9 @@ package body Materialize is
                   Head := Head and then Line = Start_Line and then not Fenced (P.First);
                   Result.Append
                     (Segment'(Is_Token => True, Text => To_Unbounded_String (Body_Text),
-                              Line => Start_Line, Col => Col, Heading => Head, Lead => Lead, End_Line => Line, Code => Code));
+                              Line => Start_Line, Col => Col, Heading => Head, Lead => Lead, End_Line => Line, Code => Code,
+                              Own => (Head and then (for all C of Text (Line_Start .. P.First - 1) => C in '#' | ' ' | ASCII.HT))
+                                     or else Strip_WS (Text (Line_Start .. P.First - 1)) = "**"));
                end;
             when others =>
                if Want_Text then
@@ -822,6 +845,11 @@ package body Materialize is
                        and then In_Parens
                      then
                         Flagged := To_Unbounded_String (Body_Text & "i");
+                     end if;
+                     --  where a section stands it may show its own part alone (sec:heading:own)
+                     if S.Own and then Body_Text'Length > 2 and then Body_Text (Body_Text'First .. Body_Text'First + 1) = "s:"
+                     then
+                        Flagged := To_Unbounded_String (Body_Text & "|own");
                      end if;
                      Append (Rendered, Tokens.Resolve (R, To_String (Flagged)));
                      --  a citation by [[ref:...]] is a link, except where a link cannot stand

@@ -14,7 +14,7 @@ package Outline_Grammar is
    subtype Hyper_value_Type is Unbounded_String;
 
    -- -- the directive keyword set ---------------------------------------------
-   type Hyper_name_Type is (Hyper_name_Label, Hyper_name_Number, Hyper_name_Count, Hyper_name_Default, Hyper_name_None, Hyper_name_Root, Hyper_name_Hyper_prefix);
+   type Hyper_name_Type is (Hyper_name_Label, Hyper_name_Number, Hyper_name_Count, Hyper_name_Default, Hyper_name_None, Hyper_name_Root, Hyper_name_Hyper_prefix, Hyper_name_Format, Hyper_name_Heading);
 
    -- -- tokens ------------------------------------------------------------------
    subtype Hyper_prefix_Type is Unbounded_String;

@@ -38,6 +38,7 @@ package Materialize is
       Heading  : Boolean;            -- a token inside a heading line (## to ######)
       Lead     : Boolean;            -- a token that begins its line (only blanks and * _ > before it)
       Code     : Boolean;            -- a [[ref:]] token inside fenced code, a code span or a comment
+      Own      : Boolean;            -- the token stands where its section does: it leads a heading or a bold paragraph
    end record;
    package Segment_Vectors is new Ada.Containers.Vectors (Positive, Segment);
 
@@ -52,7 +53,8 @@ package Materialize is
       Written : Unbounded_String;    -- the id as written, with its slug
       Id      : Unbounded_String;    -- the id alone
       Place   : Place_Kind;
-      Plain   : Boolean;             -- no flags, or |hide alone
+      Plain   : Boolean;             -- no flags but |hide and |count:
+      Count   : Unbounded_String;    -- the number written by |count: ("" = none)
       Level   : Natural := 0;        -- the level of the heading it stands on (0: not a heading)
       Line    : Positive := 1;
    end record;

@@ -668,8 +668,12 @@ package body Build is
                      (Written => It.Written, Figure => It.Head = 'f',
                       Depth   => (if It.Digit > 0 then It.Digit elsif It.Level >= 2 then It.Level - 1 else 2),
                       In_Toc  => It.Level > 0,
+                      Count   => It.Count,
                       Where   => To_Unbounded_String (Where)));
                elsif O.By_Uuid.Contains (Id) then
+                  if Length (It.Count) > 0 and then Materialize.Declares (It) then
+                     raise Build_Error with Where & ": " & Id & " has a row in the outline: its number is set there (count:), not by |count:";
+                  end if;
                   declare
                      E : constant Outline.Row := O.Rows (O.By_Uuid.Element (Id));
                   begin

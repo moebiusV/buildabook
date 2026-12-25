@@ -245,7 +245,7 @@ package body Tokens is
                for J in 1 .. Natural (Recs.Length) loop
                   Nums.Append
                     (To_Unbounded_String
-                       (Outline.Format_Number (Recs (J).Style, Recs (J).N)));
+                       (Outline.Number_Text (Recs (J))));
                end loop;
                declare
                   Joined : constant String := Join_And (Nums);
@@ -1217,7 +1217,7 @@ package body Tokens is
             end if;
             declare
                Shown : constant String := Outline.Display
-                 (E, Has_Flag (Flags, "n"), Has_Flag (Flags, "s"), Has_Flag (Flags, "p"));
+                 (E, Has_Flag (Flags, "n"), Has_Flag (Flags, "s"), Has_Flag (Flags, "p"), Own => Has_Flag (Flags, "own"));
                --  an entry of another volume is written with its volume ("Volume 1, Chapter 3"); |v asks for it in the
                --  same volume too, |local never writes it; the number-only forms (|n, |p) are fragments and never do
                Qualify : constant Boolean :=

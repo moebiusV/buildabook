@@ -16,7 +16,7 @@ package Outline is
 
    type Kind is (Chapter, Part, Division, Front_Matter, Unlisted, Section, Volume, Figure);
 
-   type Number_Style is (Arabic, Roman, Roman_Lower, Letter, No_Number);
+   type Number_Style is (Arabic, Roman, Roman_Lower, Letter, Letter_Lower, No_Number);
 
    --  A resolved content entry: the regime snapshotted at its outline position
    --  plus its computed number.
@@ -29,6 +29,9 @@ package Outline is
       Parent         : Unbounded_String;   -- parent uuid (sections/sub-entries); else ""
       N              : Natural := 0;       -- computed number
       Has_N          : Boolean := False;
+      Suffix         : Unbounded_String;   -- what count: wrote after the number: the "A" of "4A", the ".1" of "12.1"
+      Own_Heading    : Boolean := False;   -- sN:heading:own: where it stands, a section shows its own part, "(a)", not the path
+      Own            : Unbounded_String;   -- that part, as its depth's format writes it
       Label          : Unbounded_String;   -- "" means none
       Short          : Unbounded_String;   -- "" means none
       Style          : Number_Style := No_Number;
@@ -65,6 +68,7 @@ package Outline is
       Figure  : Boolean := False;
       Depth   : Positive := 1;
       In_Toc  : Boolean := True;
+      Count   : Unbounded_String;      -- "|count:4A" on the declaring token ("" = the next number)
       Where   : Unbounded_String;      -- "file:line", for a message
    end record;
    package Declared_Vectors is new Ada.Containers.Vectors (Positive, Declared);
@@ -93,7 +97,11 @@ package Outline is
    function Display
      (E : Row; Number_Only : Boolean := False;
       Short_Form : Boolean := False;
-      Path_Only  : Boolean := False) return String;
+      Path_Only  : Boolean := False;
+      Own        : Boolean := False) return String;
+
+   --  The number of an entry in its style, with its suffix: "iv", "b", "4A".
+   function Number_Text (E : Row) return String;
 
    --  How an entry is named in a listing: its designation, a separator, its title ("Chapter 1: Intelligence Needs
    --  Bodies", "Appendix A: The Recovered Word"); a division, front matter or unlisted entry has no designation of its

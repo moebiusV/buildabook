@@ -34,7 +34,7 @@ value     = [ title ]
 line_end  = LF
 
 ; -- the directive keyword set ---------------------------------------------
-name      = "label" | "number" | "count" | "default" | "none" | "root" | "prefix"
+name      = "label" | "number" | "count" | "default" | "none" | "root" | "prefix" | "format" | "heading"
 
 ; -- tokens ------------------------------------------------------------------
 prefix     = "ch" "ap" | "pa" "rt" | "se" "c" | "fi" "g" | "di" "v" | "fro" "nt" | "unl" "isted" | "vo" "l" | 'c' | 'p' | 'a' | 'd' | 'n' | 'u' | 's' | 'v' | 'f'

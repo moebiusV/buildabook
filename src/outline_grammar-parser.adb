@@ -1311,7 +1311,11 @@ package body Outline_Grammar.Parser is
          R := Hyper_name_Root; P.Pos := P.Pos + 4;
       elsif P.Pos + 6 - 1 <= Limit (P) and then P.Text (P.Pos .. P.Pos + 6 - 1) = "prefix" then
          R := Hyper_name_Hyper_prefix; P.Pos := P.Pos + 6;
-      else Fail (P, "`label` or `number` or `count` or `default` or `none` or `root` or `prefix`"); end if;
+      elsif P.Pos + 6 - 1 <= Limit (P) and then P.Text (P.Pos .. P.Pos + 6 - 1) = "format" then
+         R := Hyper_name_Format; P.Pos := P.Pos + 6;
+      elsif P.Pos + 7 - 1 <= Limit (P) and then P.Text (P.Pos .. P.Pos + 7 - 1) = "heading" then
+         R := Hyper_name_Heading; P.Pos := P.Pos + 7;
+      else Fail (P, "`label` or `number` or `count` or `default` or `none` or `root` or `prefix` or `format` or `heading`"); end if;
       return R;
    end Body_Of_Hyper_name;
 

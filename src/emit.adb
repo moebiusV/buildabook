@@ -77,6 +77,7 @@ package body Emit is
          when Outline.Roman       => return "roman";
          when Outline.Roman_Lower => return "roman-lower";
          when Outline.Letter      => return "letter";
+         when Outline.Letter_Lower => return "letter-lower";
          when Outline.No_Number   => return "none";
       end case;
    end Style_Name;

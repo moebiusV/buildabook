@@ -951,5 +951,75 @@ expect_status "ref: the Markdown of a volume" 0 B markdown --volume id00901
 expect_has "ref: Markdown links across volumes" rendered-md/two/b.md '[Volume 1, 1.1](../one/a.md#id00020) and [1.1](#id00021).'
 cd "$T"
 
+# -- statutes: a numbering style and a format for each layer, own numbers at the headings, inserted numbers ---------
+D=$T/statute; new_book "$D"; cd "$D" || exit 1
+cat > outline.txt <<'O'
+sec:root:book
+sec:heading:own
+sec2:number:letter-lower
+sec2:format:(%)
+sec3:format:(%)
+sec4:number:letter
+sec4:format:(%)
+sec5:number:roman-lower
+sec5:format:(%)
+chap:id00001  Public records
+sec:count:551
+sec:id00010  Definitions
+sec:count:551A
+sec:id00020  Inserted after enactment
+sec:id00030  Public information
+O
+printf 'id00001:a.md\n' > filemap.txt
+cat > chapters/a.md <<'M'
+# [[chap:id00001]] Public records
+
+## [[sec:id00010]] Definitions
+
+## [[sec:id00020]] Inserted after enactment
+
+## [[sec:id00030]] Public information
+
+**[[sec2:id00031-availability]]** Each agency shall make available:
+
+**[[sec3:id00032-publish]]** Each agency shall publish:
+
+**[[sec4:id00033-organisation]]** descriptions of its organisation;
+
+**[[sec5:id00034-central]]** the central office;
+
+**[[sec3:id00035-after|count:4]]** After two repealed paragraphs.
+
+**[[sec2:id00036-inserted|count:1a]]** An inserted subsection.
+
+**[[sec2:id00037-next]]** The next.
+
+Cite: [[sec:id00034]]; [[sec:id00020]]; [[sec:id00036]]; [[sec:id00034|n]].
+M
+expect_status "statute: markdown" 0 B markdown
+expect_has "statute: a section number set by count" rendered-md/a.md '## §551 Definitions'
+expect_has "statute: an inserted section" rendered-md/a.md '## §551A Inserted'
+expect_has "statute: and counting goes on" rendered-md/a.md '## §552 Public'
+expect_has "statute: a subsection shows its own part" rendered-md/a.md '**(a)** Each agency'
+expect_has "statute: paragraph" rendered-md/a.md '**(1)** Each agency'
+expect_has "statute: subparagraph" rendered-md/a.md '**(A)** descriptions'
+expect_has "statute: clause" rendered-md/a.md '**(i)** the central'
+expect_has "statute: |count on a declaring token" rendered-md/a.md '**(4)** After'
+expect_has "statute: an inserted letter" rendered-md/a.md '**(aa)** An inserted'
+expect_has "statute: the counter is not moved by the insertion" rendered-md/a.md '**(b)** The next'
+expect_has "statute: citations give the whole path" rendered-md/a.md 'Cite: §552(a)(1)(A)(i); §551A; §552(aa); i.'
+sed -i 's/^sec5:format:(%)$/sec5:format:nothing/' outline.txt
+expect_status "statute: a format needs its %" 1 B check
+sed -i 's/^sec5:format:nothing$/sec5:format:(%)/; s/^sec:count:551A$/sec:count:A/' outline.txt
+expect_status "statute: count needs a number" 1 B check
+sed -i 's/^sec:count:A$/sec:count:551A/' outline.txt
+sed -i 's/\[\[sec:id00030\]\]/[[sec:id00030|count:9]]/' chapters/a.md
+expect_status "statute: |count on an entry that has a row" 1 B check
+printf 'chap:id00001\nsec:number:letter-lower\nsec:count:27\nsec:id00010\n' > outline.txt
+printf '# [[chap:id00001]] A\n\n## [[sec:id00010]] Z\n' > chapters/a.md
+expect_status "statute: letters after z" 0 B markdown
+expect_has "statute: after z comes aa" rendered-md/a.md '## §aa Z'
+cd "$T"
+
 echo "features: $ok passed, $bad failed, $skipped skipped"
 [ "$bad" -eq 0 ]

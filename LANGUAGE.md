@@ -450,6 +450,60 @@ sec:id00020 Stacks           ## [[sec:id00020]] Stacks             1.3
 A declared section has no row, so `sec+` and `sec-` lines do not reach it, and it does not move the layer of the
 rows that follow.  Where the outline should control the depth, give the section a row.
 
+## Statutes and other laws
+
+Each layer takes a number style (`arabic`, `letter`, `letter-lower`, `roman`, `roman-lower`; after z comes aa),
+a `format:` with `%` for the number, and `heading:own` to show "(a)" where the provision stands and the whole
+chain where it is cited.  `count:` keeps the numbers of an amended law: `551A`, `12.1`, or a gap; on a declaring
+token it is `|count:1a`.
+
+```
+sec:root:book
+sec:heading:own
+sec2:number:letter-lower
+sec2:format:(%)
+sec3:format:(%)
+sec4:number:letter
+sec4:format:(%)
+sec5:number:roman-lower
+sec5:format:(%)
+chap:id00001  Public records
+sec:count:551
+sec:id00010  Definitions
+sec:count:551A
+sec:id00020  Inserted after enactment
+sec:id00030  Public information
+```
+
+```
+# [[chap:id00001]] Public records
+
+## [[sec:id00010]] Definitions
+
+## [[sec:id00020]] Inserted after enactment
+
+## [[sec:id00030]] Public information
+
+**[[sec2:id00031-availability]]** Each agency shall make available:
+
+**[[sec3:id00032-publish]]** Each agency shall publish:
+
+**[[sec4:id00033-organisation]]** descriptions of its organisation;
+
+**[[sec5:id00034-central]]** the central office;
+
+**[[sec3:id00035-after|count:4]]** After two repealed paragraphs.
+
+**[[sec2:id00036-inserted|count:1a]]** An inserted subsection.
+
+**[[sec2:id00037-next]]** The next.
+
+Cite: [[sec:id00034]]; [[sec:id00020]]; [[sec:id00036]]; [[sec:id00034|n]].
+```
+
+prints §551, §551A, §552, then (a), (1), (A), (i), (4), (aa), (b); the citations are §552(a)(1)(A)(i), §551A,
+§552(aa) and i.
+
 ## Volumes: one outline for a set of books
 
 A set (an encyclopedia, a trilogy, the pdp64 manual and its annex) is **one outline with `v:` rows**. A `v:` row starts
