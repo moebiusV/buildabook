@@ -87,7 +87,7 @@ package body Emit is
    procedure Write_Number_Map (O : Outline.Outline_Type; Path : String; Volume : String := "") is
       Buf : Unbounded_String;
       --  the text declares entries: a slug column, by which a program can find the number of a name
-      Declared : constant Boolean := (for some E of O.Rows => E.Named);
+      Declared : constant Boolean := (for some E of O.Rows => E.Named or else (E.K in Outline.Section | Outline.Figure and then Length (E.Slug) > 0));
 
       procedure Emit (S : String) is
       begin

@@ -679,7 +679,9 @@ package body Build is
                   begin
                      case E.K is
                         when Outline.Section =>
-                           if It.Level > 1 and then Units.Contains (To_String (E.Parent)) then
+                           if (It.Level > 1 or else Materialize."=" (It.Place, Materialize.Bold_Lead))
+                             and then Units.Contains (To_String (E.Parent))
+                           then
                               Sec_At := It.Id;
                               Listed.Include (Id);
                               Targets.Include (Id, Simple);

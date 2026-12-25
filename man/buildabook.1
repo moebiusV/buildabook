@@ -501,6 +501,24 @@ committed) both are printed and the answer is read from standard input.
 says what would be done and writes nothing.  A heading whose title holds more than its text (a reference, a marker)
 is not rewritten.
 .
+.SS "Entries the outline lacks"
+An entry that stands in the text and has no row (a section or figure declared there, or a whole chapter file) is
+reported by the build's lint.  That is a warning only, since the book builds without the row.
+.B buildabook titles
+proposes each row where the text has the entry, after the row of the entry before it, and asks:
+.BR y " adds it, " n " leaves it, " a
+adds all the rest.  A new chapter goes after the block of the file that stands before its file by name, and is
+added to the filemap.  A statement's or figure's rows are written between
+.BR sec:none:toc " and " sec:default:toc ,
+and a
+.B |count:
+on a token becomes a
+.B count:
+directive.  No number of an entry that was there may change; if one would, the files are put back.
+.SS Order
+The outline says where a section stands.  Move its row, within its chapter or to another, and
+.B buildabook titles
+offers to move its text, from its heading or numbered paragraph to the next one, to match.
 .SS Depths
 The outline sets how deep a section is (its digit, or the
 .BR s+ " and " s\-
@@ -526,7 +544,7 @@ and committed later, the run prints
 .B "id00011: outline <\- depth 2"
 and the row becomes
 .BR sec2:id00011 .
-Sections declared in the text, which have no row, take their depth from the text.
+A section declared in the text, which has no row yet, takes its depth from the text.
 
 .SH UPGRADING
 Before 0.1.0 tokens were written in doubled braces.  They are now written

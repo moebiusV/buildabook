@@ -1050,5 +1050,42 @@ expect_has "depth: and says so" "$T/out.txt" 'by hand'
 expect_has "depth: the outline is untouched" outline.txt 'sec:id00010  One'
 cd "$T"
 
+# -- titles: rows for what the text holds and the outline lacks, and text moved into the outline's order ------------
+D=$T/rows; new_book "$D"; cd "$D" || exit 1
+printf 'sec:root:chapter\nsec:prefix:\nchap:id00001  Alpha\nsec:id00010  One\nsec:id00020  Two\n' > outline.txt
+printf 'id00001:a.md\n' > filemap.txt
+printf '# [[chap:id00001]] Alpha\n\n## [[sec:id00010]] One\n\n**[[sec2:id00011-first]]** A statement, [[ref:id00012]].\n\n### [[sec:id00012-sub]] Sub\n\n**[[sec3:id00013-ins|count:1a]]** Inserted.\n\n## [[sec:id00020]] Two\n' > chapters/a.md
+printf '# [[chap:id00002-beta]] Beta\n\n## [[sec:id00030]] Three\n' > chapters/b.md
+expect_status "rows: the lint only warns" 0 B check
+expect_has "rows: the lint says what is missing" "$T/out.txt" 'in the text and not in outline.txt'
+cp outline.txt outline.keep
+expect_status "rows: a dry run" 1 B titles --dry-run
+expect_status "rows: a dry run writes nothing" 0 cmp outline.txt outline.keep
+printf 'n\nn\nn\n' > no.txt
+expect_status "rows: turned down" 1 B titles < no.txt
+expect_status "rows: turned down, nothing written" 0 cmp outline.txt outline.keep
+printf 'a\n' > yes.txt
+expect_status "rows: added" 0 B titles < yes.txt
+expect_has "rows: the chapter" outline.txt 'chap:id00002-beta  Beta'
+expect_has "rows: the chapter's file is mapped" filemap.txt 'id00002:b.md'
+expect_has "rows: a statement" outline.txt 'sec2:id00011-first'
+expect_has "rows: a section with its title" outline.txt 'sec2:id00012-sub  Sub'
+expect_has "rows: an inserted number moves to the outline" outline.txt 'sec3:count:1a'
+expect_not "rows: and leaves the token" chapters/a.md '|count:'
+expect_has "rows: the row after keeps its depth" outline.txt 'sec1:id00020  Two'
+expect_status "rows: markdown" 0 B markdown
+expect_has "rows: the numbers stand" rendered-md/a.md '**1.1.2.1a** Inserted.'
+expect_has "rows: a cited statement keeps its link" rendered-md/a.md '[1.1.2](#id00012)'
+sed -i '/^sec1:id00020  Two$/d; /^sec1:id00030  Three$/d' outline.txt
+sed -i 's/^sec:id00010  One$/sec1:id00030  Three\n&/; s/^chap:id00002-beta  Beta$/&\nsec1:id00020  Two/' outline.txt
+printf 'y\n' > y.txt
+expect_status "order: moved" 0 B titles < y.txt
+expect_has "order: into another chapter" chapters/b.md '## [[sec:id00020]] Two'
+expect_has "order: and out of it" chapters/a.md '## [[sec:id00030]] Three'
+expect_status "order: markdown" 0 B markdown
+expect_has "order: numbered where it stands now" rendered-md/a.md '## 1.1 Three'
+expect_status "order: nothing left to do" 0 B titles
+cd "$T"
+
 echo "features: $ok passed, $bad failed, $skipped skipped"
 [ "$bad" -eq 0 ]

@@ -456,6 +456,12 @@ The outline sets a listed section's depth, and its heading has one more `#` than
 build's lint fails and `buildabook titles` writes the one set later in git to the other (it asks when git cannot
 tell), as for titles.
 
+### Keeping outline and text together
+
+`buildabook titles` also adds a row for anything the text holds and the outline lacks (it proposes the spot and
+asks; no number changes), and moves a section's text when its row has been moved, even to another chapter.  The
+build's lint reports what is missing.
+
 ## Statutes and other laws
 
 Each layer takes a number style (`arabic`, `letter`, `letter-lower`, `roman`, `roman-lower`; after z comes aa),

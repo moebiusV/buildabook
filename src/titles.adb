@@ -10,6 +10,7 @@ with GNAT.OS_Lib;
 
 with Files;
 with Outline;
+with Rows;
 with Shell;
 
 package body Titles is
@@ -387,6 +388,7 @@ package body Titles is
       Places : Build.Place_Vectors.Vector;
    begin
       Ok := True;
+      Rows.Report_Missing (Q);
       O := Build.Parse_Outline (To_String (Q.Outline_Path));
       --  an outline without titles or sections has nothing that can disagree: the chapters are not read for it
       if (for all R of O.Rows => Length (R.Title) = 0 and then R.K /= Outline.Section) then
@@ -429,7 +431,12 @@ package body Titles is
       Wanted  : Outline.Outline_Type;     -- the outline with the depths that are to hold
       Deeper  : Edit_Vectors.Vector;      -- the outline rows given a depth, applied only if the result reads
       From_Text : Natural := 0;
+      Added     : Natural := 0;
+      Moved     : Natural := 0;
    begin
+      --  the chapters first, then the order of the sections: what follows reads each entry where it belongs
+      Rows.Add_Units (Q, Dry_Run, Added, Left);
+      Rows.Move_Sections (Q, Dry_Run, Moved, Left);
       Build.Find_Headings (Q, O, Places);
       Wanted := O;
       --  every difference is decided before anything is written: writing would make the file the newer one
@@ -638,10 +645,18 @@ package body Titles is
             end if;
          end loop;
       end if;
+      Rows.Add_Rows (Q, Dry_Run, Added, Left);
+      if Added > 0 then
+         Put_Line (Image (Added) & (if Dry_Run then " row(s) would be added to " else " row(s) added to ") & Outline_Path);
+      end if;
+      if Moved > 0 then
+         Put_Line (if Dry_Run then "the text would be put in the order of the outline"
+                   else "the text is in the order of the outline");
+      end if;
       Put_Line (Ada.Strings.Fixed.Trim (Natural'Image (Changed), Ada.Strings.Left)
                 & (if Dry_Run then " line(s) would be rewritten, " else " line(s) rewritten, ")
                 & Ada.Strings.Fixed.Trim (Natural'Image (Left), Ada.Strings.Left) & " left different");
-      Ok := Left = 0 and then (Changed = 0 or else not Dry_Run);
+      Ok := Left = 0 and then (Changed + Added + Moved = 0 or else not Dry_Run);
    end Reconcile;
 
 end Titles;

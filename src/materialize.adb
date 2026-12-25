@@ -1137,9 +1137,11 @@ package body Materialize is
                   Named : constant Boolean := E.Named and then Declares (It) and then Mine;
                   Wanted : constant Boolean :=
                     (if Opts.Markdown_Only
-                     then Named or else (R.Cited.Contains (Key) and then Mine and then It.Place /= Heading_Later
-                                         and then It.Place /= Bold_Lead)
-                     else Named and then It.Place in Bold_Lead | Image_Lead);
+                     then Named or else (R.Cited.Contains (Key) and then Mine and then It.Place /= Heading_Later)
+                     else (Named and then It.Place in Bold_Lead | Image_Lead)
+                          --  a numbered paragraph with a row has no heading to carry its mark: it gets one when cited
+                          or else (R.Cited.Contains (Key) and then Mine and then It.Place = Bold_Lead
+                                   and then E.K = Outline.Section));
                begin
                   if Wanted then
                      Seen_Fig.Include (Key);

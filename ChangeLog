@@ -1,5 +1,8 @@
 2026-12-24  David Walther
 
+	* src/rows.ads, src/rows.adb (new): rows for entries the text has, sections moved to the outline's order.
+	* src/titles.adb, src/build.adb, src/materialize.adb, src/emit.adb: use them.
+
 	* src/outline.ads, src/outline.adb (Number_Text, Split_Count), src/materialize.adb,
 	src/build.adb, grammars/outline.hbnf: numbering for statutes: letter-lower, format:,
 	heading:own, count: with a suffix, |count:.  Letters after Z double.
