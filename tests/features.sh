@@ -1148,5 +1148,18 @@ pdftext ./*.pdf > "$T/out.txt"
 expect_has "footnote then semicolon: the semicolon is printed" "$T/out.txt" '; after'
 cd "$T"
 
+# -- the web template's style sheet keeps its straight quotes ----------------------------------------------------
+D=$T/css; new_book "$D"; cd "$D" || exit 1
+printf 'c:id00001  Alpha\n' > outline.txt
+printf 'id00001:a.md\n' > filemap.txt
+printf '# [[c:id00001]] Alpha\n\ntext\n' > chapters/a.md
+cp "$ROOT/template/book.html.typ" book.html.typ
+if B html > "$T/out.txt" 2>&1; then
+    expect_has "style sheet: straight quotes" ./*.html 'nav[role="doc-toc"]'
+else
+    echo "skip style sheet: no typst HTML export"; skipped=$((skipped+1))
+fi
+cd "$T"
+
 echo "features: $ok passed, $bad failed, $skipped skipped"
 [ "$bad" -eq 0 ]

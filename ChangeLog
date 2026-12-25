@@ -1,5 +1,6 @@
 2026-12-25  David Walther
 
+	* template/book.html.typ: give the style sheet as a raw string.  tests/features.sh, NEWS.
 	* template/book.typ, template/book.html.typ (process-footnotes): end the raw-typst call with ";", so
 	that a ";", "(" or "." after the mark is text.  tests/features.sh, NEWS.
 	* src/outline.adb: a "#" line naming an id that has a live row is a comment, not a row left out.

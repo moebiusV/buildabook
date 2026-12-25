@@ -38,7 +38,7 @@
 //  STYLE
 // -------------------------------------------------------------------
 
-#html.elem("style")[
+#html.elem("style", ```
   :root { color-scheme: light dark; }
   body { max-width: 40rem; margin: 2rem auto; padding: 0 1rem; font: 1.1rem/1.6 Georgia, serif; }
   h1, h2, h3 { font-weight: normal; line-height: 1.25; }
@@ -60,7 +60,7 @@
   sup { line-height: 0; }
   a { color: inherit; }
   ol[role="doc-endnotes"], section.footnotes { font-size: .9rem; }
-]
+```.text)
 
 // -------------------------------------------------------------------
 //  PAGE ANCHORS

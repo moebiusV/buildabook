@@ -1,6 +1,8 @@
 buildabook NEWS — user-visible changes
 
 0.1.0  (unreleased)
+  * The web template's style sheet had its quote marks curled, so its table-of-contents and endnote styles
+    did not apply.
   * A ";" directly after a footnote mark was swallowed; both templates now print it.  A book with its own
     copy of a template needs the same change: ");-->" where process-footnotes writes "))-->".
   * A comment line that begins with the id of a row no longer leaves that entry out.
