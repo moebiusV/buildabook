@@ -19,6 +19,7 @@ buildabook NEWS — user-visible changes
   * Laws can be marked up: a letter-lower number style; sec:format: and sec:heading:own, so that a clause stands
     as "(i)" and is cited as "§552(a)(1)(A)(i)"; count: takes inserted numbers (4A, 12.1), and |count: on a
     declaring token.  Letters after Z are now AA, BB (they were AA, AB).
+  * [[ref:id|title]] cites an entry by its title.  A |hide token no longer leaves two blanks.
   * A row with "#" in front leaves its entry out of the renderings (the text stays on disk, and is not added
     back).
   * buildabook titles also adds rows for what the text holds and the outline lacks, and moves sections of the

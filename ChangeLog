@@ -1,5 +1,7 @@
 2026-12-24  David Walther
 
+	* src/tokens.adb (|title), src/materialize.adb (no double blank after |hide).
+
 	* grammars/outline_off.hbnf (new), src/outline.adb, src/materialize.adb, src/build.adb, src/tokens.adb:
 	a row with "#" in front leaves its entry out.
 

@@ -1108,5 +1108,19 @@ expect_status "left out: citing it is an error" 1 B check
 expect_has "left out: and says why" "$T/out.txt" 'left out of the book'
 cd "$T"
 
+# -- |title: an entry cited by its title; |hide leaves no double blank --------------------------------------------
+D=$T/title; new_book "$D"; cd "$D" || exit 1
+printf 'chap:id00001  Alpha\nu:id09001\n' > outline.txt
+printf 'id00001:a.md\nid09001:x.md\n' > filemap.txt
+printf '# [[chap:id00001]] Alpha\n\nSee [[ref:id10700|title]], [[sec:id10700|title]] and [[chap:id00001|title]].\n' > chapters/a.md
+printf '## [[sec:id10700-one|hide]] The first entry\n\ntext\n' > chapters/x.md
+expect_status "title: markdown" 0 B markdown
+expect_has "title: ref is a link with the title, another reference the title alone" rendered-md/a.md 'See [The first entry](x.md#id10700), The first entry and Alpha.'
+expect_has "title: a hidden token leaves one blank" rendered-md/x.md '## The first entry'
+printf '\n**[[sec2:id10701-bare]]** x, [[ref:id10701|title]].\n' >> chapters/x.md
+expect_status "title: an entry without one" 1 B check
+expect_has "title: and says so" "$T/out.txt" 'has no title'
+cd "$T"
+
 echo "features: $ok passed, $bad failed, $skipped skipped"
 [ "$bad" -eq 0 ]

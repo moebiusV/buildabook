@@ -167,8 +167,14 @@ Only these places declare: the start of a heading
 the start of a bold paragraph, and the start of an image's text (figures).  Anywhere else, or in code or a
 comment, an id without a row is an error.  A token with flags declares nothing, except
 .BR |hide ,
-which writes nothing:
+which writes nothing (and leaves no double blank), and
+.BR |count: :
 .BR ![[[fig:id00600|hide]]...] .
+A reference with
+.B |title
+is written as the entry's title, with no number and no volume;
+.B [[ref:id00600|title]]
+is a link with it.  An entry without a title cannot be cited so.
 The depth is the digit written, else it follows the heading
 .RB ( ## " is 1, " ### " is 2);"
 a bold paragraph is 2.

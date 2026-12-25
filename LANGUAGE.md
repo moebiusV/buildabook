@@ -565,6 +565,7 @@ text it produces says the volume when the target is in another one:
 [[s:id00201]]       in volume 1:  "Volume 2, §1";  statement-level sections too: "Volume 2, §1.1"
 [[c:id00003|v]]     always with the volume: "Volume 2, Chapter 1", also inside volume 2
 [[c:id00003|local]] never with the volume: "Chapter 1"
+[[c:id00003|title]] the entry's title alone ([[ref:id00003|title]]: a link with it); an error if it has none
 [[c:id00910:id00003]]  names the volume too (checked: an error if id00003 is not in volume id00910); always with it
 [[v:id00910]]       "Volume 2";  [[v:id00910|n]] "2";  [[v:id00910|s]] "Vol 2"
 [[page:id00202]]    the page of an id (chapter, section, anchor) in whatever volume: a bare number

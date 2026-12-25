@@ -729,6 +729,7 @@ package body Materialize is
 
       Acc  : Unbounded_String;
       Segs : constant Segment_Vectors.Vector := Scan (Text, Literal_Code);
+      Gap  : Boolean := False;   -- the token just written wrote nothing, after a blank
       Paged : Unbounded_String;   -- the ids that carry their page in the paragraph being written (xref of the build block)
 
       --  one reference of a chapter or a section (the entries that carry a page marker) with nothing after the id: [[c:id00042]], [[s2:id00101]]
@@ -838,7 +839,13 @@ package body Materialize is
             if Ada.Strings.Fixed.Index (To_String (S.Text), (1 => Character'Val (10), 2 => Character'Val (10))) > 0 then
                Paged := Null_Unbounded_String;
             end if;
-            Append (Acc, S.Text);
+            --  a token that wrote nothing between two blanks ("## [[...|hide]] Title") leaves one, not two
+            if Gap and then Length (S.Text) > 0 and then Element (S.Text, 1) = ' ' then
+               Append (Acc, Slice (S.Text, 2, Length (S.Text)));
+            else
+               Append (Acc, S.Text);
+            end if;
+            Gap := False;
          else
             declare
                Rendered : Unbounded_String;
@@ -958,6 +965,7 @@ package body Materialize is
                      end;
                end;
                Append (Acc, Rendered);
+               Gap := Length (Rendered) = 0 and then Length (Acc) > 0 and then Element (Acc, Length (Acc)) = ' ';
             end;
          end if;
          end;

@@ -1219,14 +1219,23 @@ package body Tokens is
             if Has_Flag (Flags, "page") then
                return Page_Text (To_String (Uuid), Is_Foreign (To_String (Uuid)));
             end if;
+            if Has_Flag (Flags, "title") and then Length (E.Title) = 0 then
+               raise Tokens_Error with
+                 To_String (Prefix) & ":" & To_String (Uuid) & "|title: the entry has no title";
+            end if;
             declare
-               Shown : constant String := Outline.Display
-                 (E, Has_Flag (Flags, "n"), Has_Flag (Flags, "s"), Has_Flag (Flags, "p"), Own => Has_Flag (Flags, "own"));
+               --  |title: the entry by its title alone
+               Shown : constant String :=
+                 (if Has_Flag (Flags, "title") then To_String (E.Title)
+                  else Outline.Display
+                    (E, Has_Flag (Flags, "n"), Has_Flag (Flags, "s"), Has_Flag (Flags, "p"),
+                     Own => Has_Flag (Flags, "own")));
                --  an entry of another volume is written with its volume ("Volume 1, Chapter 3"); |v asks for it in the
                --  same volume too, |local never writes it; the number-only forms (|n, |p) are fragments and never do
                Qualify : constant Boolean :=
                  R.O.Has_Volumes and then E.K /= Outline.Volume and then not Has_Flag (Flags, "local")
                  and then not Has_Flag (Flags, "n") and then not Has_Flag (Flags, "p")
+                 and then not Has_Flag (Flags, "title")
                  and then (Has_Flag (Flags, "v") or else Length (Vol_Id) > 0 or else E.Volume /= R.Current_Vol);
                --  The page of a reference.  pg: "Chapter 8 (page 70)"; pgi, inside parentheses already: "Chapter 8, page 70";
                --  cf: "(cf. Chapter 8, page 70)"; cfi, inside parentheses: "cf. Chapter 8, page 70".  The lead word is the
