@@ -155,7 +155,7 @@ volumes; in a book without volumes there is none and a page reference is an erro
 does not resolve.
 .TP
 .B titles
-Make the titles written in the outline and in the chapter headings agree; see
+Make the titles and section depths written in the outline and in the chapter headings agree; see
 .BR TITLES .
 .TP
 .BR readme
@@ -501,6 +501,33 @@ committed) both are printed and the answer is read from standard input.
 says what would be done and writes nothing.  A heading whose title holds more than its text (a reference, a marker)
 is not rewritten.
 .
+.SS Depths
+The outline sets how deep a section is (its digit, or the
+.BR s+ " and " s\-
+lines before it).  The heading says it too: a section of depth
+.I n
+stands under
+.IR n +1
+.B #
+marks (six at most).  Where the two differ the build's lint fails, and
+.B buildabook titles
+writes the one that git shows was set later to the other: the number of
+.B #
+in the heading (and the digit of its token), or a digit on the outline's row.  A row whose depth would move
+because of that digit is given its own.  When git cannot say, both are shown and you are asked.  When the headings
+would not make an outline that reads (a section two layers below the one before it) nothing is changed in the
+outline and you are told.
+.PP
+For example, with
+.B sec:id00011
+on layer 1 and its heading changed to
+.B ###
+and committed later, the run prints
+.B "id00011: outline <\- depth 2"
+and the row becomes
+.BR sec2:id00011 .
+Sections declared in the text, which have no row, take their depth from the text.
+
 .SH UPGRADING
 Before 0.1.0 tokens were written in doubled braces.  They are now written
 .BR [[ ]] ,

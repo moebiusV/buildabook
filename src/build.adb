@@ -1224,7 +1224,9 @@ package body Build is
                                     if Own then
                                        declare
                                           Here : constant Heading_Place :=
-                                            (I, To_Unbounded_String (Path), H.Line, To_Unbounded_String (Title));
+                                            (I, To_Unbounded_String (Path), H.Line, To_Unbounded_String (Title), H.Level,
+                                             (if B (Colon - 1) in '1' .. '9' then Character'Pos (B (Colon - 1)) - Character'Pos ('0')
+                                              else 0));
                                        begin
                                           if not Seen.Contains (Id) then
                                              Result.Append (Here);

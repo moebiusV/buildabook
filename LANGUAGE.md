@@ -450,6 +450,12 @@ sec:id00020 Stacks           ## [[sec:id00020]] Stacks             1.3
 A declared section has no row, so `sec+` and `sec-` lines do not reach it, and it does not move the layer of the
 rows that follow.  Where the outline should control the depth, give the section a row.
 
+### Depth in the outline and in the headings
+
+The outline sets a listed section's depth, and its heading has one more `#` than the depth.  Where they differ the
+build's lint fails and `buildabook titles` writes the one set later in git to the other (it asks when git cannot
+tell), as for titles.
+
 ## Statutes and other laws
 
 Each layer takes a number style (`arabic`, `letter`, `letter-lower`, `roman`, `roman-lower`; after z comes aa),

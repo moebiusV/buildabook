@@ -1021,5 +1021,34 @@ expect_status "statute: letters after z" 0 B markdown
 expect_has "statute: after z comes aa" rendered-md/a.md '## §aa Z'
 cd "$T"
 
+# -- depth: the outline sets it, the # of the heading says it too, and titles makes them agree ---------------------
+D=$T/depth; new_book "$D"; cd "$D" || exit 1
+C() { GIT_COMMITTER_DATE="$1" git commit -qam "$1" --date="$1"; }
+git init -q . && git config user.name t && git config user.email t@example.invalid
+printf 'chap:id00001  A\nsec:id00010  One\nsec:id00011  Two\nsec:id00012  Three\n' > outline.txt
+printf 'id00001:a.md\n' > filemap.txt
+printf '# [[chap:id00001]] A\n\n## [[sec:id00010]] One\n\n## [[sec:id00011]] Two\n\n## [[sec:id00012]] Three\n' > chapters/a.md
+git add -A && C 2026-01-01T00:00:00
+sed -i 's/^## \[\[sec:id00011/### [[sec:id00011/' chapters/a.md && C 2026-01-02T00:00:00
+expect_status "depth: the lint sees the difference" 1 B check
+expect_has "depth: the lint says it" "$T/out.txt" 'is depth 2 here and depth 1'
+expect_status "depth: dry run" 1 B titles --dry-run
+expect_has "depth: dry run writes nothing" outline.txt 'sec:id00011  Two'
+expect_status "depth: the newer heading wins" 0 B titles
+expect_has "depth: the row gets it" outline.txt 'sec2:id00011  Two'
+expect_has "depth: the row after keeps its depth" outline.txt 'sec1:id00012  Three'
+C 2026-01-03T00:00:00
+printf 'chap:id00001  A\nsec:id00010  One\nsec+\nsec:id00011  Two\nsec:id00012  Three\n' > outline.txt
+expect_status "depth: the newer outline wins" 0 B titles
+expect_has "depth: the heading gets it" chapters/a.md '### [[sec:id00012]] Three'
+expect_status "depth: and they agree" 0 B check
+printf 'chap:id00001  A\nsec:id00010  One\nsec:id00011  Two\nsec:id00012  Three\n' > outline.txt && git checkout -q chapters/a.md
+C 2026-01-04T00:00:00 2>/dev/null
+printf '# [[chap:id00001]] A\n\n#### [[sec:id00010]] One\n\n## [[sec:id00011]] Two\n\n## [[sec:id00012]] Three\n' > chapters/a.md
+expect_status "depth: headings that make no outline are left" 1 B titles
+expect_has "depth: and says so" "$T/out.txt" 'by hand'
+expect_has "depth: the outline is untouched" outline.txt 'sec:id00010  One'
+cd "$T"
+
 echo "features: $ok passed, $bad failed, $skipped skipped"
 [ "$bad" -eq 0 ]

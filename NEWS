@@ -16,6 +16,11 @@ buildabook NEWS — user-visible changes
     links (buildabook-template(5)).
   * Every prefix has a word form (chap, part, sec, fig, div, front, unlisted, vol), in chapters and outline.
     A [[ reference may name a section's depth ([[s2:id]]), which used to be refused.
+  * Laws can be marked up: a letter-lower number style; sec:format: and sec:heading:own, so that a clause stands
+    as "(i)" and is cited as "§552(a)(1)(A)(i)"; count: takes inserted numbers (4A, 12.1), and |count: on a
+    declaring token.  Letters after Z are now AA, BB (they were AA, AB).
+  * buildabook titles also reconciles section depths between the outline and the # of the headings, and the lint
+    fails where they differ.
   * Ids may carry a slug (id00042-memory-model); `buildabook uuid s slug` prints one.
   * New man page buildabook-chapter(5).  Builds of large books are somewhat slower (the chapter parser is
     generated from a grammar).

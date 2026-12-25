@@ -97,6 +97,8 @@ package Build is
       Path  : Unbounded_String;
       Line  : Positive;
       Title : Unbounded_String;
+      Level : Natural := 0;    -- the number of # of that heading
+      Digit : Natural := 0;    -- the depth written on its token (sec3:), 0 when none
    end record;
    package Place_Vectors is new Ada.Containers.Vectors (Positive, Heading_Place);
 
