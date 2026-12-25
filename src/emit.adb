@@ -85,6 +85,8 @@ package body Emit is
 
    procedure Write_Number_Map (O : Outline.Outline_Type; Path : String; Volume : String := "") is
       Buf : Unbounded_String;
+      --  the text declares entries: a slug column, by which a program can find the number of a name
+      Declared : constant Boolean := (for some E of O.Rows => E.Named);
 
       procedure Emit (S : String) is
       begin
@@ -94,7 +96,7 @@ package body Emit is
       --  a depth column is added at the end only when an outline has nested sections, so that the number
       --  map of every other book stays byte for byte as it was
       Emit ("uuid,kind,title,label,short,style,n,rendered,parent" & (if O.Nested then ",depth" else "")
-            & (if O.Has_Volumes then ",volume" else "") & ASCII.CR & ASCII.LF);
+            & (if O.Has_Volumes then ",volume" else "") & (if Declared then ",slug" else "") & ASCII.CR & ASCII.LF);
 
       for I in 1 .. Natural (O.Rows.Length) loop
          declare
@@ -118,6 +120,9 @@ package body Emit is
             end if;
             if O.Has_Volumes then
                Emit ("," & Csv_Field (To_String (E.Volume)));
+            end if;
+            if Declared then
+               Emit ("," & Csv_Field (To_String (E.Slug)));
             end if;
             Emit (ASCII.CR & ASCII.LF);
             <<Skip>>

@@ -898,6 +898,8 @@ expect_has "ref: no link inside a link" $F 'A [link 1.3.1](u) and 1.3.1.'
 expect_has "ref: a link into another file" rendered-md/b.md '[1.3](a.md#id00012), [Chapter 1](a.md#id00001)'
 expect_status "declare: number-map" 0 B number-map
 expect_has "declare: number-map has the declared entries" number_map.csv 'id00011,section,'
+expect_has "declare: number-map has a slug column" number_map.csv ',depth,slug'
+expect_has "declare: the slug of a declared entry" number_map.csv ',2,guard'
 expect_status "declare: typst" 0 B typst
 expect_has "declare: a link in the PDF" rendered/a.md '[1.3](#pg-id00012)'
 expect_has "declare: a label in the PDF" rendered/a.md '#pgan("id00012")'
