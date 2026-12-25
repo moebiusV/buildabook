@@ -91,7 +91,7 @@
     let escaped = text.replace("\\", "\\\\").replace("\"", "\\\"")
     result = result.replace(
       "[^" + id + "]",
-      "<!--raw-typst #footnote(render(\"" + escaped + "\", h1-level: 0))-->"
+      "<!--raw-typst #footnote(render(\"" + escaped + "\", h1-level: 0));-->"
     )
   }
   result

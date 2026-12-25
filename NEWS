@@ -1,6 +1,8 @@
 buildabook NEWS — user-visible changes
 
 0.1.0  (unreleased)
+  * A ";" directly after a footnote mark was swallowed; both templates now print it.  A book with its own
+    copy of a template needs the same change: ");-->" where process-footnotes writes "))-->".
   * A comment line that begins with the id of a row no longer leaves that entry out.
   * buildabook html adds no "(page N)" asides (xref-pages is for paged output).
   * INCOMPATIBLE: tokens are written [[c:id00042]], not {{c:id00042}}; {{ is ordinary text.  Convert a book with

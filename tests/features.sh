@@ -1136,5 +1136,17 @@ expect_status "title: an entry without one" 1 B check
 expect_has "title: and says so" "$T/out.txt" 'has no title'
 cd "$T"
 
+# -- a ";" right after a footnote mark is printed ----------------------------------------------------------------
+D=$T/semi; new_book "$D"; cd "$D" || exit 1
+printf 'c:id00001  Alpha\n' > outline.txt
+printf 'id00001:a.md\n' > filemap.txt
+printf '# [[c:id00001]] Alpha\n\nbefore[^n]; after\n\n[^n]: a note\n' > chapters/a.md
+cp "$ROOT/template/book.typ" template.typ
+expect_status "footnote then semicolon: typst" 0 B typst
+expect_status "footnote then semicolon: pdf" 0 B pdf
+pdftext ./*.pdf > "$T/out.txt"
+expect_has "footnote then semicolon: the semicolon is printed" "$T/out.txt" '; after'
+cd "$T"
+
 echo "features: $ok passed, $bad failed, $skipped skipped"
 [ "$bad" -eq 0 ]
