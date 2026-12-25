@@ -838,8 +838,12 @@ procedure Buildabook_Cli is
       --  the same tokens, numbering and chapter files as the PDF, with the HTML
       --  template; the result is rendered/book-html.typ, so book.typ is untouched
       begin
-         Build.Render_Book
-           (Request_Of (C, To_String (C.Html_Template), "book-html.typ", False), Errors, Warnings);
+         declare
+            Q : Build.Request := Request_Of (C, To_String (C.Html_Template), "book-html.typ", False);
+         begin
+            Q.Xref_Pages := False;   --  a web page has no page numbers: no "(page N)" asides
+            Build.Render_Book (Q, Errors, Warnings);
+         end;
       exception
          when E : others =>
             Err (Ada.Exceptions.Exception_Message (E));

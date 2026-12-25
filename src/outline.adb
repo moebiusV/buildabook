@@ -850,6 +850,13 @@ package body Outline is
        end loop;
       end loop;
 
+      --  an id that also has a row without "#" is not left out: the line that names it is a comment about it
+      for E of R.Rows loop
+         if R.Excluded.Contains (To_String (E.Uuid)) then
+            R.Excluded.Delete (To_String (E.Uuid));
+         end if;
+      end loop;
+
       if R.Has_Volumes then
          for E of R.Rows loop
             if Length (E.Volume) = 0 then

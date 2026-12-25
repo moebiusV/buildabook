@@ -1108,6 +1108,20 @@ expect_status "left out: citing it is an error" 1 B check
 expect_has "left out: and says why" "$T/out.txt" 'left out of the book'
 cd "$T"
 
+# -- a comment that begins with the id of a live row hides nothing; html has no xref-pages asides ------------------
+D=$T/prose; new_book "$D"; cd "$D" || exit 1
+printf '# c:id00001 is the first chapter\nc:id00001  Alpha\nc:id00002  Beta\n' > outline.txt
+printf 'id00001:a.md\nid00002:b.md\n' > filemap.txt
+printf '# [[c:id00001]] Alpha\n\nalpha text, see [[c:id00002]].\n' > chapters/a.md
+printf '# [[c:id00002]] Beta\n\nbeta text\n' > chapters/b.md
+expect_status "comment naming a live id: markdown" 0 B markdown
+expect_has "comment naming a live id: the chapter stays" rendered-md/a.md 'alpha text'
+printf 'build {\n    xref-pages yes\n}\n' > book.conf
+cp "$ROOT/template/book.html.typ" book.html.typ
+B html > "$T/out.txt" 2>&1
+expect_not "html: no page asides" rendered/a.md 'pageof'
+cd "$T"
+
 # -- |title: an entry cited by its title; |hide leaves no double blank --------------------------------------------
 D=$T/title; new_book "$D"; cd "$D" || exit 1
 printf 'chap:id00001  Alpha\nu:id09001\n' > outline.txt

@@ -1,3 +1,9 @@
+2026-12-25  David Walther
+
+	* src/outline.adb: a "#" line naming an id that has a live row is a comment, not a row left out.
+	* src/buildabook_cli.adb (Run_Html): no xref-pages in HTML.
+	* tests/features.sh, man/buildabook-outline.5, NEWS.
+
 2026-12-24  David Walther
 
 	* src/tokens.adb (|title), src/materialize.adb (no double blank after |hide).
