@@ -6,7 +6,7 @@
 	* build.adb: Declare_Names.  materialize.ads, materialize.adb: Items_Of, Declares; anchors, links;
 	  [[s2:id]] references.  tokens.adb: |hide.  titles.adb: to match.
 	* template/book.html.typ: pgan makes a label.
-	* tests/features.sh, man pages, LANGUAGE.md, NEWS.
+	* tests/features.sh, man pages, LANGUAGE.md, NEWS.  Worked examples of section nesting.
 
 	* man/*, README.md, LANGUAGE.md, INSTALL: brought up to date and completed.  buildabook_cli.adb: --help lists
 	  every subcommand and option.

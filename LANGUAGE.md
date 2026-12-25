@@ -368,6 +368,88 @@ See [[sec:id01103]], and [[ref:id01101]].
 `[[ref:id]]` cites an entry of any kind and is a link to it.  `number_map.csv` lists declared entries with the
 rest.  buildabook-chapter(5) has the rules.
 
+## Section nesting: worked examples
+
+Sections nest to nine layers.  The numbers shown are what buildabook prints.
+
+### Depth written in the outline
+
+```
+outline.txt          the heading in the chapter               printed
+
+sec:root:chapter
+sec:prefix:
+chap:id00001         # [[chap:id00001]] Memory                Chapter 1
+sec:id00010          ## [[sec:id00010]] Arenas                1.1
+sec2:id00011         ### [[sec:id00011]] Layout               1.1.1
+sec2:id00012         ### [[sec:id00012]] Allocation           1.1.2
+sec3:id00013         #### [[sec:id00013]] The fast path       1.1.2.1
+sec4:id00014         ##### [[sec:id00014]] Its one branch     1.1.2.1.1
+sec2:id00015         ### [[sec:id00015]] Release              1.1.3
+sec1:id00016         ## [[sec:id00016]] Stacks                1.2
+```
+
+The last row says `sec1:`.  A bare `sec:` takes the layer in force (2 there) and would print 1.1.4.
+
+### The same with up and down lines
+
+```
+sec:root:chapter
+sec:prefix:
+chap:id00001         Chapter 1
+sec:id00010          1.1
+sec+                 (down to layer 2)
+sec:id00011          1.1.1
+sec:id00012          1.1.2
+sec+                 (layer 3)
+sec:id00013          1.1.2.1
+sec+                 (layer 4)
+sec:id00014          1.1.2.1.1
+sec-
+sec-                 (back to layer 2)
+sec:id00015          1.1.3
+sec-                 (layer 1)
+sec:id00016          1.2
+```
+
+For a section with a row the outline sets the depth; the number of `#` in its heading does not.
+
+### Depth taken from the text
+
+With only `chap:id00001` under the two directives, the chapter declares its own sections.  The heading level gives
+the depth (`##` 1, `###` 2, `####` 3), a bold statement is 2, and a digit overrides either:
+
+```
+# [[chap:id00001]] Memory                                     Chapter 1
+## [[sec:id00010-arenas]] Arenas                              1.1
+**[[sec2:id00011-one-owner]]** An arena has one owner.        1.1.1
+### [[sec:id00012-layout]] Layout                             1.1.2
+**[[sec2:id00013-header]]** The header comes first.           1.1.3
+**[[sec3:id00014-magic]]** The header begins with a number.   1.1.3.1
+#### [[sec:id00015-guard]] Guard words                        1.1.3.2
+### [[sec:id00016-release]] Release                           1.1.4
+## [[sec:id00017-stacks]] Stacks                              1.2
+
+[[sec:id00014]] is 1.1.3.1;  [[sec:id00016|n]] is 4
+```
+
+Statements and subsections of one depth share a counter, so the statement under Layout follows it (1.1.3) rather
+than sitting inside it; write `sec3:` to put a statement inside.
+
+### Both in one chapter
+
+```
+outline.txt                  the headings                          printed
+
+sec:id00010 Arenas           ## [[sec:id00010]] Arenas             1.1
+                             ### [[sec:id00011-layout]] Layout     1.1.1
+                             ## [[sec:id00012-pools]] Pools        1.2
+sec:id00020 Stacks           ## [[sec:id00020]] Stacks             1.3
+```
+
+A declared section has no row, so `sec+` and `sec-` lines do not reach it, and it does not move the layer of the
+rows that follow.  Where the outline should control the depth, give the section a row.
+
 ## Volumes: one outline for a set of books
 
 A set (an encyclopedia, a trilogy, the pdp64 manual and its annex) is **one outline with `v:` rows**. A `v:` row starts

@@ -183,6 +183,42 @@ table of contents; statements are not.  An id is declared once in the book;
 .B "buildabook uuid sec walk"
 prints a new one.
 .PP
+.SS "Worked example: a chapter that declares its sections"
+The outline has only the chapter:
+.PP
+.nf
+sec:root:chapter
+sec:prefix:
+chap:id00001
+.fi
+.PP
+.nf
+the chapter                                                     printed
+
+# [[chap:id00001]] Memory                                       Chapter 1
+## [[sec:id00010\-arenas]] Arenas                                1.1
+**[[sec2:id00011\-one\-owner]]** An arena has one owner.           1.1.1
+### [[sec:id00012\-layout]] Layout                               1.1.2
+**[[sec2:id00013\-header]]** The header comes first.             1.1.3
+**[[sec3:id00014\-magic]]** The header begins with a number.     1.1.3.1
+#### [[sec:id00015\-guard]] Guard words                          1.1.3.2
+### [[sec:id00016\-release]] Release                             1.1.4
+## [[sec:id00017\-stacks]] Stacks                                1.2
+.fi
+.PP
+Statements and subsections of one depth share a counter: both
+.BR ### " and " **[[sec2:...]]**
+are depth 2, so the statement under Layout (1.1.3) follows Layout (1.1.2) and is not inside it.  A statement
+that belongs inside a subsection says so with
+.BR sec3: ,
+and then goes under the depth\-2 entry just before it.  A citation never needs the depth:
+.PP
+.nf
+[[sec:id00014]]        1.1.3.1
+[[sec:id00015|p]]      1.1.3.2       the path without a sign
+[[sec:id00016|n]]      4             its own number alone
+.fi
+.PP
 In the plain Markdown copy the line that declares an entry ends with
 .BR "<a id=\(dqid01102\(dq></a>" .
 .

@@ -142,6 +142,74 @@ s:id01105   Zeta                  # \(sc2
 A depth digit is accepted on
 .B s
 only.
+.SS "Worked example: depths written as digits"
+The numbers below are what
+.B buildabook
+prints.  The two directives make each number begin with the chapter's and leave out the section sign.
+.PP
+.nf
+outline.txt                     the heading in the chapter           printed
+
+sec:root:chapter
+sec:prefix:
+chap:id00001                    # [[chap:id00001]] Memory            Chapter 1
+sec:id00010                     ## [[sec:id00010]] Arenas            1.1
+sec2:id00011                    ### [[sec:id00011]] Layout           1.1.1
+sec2:id00012                    ### [[sec:id00012]] Allocation       1.1.2
+sec3:id00013                    #### [[sec:id00013]] The fast path   1.1.2.1
+sec4:id00014                    ##### [[sec:id00014]] Its one branch 1.1.2.1.1
+sec2:id00015                    ### [[sec:id00015]] Release          1.1.3
+sec1:id00016                    ## [[sec:id00016]] Stacks            1.2
+.fi
+.PP
+The last row says
+.BR sec1: .
+A bare
+.B sec:
+there would take the layer in force, 2 after the row before it, and print 1.1.4.
+.SS "Worked example: the same book with up and down lines"
+.nf
+outline.txt                     printed
+
+sec:root:chapter
+sec:prefix:
+chap:id00001                    Chapter 1
+sec:id00010                     1.1
+sec+                            (down to layer 2)
+sec:id00011                     1.1.1
+sec:id00012                     1.1.2
+sec+                            (layer 3)
+sec:id00013                     1.1.2.1
+sec+                            (layer 4)
+sec:id00014                     1.1.2.1.1
+sec\-
+sec\-                            (back to layer 2)
+sec:id00015                     1.1.3
+sec\-                            (layer 1)
+sec:id00016                     1.2
+.fi
+.PP
+The headings in the chapter are the same as before.
+.B #
+marks in a heading do not set the depth of a section that has a row: the outline does.
+.SS "Worked example: a subsection declared in the text of a listed chapter"
+.nf
+outline.txt                     the headings in the chapter          printed
+
+sec:root:chapter
+sec:prefix:
+chap:id00001                    # [[chap:id00001]] Memory            Chapter 1
+sec:id00010 Arenas              ## [[sec:id00010]] Arenas            1.1
+                                ### [[sec:id00011\-layout]] Layout   1.1.1
+                                ## [[sec:id00012\-pools]] Pools      1.2
+sec:id00020 Stacks              ## [[sec:id00020]] Stacks            1.3
+.fi
+.PP
+The two sections without a row take their places from the text.  They do not move the layer, so the bare
+.B sec:
+row for Stacks is still on layer 1.  See
+.BR buildabook\-chapter (5)
+for a chapter that declares all of its sections.
 .
 .SH DIRECTIVES
 .nf
