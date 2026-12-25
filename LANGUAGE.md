@@ -348,6 +348,25 @@ and the markers `// [[FRONT-MATTER]]` and `// [[HALF-TITLE]]` of a template.  Pr
 be changed by hand to write `[[`.
 
 ---
+## Names declared in the text
+
+Sections, numbered statements and figures can be declared in the chapter instead of on a row of the outline, and
+cited by name.  There is one numbering: a named entry is numbered as if its row stood where it stands in the text,
+and the directives say how it looks.
+
+```
+## [[#memory-model]] Memory             a section
+### [[#walk]] The walk                  one layer down
+**[[#guard]]** The guard never ...      a numbered statement
+![[[#arena-figure]]The arena](a.svg)    a figure
+
+See [[r:guard]], [[r:memory-model|n]], page [[r:walk|page]].
+```
+
+`[[r:name]]` (or `[[r:id00042]]`) is a link in the PDF, the HTML and the Markdown copy, except in headings, code,
+comments and inside another link.  `buildabook rename OLD NEW` renames a name everywhere.  `number_map.csv` lists
+every name with its number.  buildabook-chapter(5) has the rules.
+
 ## Volumes: one outline for a set of books
 
 A set (an encyclopedia, a trilogy, the pdp64 manual and its annex) is **one outline with `v:` rows**. A `v:` row starts

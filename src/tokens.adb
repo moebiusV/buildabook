@@ -1053,6 +1053,10 @@ package body Tokens is
          return False;
       end Is_Foreign;
    begin
+      --  a [[#name]] that is not a definition (it stands in code) is written as it is
+      if B'Length > 0 and then B (B'First) = '#' then
+         return "[[" & Token_Body & "]]";
+      end if;
       --  the tokens of a set: index markers, notes, citations, the bibliography and the places they are printed
       if Starts (B, "ix:") or else Starts (B, "fn:") or else Starts (B, "cite:") or else Starts (B, "bib:")
         or else B = "index" or else B = "notes" or else Starts (B, "notes:")

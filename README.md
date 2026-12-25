@@ -153,6 +153,7 @@ Usage
     buildabook markdown      resolve every token, write plain Markdown to rendered-md/ (for GitHub)
     buildabook set           the title page of a set of volumes
     buildabook titles        make the titles of the outline and the headings agree (--dry-run)
+    buildabook rename OLD NEW rename a [[#name]] and every citation of it
     buildabook uuid [c|p|d|n|u|s|v|f [slug]]  print the next free UUID
     buildabook readme        rebuild README.md from the outline, DESCRIPTION.md and the .desc sidecars (tagline, dates)
 

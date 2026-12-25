@@ -149,6 +149,19 @@ and
 turned into
 .BR \- .
 .
+.PP
+A link written by
+.BI [[r: name ]]
+goes to the label
+.BI pg\- name\fR.
+The paged template's
+.B pgan
+makes that label already.  In an HTML template it must make one as well as the span:
+.PP
+.nf
+#let pgan(id) = [#html.elem("span", attrs: (id: "pg\-" + id))[]#label("pg\-" + id)]
+.fi
+.
 .SH SEE ALSO
 .BR buildabook (1),
 .BR buildabook-conf (5),

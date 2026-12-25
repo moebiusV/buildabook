@@ -581,6 +581,177 @@ package body Build is
    procedure Prepare
      (Q : Request; O : out Outline.Outline_Type; R : out Tokens.Resolver; FM : out Emit.File_Maps.Map);
 
+   --  The names the chapters' text declares ([[#name]]) take their places in the outline: each one is numbered as
+   --  if its row stood after the entry whose heading it follows in the text.  Targets says what a [[r:...]] can
+   --  link to (and in which file), Cited what some [[r:...]] does cite.
+   procedure Declare_Names
+     (Outline_Path : String; O : in out Outline.Outline_Type; FM : Emit.File_Maps.Map; Src_Dir : String;
+      Volumes : Volume_Vectors.Vector; Literal_Code : Boolean;
+      Targets : out Tokens.Str_Maps.Map; Cited : out Tokens.Str_Sets.Set)
+   is
+      UM      : constant Unit_Maps.Map := Unit_Map_Of (O, FM);
+      Inserts : Outline.Declared_Maps.Map;
+      Seen    : Tokens.Str_Maps.Map;          -- name -> where it was declared
+
+      function Dir_Of (Volume : String) return String is
+      begin
+         for V of Volumes loop
+            if To_String (V.Uuid) = Volume and then Length (V.Src_Dir) > 0 then
+               return To_String (V.Src_Dir);
+            end if;
+         end loop;
+         return Src_Dir;
+      end Dir_Of;
+
+      procedure One (Fname, Path, Unit : String; Units : Materialize.Str_Sets.Set) is
+         Text    : constant String := Files.Read (Path);
+         --  in a set each volume is written to a directory of its own, named by its slug
+         function Slug return String is
+         begin
+            for V of Volumes loop
+               if O.By_Uuid.Contains (Unit) and then V.Uuid = O.Rows (O.By_Uuid.Element (Unit)).Volume
+                 and then Length (V.Slug) > 0
+               then
+                  return To_String (V.Slug) & "/";
+               end if;
+            end loop;
+            return "";
+         end Slug;
+         Simple  : constant String := Slug & Ada.Directories.Simple_Name (Fname);
+         --  the rows the next named section and the next named figure follow
+         Sec_At, Fig_At : Unbounded_String := To_Unbounded_String (Unit);
+         Listed  : Materialize.Str_Sets.Set;
+         Declares : Boolean := False;
+
+         procedure File_Under (Key : Unbounded_String; D : Outline.Declared) is
+            K : constant String := To_String (Key);
+         begin
+            if not Inserts.Contains (K) then
+               Inserts.Insert (K, Outline.Declared_Vectors.Empty_Vector);
+            end if;
+            Inserts (K).Append (D);
+         end File_Under;
+      begin
+         Targets.Include (Unit, Simple);
+         if Ada.Strings.Fixed.Index (Text, "[[") = 0 then
+            return;
+         end if;
+         if Ada.Strings.Fixed.Index (Text, "r:") > 0 then
+            for Sg of Materialize.Scan (Text, Literal_Code, Want_Text => False) loop
+               if Sg.Is_Token then
+                  declare
+                     B    : constant String := Ada.Strings.Fixed.Trim (To_String (Sg.Text), Ada.Strings.Both);
+                     Pipe : constant Natural := Ada.Strings.Fixed.Index (B, "|");
+                  begin
+                     if B'Length > 2 and then B (B'First .. B'First + 1) = "r:" then
+                        Cited.Include (Outline.Canonical_Id
+                          (Ada.Strings.Fixed.Trim (B (B'First + 2 .. (if Pipe = 0 then B'Last else Pipe - 1)), Ada.Strings.Both)));
+                     end if;
+                  end;
+               end if;
+            end loop;
+         end if;
+         for It of Materialize.Items_Of (Text, Literal_Code) loop
+            declare
+               Name  : constant String := To_String (It.Name);
+               Where : constant String := Path & ":" & Ada.Strings.Fixed.Trim (Positive'Image (It.Line), Ada.Strings.Left);
+            begin
+               if It.Is_Def then
+                  if Seen.Contains (Name) then
+                     raise Build_Error with Where & ": the name " & Name & " is declared twice (also at " & Seen.Element (Name) & ")";
+                  end if;
+                  Seen.Insert (Name, Where);
+                  Targets.Include (Name, Simple);
+                  Declares := True;
+                  File_Under
+                    ((if It.Figure then Fig_At else Sec_At),
+                     (Name => It.Name, Figure => It.Figure, Depth => It.Depth, In_Toc => It.Heading,
+                      Where => To_Unbounded_String (Where)));
+               elsif O.By_Uuid.Contains (Name) then
+                  declare
+                     E : constant Outline.Row := O.Rows (O.By_Uuid.Element (Name));
+                  begin
+                     case E.K is
+                        when Outline.Section =>
+                           if It.Level > 1 and then Units.Contains (To_String (E.Parent)) then
+                              Sec_At := It.Name;
+                              Listed.Include (Name);
+                              Targets.Include (Name, Simple);
+                           end if;
+                        when Outline.Figure =>
+                           if It.Figure and then Units.Contains (To_String (E.Parent)) then
+                              Fig_At := It.Name;
+                              Targets.Include (Name, Simple);
+                           end if;
+                        when others =>
+                           if It.Level = 1 and then Units.Contains (Name) then
+                              Sec_At := It.Name;
+                              Fig_At := It.Name;
+                              Targets.Include (Name, Simple);
+                           end if;
+                     end case;
+                  end;
+               end if;
+            end;
+         end loop;
+         --  where the text numbers things itself, the listed sections have to stand in it, or their numbers would
+         --  not follow the order of the text
+         if Declares then
+            for E of O.Rows loop
+               if E.K = Outline.Section and then Units.Contains (To_String (E.Parent))
+                 and then not Listed.Contains (To_String (E.Uuid))
+               then
+                  raise Build_Error with
+                    Outline_Path & ":" & Ada.Strings.Fixed.Trim (Natural'Image (E.Line), Ada.Strings.Left) & ": section "
+                    & To_String (E.Uuid) & " has no heading in " & Path
+                    & ", which declares names: every s: row of such a chapter needs one";
+               end if;
+            end loop;
+         end if;
+      exception
+         when Ex : Materialize.Text_Error =>
+            raise Build_Error with Path & ": " & Ada.Exceptions.Exception_Message (Ex);
+      end One;
+   begin
+      Targets.Clear;
+      Cited.Clear;
+      --  a book that neither declares nor cites a name is left alone
+      declare
+         Named : Boolean := False;
+      begin
+         for D of Document_List (O, FM) loop
+            declare
+               Path : constant String := Resolve_Path (Dir_Of (To_String (D.Row.Volume)), To_String (D.File));
+            begin
+               if Ada.Directories.Exists (Path) then
+                  declare
+                     Text : constant String := Files.Read (Path);
+                  begin
+                     Named := Materialize.May_Open (Text, "#") or else Materialize.May_Open (Text, "r:");
+                  end;
+               end if;
+            end;
+            exit when Named;
+         end loop;
+         if not Named then
+            return;
+         end if;
+      end;
+      for D of Document_List (O, FM) loop
+         declare
+            Fname : constant String := To_String (D.File);
+            Path  : constant String := Resolve_Path (Dir_Of (To_String (D.Row.Volume)), Fname);
+         begin
+            if not Ends_With (Fname, ".typ") and then Ada.Directories.Exists (Path) then
+               One (Fname, Path, To_String (D.Row.Uuid), Units_Of (UM, Fname));
+            end if;
+         end;
+      end loop;
+      if not Inserts.Is_Empty then
+         O := Outline.Load (Outline_Path, Inserts);
+      end if;
+   end Declare_Names;
+
    --  The titles of the headings in place of the outline's (Titled_Outline says how).
    procedure Sync_Titles
      (O : in out Outline.Outline_Type; FM : Emit.File_Maps.Map; Src_Dir : String;
@@ -807,6 +978,11 @@ package body Build is
       O := Outline.Load (To_String (Q.Outline_Path));
       R.O := O;
       R.Current_Vol := Q.Volume;
+      for V of Q.Volumes loop
+         if V.Uuid = Q.Volume then
+            R.Vol_Dir := V.Slug;
+         end if;
+      end loop;
       R.Plain := Q.Opts.Markdown_Only;
       R.Pages := (if Q.Opts.Markdown_Only then Tokens.Plain_Pages else Tokens.Typst_Pages);
       --  The settings of the set block.  Here, and not only in Pre_Scan, because a volume that is rendered from
@@ -860,6 +1036,8 @@ package body Build is
          end;
       end if;
       FM := Build_File_Map (O, Src_Of (Q, To_String (Q.Volume)), Read_Filemap (To_String (Q.Filemap_Path)));
+      Declare_Names (To_String (Q.Outline_Path), O, FM, Src_Of (Q, To_String (Q.Volume)), Q.Volumes,
+                     Q.Opts.Literal_Code, R.Targets, R.Cited);
       Sync_Titles (O, FM, Src_Of (Q, To_String (Q.Volume)), Q.Volumes, Q.Opts.Literal_Code);
       R.O := O;
    end Prepare;
@@ -913,7 +1091,7 @@ package body Build is
             begin
                if not Sg.Is_Token then
                   Append (Acc, Sg.Text);
-               elsif Colon > B'First and then B (B'First) in 'c' | 'p' | 'd' | 'n' | 'u' | 's' | 'v' | 'f'
+               elsif Colon > B'First and then B (B'First) in 'c' | 'p' | 'd' | 'n' | 'u' | 's' | 'v' | 'f' | 'r'
                  and then (for all C of B (B'First + 1 .. Colon - 1) => C in '1' .. '9')
                then
                   declare
@@ -961,7 +1139,7 @@ package body Build is
 
       function Headings_Of (Path : String) return Materialize.Heading_Vectors.Vector is
       begin
-         return Materialize.Headings (Files.Read (Path));
+         return Materialize.Headings (To_String (Materialize.Define (Files.Read (Path), Literal_Code)));
       exception
          when E : Materialize.Text_Error =>
             raise Build_Error with Path & ": " & Ada.Exceptions.Exception_Message (E);
@@ -1048,9 +1226,15 @@ package body Build is
       if not Ada.Directories.Exists (Src) and then not O.Has_Volumes then
          raise Build_Error with "missing " & Src & " (the chapter sources are required)";
       end if;
-      Places := Places_Of
-        (O, Build_File_Map (O, (if Ada.Directories.Exists (Src) then Src else "."), Read_Filemap (To_String (Q.Filemap_Path))),
-         Src, Q.Volumes, Q.Opts.Literal_Code);
+      declare
+         FM : constant Emit.File_Maps.Map :=
+           Build_File_Map (O, (if Ada.Directories.Exists (Src) then Src else "."), Read_Filemap (To_String (Q.Filemap_Path)));
+         Targets : Tokens.Str_Maps.Map;
+         Cited   : Tokens.Str_Sets.Set;
+      begin
+         Declare_Names (To_String (Q.Outline_Path), O, FM, Src, Q.Volumes, Q.Opts.Literal_Code, Targets, Cited);
+         Places := Places_Of (O, FM, Src, Q.Volumes, Q.Opts.Literal_Code);
+      end;
    end Find_Headings;
 
    function Titled_Outline (Q : Request) return Outline.Outline_Type is
@@ -1061,7 +1245,10 @@ package body Build is
          declare
             FM : constant Emit.File_Maps.Map :=
               Build_File_Map (O, (if Ada.Directories.Exists (Src) then Src else "."), Read_Filemap (To_String (Q.Filemap_Path)));
+            Targets : Tokens.Str_Maps.Map;
+            Cited   : Tokens.Str_Sets.Set;
          begin
+            Declare_Names (To_String (Q.Outline_Path), O, FM, Src, Q.Volumes, Q.Opts.Literal_Code, Targets, Cited);
             Sync_Titles (O, FM, Src, Q.Volumes, Q.Opts.Literal_Code);
          end;
       end if;

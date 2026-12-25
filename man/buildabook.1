@@ -5,7 +5,7 @@ buildabook \- build a typeset book from a plain-text outline
 .
 .SH SYNOPSIS
 .B buildabook
-.RI [ typst | pdf | html | cover | full | check | number\-map | markdown | set | readme | titles | uuid ]
+.RI [ typst | pdf | html | cover | full | check | number\-map | markdown | set | readme | titles | uuid | rename ]
 .RI [ options ]
 .
 .SH DESCRIPTION
@@ -115,6 +115,19 @@ exit nonzero on the first error.
 Write
 .I number_map.csv
 only.
+.TP
+.BI rename " old new"
+Rename a
+.BI [[# name ]]
+declared in the text: its definition and every
+.B [[r:]]
+(and
+.BR s: ", " f: )
+citation in the chapter sources.  Nothing is written unless
+.I old
+is declared exactly once and
+.I new
+is free.
 .TP
 .BR uuid " [" c | p | d | n | u | s | v | f " [" \fIslug\fR "]]"
 Print the next free UUID (the highest

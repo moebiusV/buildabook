@@ -272,6 +272,14 @@ renders "5.1" and
 the page of the line of the chapter text that begins with the token (an anchor is planted at the end of that line).  A
 figure has no file of its own and is not in the table of contents.
 .
+.SH "ENTRIES DECLARED IN THE TEXT"
+Sections and figures need no row here when the chapter declares them with
+.BI [[# name ]] ;
+see
+.BR buildabook\-chapter (5).
+Each is numbered as if its row stood after the row of the heading it follows, so
+.BR "s:root:chapter" ", " s:prefix: " and the rest apply to it."
+.
 .SH VOLUMES
 A set of books (an encyclopedia, a trilogy, a manual and its annex) is one outline with
 .B v:

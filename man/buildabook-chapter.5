@@ -54,6 +54,7 @@ need no escape.
 [[v:id00900]]          volume: "Volume 1"
 [[f:id00600]]          figure: "Figure 5.1"
 [[cc:id00001,00002]]   several chapters: "Chapters 1 and 2"
+[[r:name]]             what the name declares, as a link (see NAMES below)
 .fi
 .PP
 The prefix must be that of the entry in the outline; a mismatch is an error.
@@ -130,6 +131,59 @@ and it ends with the last
 .B ]]
 of its run of
 .BR ] .
+.
+.SH "NAMES DECLARED IN THE TEXT"
+A section, a numbered statement or a figure may be declared where it stands instead of on a row of the outline.
+It is numbered as if its row stood there: there is one numbering, and the directives of the outline say how it
+looks.
+.PP
+.nf
+## [[#memory\-model]] Memory             a section
+### [[#walk]] The walk                  one layer down (####, two)
+**[[#guard]]** The guard never ...      a numbered statement, one layer under the section
+![[[#arena\-figure]]The arena](a.svg)    a figure
+.fi
+.PP
+The definition is replaced by the number.  A figure's writes nothing; its caption is the author's.  A name is
+lower\-case letters, digits and
+.BR \- ,
+does not have the shape of an id, and is declared once in the book.  A definition anywhere else is an error; one
+in code or in a comment is text.
+.PP
+A named entry follows, in the outline, the listed section heading before it in the file (or the file's own entry),
+and takes the directives in force on the line after that row.  It does not move the layer a bare
+.B s:
+row takes.  In a file that declares names every
+.B s:
+row of its chapter must have its heading.  A statement needs a section above it.  Named headings are in the table
+of contents; named statements are not.
+.PP
+.B [[r:name]]
+cites it, with the same flags as the other references, and is a link to it:
+.B [[r:name|n]]
+for the number alone,
+.B |page
+for its page.
+.B r:
+takes the id of a chapter, section or figure of the outline as well.  No link is written in a heading, in code, in a
+comment, inside the text of another link or image, or in the PDF to another volume of a set.
+.B [[s:name]]
+and
+.B [[f:name]]
+write the same reference without the link.
+.PP
+.B "buildabook rename"
+.I old new
+changes a name where it is declared and wherever it is cited.
+.PP
+In the plain Markdown copy a definition also writes
+.BR "<a id=\(dqname\(dq></a>" ,
+and links point to it (in another file,
+.BR file.md#name ).
+An HTML template of a book's own needs a Typst label in
+.B pgan
+for the links; see
+.BR buildabook\-template (5).
 .
 .SH ESCAPE
 A run of backslashes directly before a token is halved; if the run was odd the token is text.  A backslash

@@ -68,7 +68,8 @@
 
 // A page has no number on the web.  pgan plants an anchor at a spot in the
 // document; pageof links to it, so a [[page:...]] reference stays a working link.
-#let pgan(id) = html.elem("span", attrs: (id: "pg-" + id))[]
+//  The label lets a link ([[r:...]]) point at the spot.
+#let pgan(id) = [#html.elem("span", attrs: (id: "pg-" + id))[]#label("pg-" + id)]
 #let pageof(id) = html.elem("a", attrs: (href: "#pg-" + id))[here]
 
 // -------------------------------------------------------------------

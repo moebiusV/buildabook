@@ -55,6 +55,13 @@ writes the map of the whole set and, for each volume,
 .IR slug -number_map.csv
 with the entries of that volume only.
 .
+Entries that the text declares with
+.BI [[# name ]]
+have their row too, with the name in the
+.B uuid
+column, so that a program which draws or checks something can read the number of a name from
+.BR rendered .
+.
 .SH SEE ALSO
 .BR buildabook (1),
 .BR buildabook-outline (5)

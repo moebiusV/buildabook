@@ -13,6 +13,7 @@
 --  the build (an unresolved token, a malformed outline, a missing file, typst failing),
 --  2 a usage error (an unknown subcommand or option, an option without its value).
 
+with Ada.Containers.Vectors;
 with Ada.Command_Line;
 with Ada.Containers;
 with Ada.Directories;
@@ -122,7 +123,7 @@ procedure Buildabook_Cli is
       return False;
    end Has_Flag;
 
-   type Stage is (S_Typst, S_Pdf, S_Html, S_Cover, S_Full, S_Check, S_Number_Map, S_Uuid, S_Readme, S_Markdown, S_Set, S_Titles, S_All);
+   type Stage is (S_Typst, S_Pdf, S_Html, S_Cover, S_Full, S_Check, S_Number_Map, S_Uuid, S_Readme, S_Markdown, S_Set, S_Titles, S_Rename, S_All);
 
    function Subcommand return Stage is
    begin
@@ -148,6 +149,8 @@ procedure Buildabook_Cli is
                return S_Uuid;
             elsif A = "titles" then
                return S_Titles;
+            elsif A = "rename" then
+               return S_Rename;
             elsif A = "readme" then
                return S_Readme;
             elsif A = "markdown" then
@@ -222,7 +225,7 @@ procedure Buildabook_Cli is
          end;
          I := I + 1;
       end loop;
-      if Positionals > (if Sub = S_Uuid then 2 else 0) then
+      if Positionals > (if Sub in S_Uuid | S_Rename then 2 else 0) then
          raise Usage_Error with "unexpected argument";
       end if;
    end Check_Usage;
@@ -553,6 +556,7 @@ procedure Buildabook_Cli is
       Put_Line ("  markdown    resolve every token, write plain Markdown (no page markers, no raw Typst)");
       Put_Line ("  uuid [c|p|d|n|u|s|v|f [slug]]  print the next free UUID (prefixed, slugged)");
       Put_Line ("  titles      make the titles of the outline and the headings agree (--dry-run: only say what)");
+      Put_Line ("  rename OLD NEW  rename a [[#name]] and every citation of it");
       Put_Line ("  readme      rebuild README.md from DESCRIPTION.md + .desc sidecars");
       Put_Line ("  set         the title page of a set of volumes (--with-html: and as HTML)");
       New_Line;
@@ -1126,6 +1130,113 @@ procedure Buildabook_Cli is
          Ok := False;
    end Run_Uuid;
 
+   --  buildabook rename OLD NEW: the definition of a name and every citation of it, in every chapter source.
+   --  Nothing is written unless OLD is declared once and NEW is free.
+   procedure Run_Rename (C : Run_Config; Ok : out Boolean) is
+      package Name_Vectors is new Ada.Containers.Vectors (Positive, Unbounded_String);
+      Sources : Name_Vectors.Vector;
+
+      procedure Walk (Dir : String) is
+         use Ada.Directories;
+         Search : Search_Type;
+         Ent    : Directory_Entry_Type;
+      begin
+         Start_Search (Search, Dir, "");
+         while More_Entries (Search) loop
+            Get_Next_Entry (Search, Ent);
+            declare
+               Name : constant String := Simple_Name (Ent);
+            begin
+               if Name'Length > 0 and then Name (Name'First) /= '.' then
+                  if Kind (Ent) = Directory then
+                     Walk (Full_Name (Ent));
+                  elsif Name'Length > 3 and then Name (Name'Last - 2 .. Name'Last) = ".md" then
+                     Sources.Append (To_Unbounded_String (Full_Name (Ent)));
+                  end if;
+               end if;
+            end;
+         end loop;
+         End_Search (Search);
+      end Walk;
+   begin
+      Ok := False;
+      if Ada.Command_Line.Argument_Count < 3 then
+         raise Usage_Error with "rename takes the old name and the new one: buildabook rename OLD NEW";
+      end if;
+      declare
+         Old_Name : constant String := Ada.Command_Line.Argument (2);
+         New_Name : constant String := Ada.Command_Line.Argument (3);
+         Old_Defs, New_Defs, Files_Changed, Total : Natural := 0;
+      begin
+         if not Materialize.Valid_Name (Old_Name) or else not Materialize.Valid_Name (New_Name) then
+            raise Usage_Error with "a name is lower-case letters, digits and '-', and is not an id";
+         end if;
+         if C.Is_Set then
+            for V of C.Vols loop
+               Walk (To_String (V.Src_Dir));
+            end loop;
+         else
+            Walk (To_String (C.Src));
+         end if;
+         for F of Sources loop
+            declare
+               Text : constant String := Files.Read (To_String (F));
+            begin
+               if Ada.Strings.Fixed.Index (Text, "[[") > 0 then
+                  for It of Materialize.Items_Of (Text, False) loop
+                     if It.Is_Def and then To_String (It.Name) = Old_Name then
+                        Old_Defs := Old_Defs + 1;
+                     elsif It.Is_Def and then To_String (It.Name) = New_Name then
+                        New_Defs := New_Defs + 1;
+                     end if;
+                  end loop;
+               end if;
+            exception
+               when E : Materialize.Text_Error =>
+                  raise Build.Build_Error with To_String (F) & ": " & Ada.Exceptions.Exception_Message (E);
+            end;
+         end loop;
+         if Old_Defs /= 1 then
+            Err ((if Old_Defs = 0 then "nothing declares [[#" & Old_Name & "]]"
+                  else "[[#" & Old_Name & "]] is declared more than once") & ": nothing was changed");
+            return;
+         end if;
+         if New_Defs /= 0 then
+            Err ("[[#" & New_Name & "]] is already declared: nothing was changed");
+            return;
+         end if;
+         for F of Sources loop
+            declare
+               Path  : constant String := To_String (F);
+               Count : Natural;
+               Text  : constant Unbounded_String := Materialize.Rename (Files.Read (Path), Old_Name, New_Name, Count);
+               Tmp   : constant String := Path & ".rename-new";
+               Done  : Boolean;
+            begin
+               if Count > 0 then
+                  Files.Write_Text (Tmp, Text);
+                  GNAT.OS_Lib.Rename_File (Tmp, Path, Done);
+                  if not Done then
+                     Err ("cannot replace " & Path);
+                     return;
+                  end if;
+                  Files_Changed := Files_Changed + 1;
+                  Total := Total + Count;
+               end if;
+            end;
+         end loop;
+         Put_Line (Old_Name & " is now " & New_Name & ":" & Natural'Image (Total) & " places in"
+                   & Natural'Image (Files_Changed) & " files");
+         Ok := True;
+      end;
+   exception
+      when Usage_Error =>
+         raise;
+      when E : others =>
+         Err (Ada.Exceptions.Exception_Message (E));
+         Ok := False;
+   end Run_Rename;
+
    procedure Run_Readme (C : Run_Config; Ok : out Boolean) is
    begin
       begin
@@ -1595,6 +1706,8 @@ procedure Buildabook_Cli is
             Titles.Reconcile (Request_Of (C, "", "book.typ", False), Has_Flag ("dry-run"), Ok);
          when S_Uuid =>
             Run_Uuid (C, Ok);
+         when S_Rename =>
+            Run_Rename (C, Ok);
          when S_Readme =>
             For_Each (Run_Readme'Access, "", C, Ok);
          when S_Set =>

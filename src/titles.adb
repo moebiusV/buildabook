@@ -231,7 +231,8 @@ package body Titles is
             Keep  : Character := ' ';                                      -- 'o' or 'h'
             Why   : Unbounded_String;
          begin
-            if Mine = Head then
+            --  a name declared in the text has no row in the outline to keep current
+            if Row.Named or else Mine = Head then
                goto Next;
             elsif Head = "" then
                Keep := 'o';

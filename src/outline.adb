@@ -417,6 +417,12 @@ package body Outline is
 
 
    function Load (Path : String) return Outline_Type is
+      None : Declared_Maps.Map;
+   begin
+      return Load (Path, None);
+   end Load;
+
+   function Load (Path : String; Inserts : Declared_Maps.Map) return Outline_Type is
       Tree : Outline_Grammar.Hyper_outline_Type;
       R    : Outline_Type;
 
@@ -460,6 +466,191 @@ package body Outline is
          R.Rows.Append (E);
          R.By_Uuid.Insert (Key, Positive (R.Rows.Length));
       end Add_Row;
+
+      procedure Add_Content
+        (Ch : Character; Written : String; Dg : Natural; Title : Unbounded_String; I : Positive;
+         Named : Boolean := False; In_Toc : Boolean := True; Where : String := "") is
+                  Kid  : constant Kind := Kind_Of (Ch);
+                  Uuid : constant String := (if Named then Written else Canonical_Id (Written));
+                  --  the depth of a section: the digit written, else the current layer (a bare s:)
+                  Sec_D : constant Depth_Range := (if Ch = 's' then (if Dg = 0 then Layer else Dg) else 1);
+                  St   : State renames Sts (Prefix_Id_Of (Ch), Sec_D);
+
+                  E     : Row;
+                  Label : Unbounded_String;
+                  Key   : Unbounded_String;
+               begin
+                  if Dg /= 0 and then Ch /= 's' then
+                     raise Outline_Error with
+                       Path & ":" & Dec (I) & ": a depth digit belongs to s only: " & Ch & Dec (Dg) & ":" & Uuid;
+                  end if;
+                  --  what is left after the slug is taken off is the id: letters or a lone "-" mean a bad slug
+                  if not Named and then (for some K in Uuid'First + 2 .. Uuid'Last => Uuid (K) not in '0' .. '9') then
+                     raise Outline_Error with
+                       Path & ":" & Dec (I) & ": bad id or slug '" & Written
+                       & "' (idNNNNN, or idNNNNN-slug: lower-case letters and digits, joined by single '-')";
+                  end if;
+
+                  Label := (if St.Has_Label then St.Label
+                            else Default_Label (Ch));
+
+                  E := (Token          => To_Unbounded_String (Ch & ':' & Uuid),
+                        K              => Kid,
+                        Uuid           => To_Unbounded_String (Uuid),
+                        Slug           => To_Unbounded_String (if Named then "" else Slug_Of (Written)),
+                        Title          => Title,
+                        Parent         => Null_Unbounded_String,
+                        N              => 0,
+                        Has_N          => False,
+                        Label          => Label,
+                        Short          => (if St.Has_Short then St.Short
+                                          else Default_Short (Ch, Label)),
+                        Style          => (if St.Has_Number then St.Number
+                                          else Default_Number (Kid)),
+                        Suppress_Title => St.Suppress_Title,
+                        Toc            => In_Toc and then not St.No_Toc,
+                        Depth          => 1,
+                        Path           => Null_Unbounded_String,
+                        Sec_Prefix     => (if St.Has_Prefix then St.Prefix else To_Unbounded_String (Section_Sign)),
+                        Volume         => Null_Unbounded_String,
+                        Line           => (if Named then 0 else I),
+                        Named          => Named);
+
+                  case Kid is
+                     when Chapter | Part | Volume =>
+                        declare
+                           N : Natural;
+                        begin
+                           if St.Has_Next then
+                              N := St.Next;
+                              St.Has_Next := False;   -- one-shot
+                           else
+                              N := Counters (Prefix_Id_Of (Ch)) + 1;
+                           end if;
+                           Counters (Prefix_Id_Of (Ch)) := N;
+                           E.N := N;
+                           E.Has_N := True;
+                           if Kid = Volume then
+                              --  a volume starts the numbering of chapters, parts and appendices again, and is no parent of sections
+                              Cur_Vol := E.Uuid;
+                              R.Has_Volumes := True;
+                              Counters (C_Id) := 0;
+                              Counters (P_Id) := 0;
+                              Current_Parent := Null_Unbounded_String;
+                              Root_Txt := Null_Unbounded_String;
+                              Reset_Sections;
+                           else
+                              --  a chapter, an appendix and a part are parents of sections: the section counters restart at
+                              --  them, and the path of a section can begin with their own number or letter ("A.1.2")
+                              Current_Parent := E.Uuid;
+                              Root_Txt := (if E.Style = No_Number then Null_Unbounded_String
+                                           else To_Unbounded_String (Format_Number (E.Style, E.N)));
+                              Reset_Sections;
+                           end if;
+                        end;
+                     when Division | Front_Matter | Unlisted =>
+                        E.Label := Null_Unbounded_String;
+                        E.Short := Null_Unbounded_String;
+                        E.Style := No_Number;
+                        if Kid = Unlisted then
+                           E.Toc := False;
+                        end if;
+                        Current_Parent := E.Uuid;
+                        Root_Txt := Null_Unbounded_String;
+                        Reset_Sections;
+                     when Figure =>
+                        if Length (Current_Parent) = 0 then
+                           raise Outline_Error with
+                             Path & ":" & Dec (I) & ": figure " & To_String (E.Token) &
+                             " appears before any chapter, appendix, part, division, front-matter, or unlisted entry";
+                        end if;
+                        E.Parent := Current_Parent;
+                        if St.Root_Chapter and then Fig_Unit /= Current_Parent then
+                           Fig_Count := 0;         --  a new unit: the figures count from 1 again
+                        end if;
+                        Fig_Unit := Current_Parent;
+                        if St.Has_Next then
+                           E.N := St.Next;
+                           St.Has_Next := False;   -- one-shot
+                        else
+                           E.N := Fig_Count + 1;
+                        end if;
+                        E.Has_N := True;
+                        Fig_Count := E.N;
+                        E.Path := To_Unbounded_String
+                          ((if St.Root_Chapter and then Length (Root_Txt) > 0 then To_String (Root_Txt) & "." else "")
+                           & Format_Number (E.Style, E.N));
+                     when Section =>
+                        if Length (Current_Parent) = 0 then
+                           raise Outline_Error with
+                             "section " & To_String (E.Token) &
+                             " appears before any chapter, division, front-matter, or unlisted entry";
+                        end if;
+                        E.Parent := Current_Parent;
+                        --  the one-layer rule: at most one layer deeper than the section before it
+                        if Sec_D > Last_Depth + 1 then
+                           raise Outline_Error with
+                             (if Named then Where else Path & ":" & Dec (I)) & ": section " & To_String (E.Token) & " is depth " & Dec (Sec_D)
+                             & " but " & (if Last_Depth = 0 then "no section comes before it in this chapter"
+                                          else "the section before it is depth " & Dec (Last_Depth))
+                             & "; a section may go only one layer deeper at a time (add a depth-"
+                             & Dec (Last_Depth + 1) & " section, or use s" & Dec (Last_Depth + 1) & ")";
+                        end if;
+                        if Next_Any > 0 then
+                           E.N := Next_Any;
+                           Next_Any := 0;          -- one-shot
+                        elsif St.Has_Next then
+                           E.N := St.Next;
+                           St.Has_Next := False;   -- one-shot, as for the other kinds
+                        else
+                           E.N := Sec_Count (Sec_D) + 1;
+                        end if;
+                        E.Has_N := True;
+                        E.Depth := Sec_D;
+                        Sec_Count (Sec_D) := E.N;
+                        for K in Sec_D + 1 .. Depth_Range'Last loop
+                           Sec_Count (K) := 0;      --  a new section restarts every depth below it
+                        end loop;
+                        Sec_Style (Sec_D) := E.Style;
+                        Sec_Labeled (Sec_D) := Length (E.Label) > 0;
+                        Sec_Root (Sec_D) := St.Root_Chapter;
+                        Layer := Sec_D;
+                        Last_Depth := Sec_D;
+                        if Sec_D > 1 then
+                           R.Nested := True;
+                        end if;
+                        --  the path: the numbers of the depths after the nearest LABELLED ancestor, down to this one
+                        declare
+                           Start : Positive := 1;
+                           P     : Unbounded_String;
+                        begin
+                           for K in reverse 1 .. Sec_D - 1 loop
+                              if Sec_Labeled (K) then
+                                 Start := K + 1;
+                                 exit;
+                              end if;
+                           end loop;
+                           if Length (E.Label) > 0 then
+                              Start := Sec_D;
+                           end if;
+                           if Sec_Root (Start) and then Length (E.Label) = 0 and then Length (Root_Txt) > 0 then
+                              Append (P, To_String (Root_Txt) & ".");     --  a unit without a number (a division) gives no root
+                           end if;
+                           for K in Start .. Sec_D loop
+                              if K > Start then
+                                 Append (P, ".");
+                              end if;
+                              Append (P, Format_Number (Sec_Style (K), Sec_Count (K)));
+                           end loop;
+                           E.Path := P;
+                        end;
+                  end case;
+
+                  E.Volume := Cur_Vol;
+                  Key := E.Uuid;
+
+                  Add_Row (E, To_String (Key));
+      end Add_Content;
 
    begin
       for K in Depth_Range loop
@@ -537,189 +728,24 @@ package body Outline is
                end;
             elsif EG.Hyper_content /= null then
                declare
-                  C    : Outline_Grammar.Hyper_content_Type renames EG.Hyper_content.all;
-                  Ch   : constant Character := Prefix_Char (C.Hyper_prefix);
-                  Kid  : constant Kind := Kind_Of (Ch);
+                  C : Outline_Grammar.Hyper_content_Type renames EG.Hyper_content.all;
                   Written : constant String := To_String (C.Hyper_uuid);
-                  Uuid : constant String := Canonical_Id (Written);
-                  Dg   : constant Natural := Depth_Of (C.Hyper_content_1);
-                  --  the depth of a section: the digit written, else the current layer (a bare s:)
-                  Sec_D : constant Depth_Range := (if Ch = 's' then (if Dg = 0 then Layer else Dg) else 1);
-                  St   : State renames Sts (Prefix_Id_Of (Ch), Sec_D);
-
-                  E     : Row;
-                  Label : Unbounded_String;
-                  Key   : Unbounded_String;
+                  After : constant String := Canonical_Id (Written);
                begin
-                  if Dg /= 0 and then Ch /= 's' then
-                     raise Outline_Error with
-                       Path & ":" & Dec (I) & ": a depth digit belongs to s only: " & Ch & Dec (Dg) & ":" & Uuid;
+                  Add_Content (Prefix_Char (C.Hyper_prefix), Written, Depth_Of (C.Hyper_content_1), Title_Of (C), I);
+                  if Inserts.Contains (After) then
+                     --  what the text declares does not move the layer a bare s: row of the outline takes
+                     declare
+                        Kept_Layer : constant Depth_Range := Layer;
+                     begin
+                     for D of Inserts.Element (After) loop
+                        Add_Content ((if D.Figure then 'f' else 's'), To_String (D.Name), (if D.Figure then 0 else D.Depth),
+                                     Null_Unbounded_String, I, Named => True, In_Toc => D.In_Toc,
+                                     Where => To_String (D.Where));
+                     end loop;
+                     Layer := Kept_Layer;
+                     end;
                   end if;
-                  --  what is left after the slug is taken off is the id: letters or a lone "-" mean a bad slug
-                  if (for some K in Uuid'First + 2 .. Uuid'Last => Uuid (K) not in '0' .. '9') then
-                     raise Outline_Error with
-                       Path & ":" & Dec (I) & ": bad id or slug '" & Written
-                       & "' (idNNNNN, or idNNNNN-slug: lower-case letters and digits, joined by single '-')";
-                  end if;
-
-                  Label := (if St.Has_Label then St.Label
-                            else Default_Label (Ch));
-
-                  E := (Token          => To_Unbounded_String (Ch & ':' & Uuid),
-                        K              => Kid,
-                        Uuid           => To_Unbounded_String (Uuid),
-                        Slug           => To_Unbounded_String (Slug_Of (Written)),
-                        Title          => Title_Of (C),
-                        Parent         => Null_Unbounded_String,
-                        N              => 0,
-                        Has_N          => False,
-                        Label          => Label,
-                        Short          => (if St.Has_Short then St.Short
-                                          else Default_Short (Ch, Label)),
-                        Style          => (if St.Has_Number then St.Number
-                                          else Default_Number (Kid)),
-                        Suppress_Title => St.Suppress_Title,
-                        Toc            => not St.No_Toc,
-                        Depth          => 1,
-                        Path           => Null_Unbounded_String,
-                        Sec_Prefix     => (if St.Has_Prefix then St.Prefix else To_Unbounded_String (Section_Sign)),
-                        Volume         => Null_Unbounded_String,
-                        Line           => I);
-
-                  case Kid is
-                     when Chapter | Part | Volume =>
-                        declare
-                           N : Natural;
-                        begin
-                           if St.Has_Next then
-                              N := St.Next;
-                              St.Has_Next := False;   -- one-shot
-                           else
-                              N := Counters (Prefix_Id_Of (Ch)) + 1;
-                           end if;
-                           Counters (Prefix_Id_Of (Ch)) := N;
-                           E.N := N;
-                           E.Has_N := True;
-                           if Kid = Volume then
-                              --  a volume starts the numbering of chapters, parts and appendices again, and is no parent of sections
-                              Cur_Vol := E.Uuid;
-                              R.Has_Volumes := True;
-                              Counters (C_Id) := 0;
-                              Counters (P_Id) := 0;
-                              Current_Parent := Null_Unbounded_String;
-                              Root_Txt := Null_Unbounded_String;
-                              Reset_Sections;
-                           else
-                              --  a chapter, an appendix and a part are parents of sections: the section counters restart at
-                              --  them, and the path of a section can begin with their own number or letter ("A.1.2")
-                              Current_Parent := E.Uuid;
-                              Root_Txt := (if E.Style = No_Number then Null_Unbounded_String
-                                           else To_Unbounded_String (Format_Number (E.Style, E.N)));
-                              Reset_Sections;
-                           end if;
-                        end;
-                     when Division | Front_Matter | Unlisted =>
-                        E.Label := Null_Unbounded_String;
-                        E.Short := Null_Unbounded_String;
-                        E.Style := No_Number;
-                        if Kid = Unlisted then
-                           E.Toc := False;
-                        end if;
-                        Current_Parent := E.Uuid;
-                        Root_Txt := Null_Unbounded_String;
-                        Reset_Sections;
-                     when Figure =>
-                        if Length (Current_Parent) = 0 then
-                           raise Outline_Error with
-                             Path & ":" & Dec (I) & ": figure " & To_String (E.Token) &
-                             " appears before any chapter, appendix, part, division, front-matter, or unlisted entry";
-                        end if;
-                        E.Parent := Current_Parent;
-                        if St.Root_Chapter and then Fig_Unit /= Current_Parent then
-                           Fig_Count := 0;         --  a new unit: the figures count from 1 again
-                        end if;
-                        Fig_Unit := Current_Parent;
-                        if St.Has_Next then
-                           E.N := St.Next;
-                           St.Has_Next := False;   -- one-shot
-                        else
-                           E.N := Fig_Count + 1;
-                        end if;
-                        E.Has_N := True;
-                        Fig_Count := E.N;
-                        E.Path := To_Unbounded_String
-                          ((if St.Root_Chapter and then Length (Root_Txt) > 0 then To_String (Root_Txt) & "." else "")
-                           & Format_Number (E.Style, E.N));
-                     when Section =>
-                        if Length (Current_Parent) = 0 then
-                           raise Outline_Error with
-                             "section " & To_String (E.Token) &
-                             " appears before any chapter, division, front-matter, or unlisted entry";
-                        end if;
-                        E.Parent := Current_Parent;
-                        --  the one-layer rule: at most one layer deeper than the section before it
-                        if Sec_D > Last_Depth + 1 then
-                           raise Outline_Error with
-                             Path & ":" & Dec (I) & ": section " & To_String (E.Token) & " is depth " & Dec (Sec_D)
-                             & " but " & (if Last_Depth = 0 then "no section comes before it in this chapter"
-                                          else "the section before it is depth " & Dec (Last_Depth))
-                             & "; a section may go only one layer deeper at a time (add a depth-"
-                             & Dec (Last_Depth + 1) & " section, or use s" & Dec (Last_Depth + 1) & ")";
-                        end if;
-                        if Next_Any > 0 then
-                           E.N := Next_Any;
-                           Next_Any := 0;          -- one-shot
-                        elsif St.Has_Next then
-                           E.N := St.Next;
-                           St.Has_Next := False;   -- one-shot, as for the other kinds
-                        else
-                           E.N := Sec_Count (Sec_D) + 1;
-                        end if;
-                        E.Has_N := True;
-                        E.Depth := Sec_D;
-                        Sec_Count (Sec_D) := E.N;
-                        for K in Sec_D + 1 .. Depth_Range'Last loop
-                           Sec_Count (K) := 0;      --  a new section restarts every depth below it
-                        end loop;
-                        Sec_Style (Sec_D) := E.Style;
-                        Sec_Labeled (Sec_D) := Length (E.Label) > 0;
-                        Sec_Root (Sec_D) := St.Root_Chapter;
-                        Layer := Sec_D;
-                        Last_Depth := Sec_D;
-                        if Sec_D > 1 then
-                           R.Nested := True;
-                        end if;
-                        --  the path: the numbers of the depths after the nearest LABELLED ancestor, down to this one
-                        declare
-                           Start : Positive := 1;
-                           P     : Unbounded_String;
-                        begin
-                           for K in reverse 1 .. Sec_D - 1 loop
-                              if Sec_Labeled (K) then
-                                 Start := K + 1;
-                                 exit;
-                              end if;
-                           end loop;
-                           if Length (E.Label) > 0 then
-                              Start := Sec_D;
-                           end if;
-                           if Sec_Root (Start) and then Length (E.Label) = 0 and then Length (Root_Txt) > 0 then
-                              Append (P, To_String (Root_Txt) & ".");     --  a unit without a number (a division) gives no root
-                           end if;
-                           for K in Start .. Sec_D loop
-                              if K > Start then
-                                 Append (P, ".");
-                              end if;
-                              Append (P, Format_Number (Sec_Style (K), Sec_Count (K)));
-                           end loop;
-                           E.Path := P;
-                        end;
-                  end case;
-
-                  E.Volume := Cur_Vol;
-                  Key := E.Uuid;
-
-                  Add_Row (E, To_String (Key));
                end;
             end if;
          end;

@@ -2,6 +2,7 @@
 
 with Ada.Exceptions;
 with Ada.Containers.Indefinite_Ordered_Maps;
+with Ada.Directories;
 with Ada.Strings.Fixed;
 with GNAT.SHA1;
 
@@ -328,6 +329,240 @@ package body Materialize is
       return Result;
    end Headings;
 
+   -- ── names declared in the text ──────────────────────────────────────────
+
+   function Starts_With (S, Prefix : String) return Boolean is
+     (S'Length >= Prefix'Length and then S (S'First .. S'First + Prefix'Length - 1) = Prefix);
+
+   --  the fenced code, the comments and the code spans of a text
+   function Code_Of (Text : String) return Piece_Vectors.Vector is
+      Result : Piece_Vectors.Vector;
+   begin
+      for P of Region_Pieces (Text) loop
+         if P.Kind in P_Fence | P_Comment | P_Span then
+            Result.Append (P);
+         end if;
+      end loop;
+      return Result;
+   end Code_Of;
+
+   function Covers (Regions : Piece_Vectors.Vector; K : Natural) return Boolean is
+     (for some P of Regions => K in P.First .. P.Last);
+
+   function Valid_Name (S : String) return Boolean is
+   begin
+      if S'Length = 0 or else S (S'First) = '-'
+        or else (for some C of S => C not in 'a' .. 'z' | '0' .. '9' | '-')
+      then
+         return False;
+      end if;
+      --  idNNNNN and idNNNNN-slug are ids
+      return not (S'Length >= 7 and then Starts_With (S, "id")
+                  and then (for all K in S'First + 2 .. S'First + 6 => S (K) in '0' .. '9'));
+   end Valid_Name;
+
+   --  what stands where the token Text (First .. Last) is: the line it is on
+   type Spot is record
+      Line       : Positive;
+      Line_Start : Positive;
+      Level      : Natural;       -- the heading level of the line, 0 when it is none
+   end record;
+
+   --  Spots are asked for in the order of the text, so the lines are counted once: From carries the place on
+   type Line_Count is record
+      At_Char : Positive := 1;      --  the characters before this one are counted (an offset from Text'First, plus 1)
+      Line    : Positive := 1;
+      Start   : Natural := 0;       --  the offset of the current line's first character
+   end record;
+
+   function Spot_Of (Text : String; First : Positive; From : in out Line_Count) return Spot is
+      N : Natural := 0;
+   begin
+      for K in Text'First + From.At_Char - 1 .. First - 1 loop
+         if Text (K) = ASCII.LF then
+            From.Line := From.Line + 1;
+            From.Start := K + 1 - Text'First;
+         end if;
+      end loop;
+      From.At_Char := First - Text'First + 1;
+      declare
+         Start : constant Positive := Text'First + From.Start;
+      begin
+         while Start + N <= Text'Last and then Text (Start + N) = '#' loop
+            N := N + 1;
+         end loop;
+         if N not in 1 .. 6 or else Start + N > Text'Last or else Text (Start + N) not in ' ' | ASCII.HT then
+            N := 0;
+         end if;
+         return (From.Line, Start, N);
+      end;
+   end Spot_Of;
+
+   function May_Open (Text, Head : String) return Boolean is
+      I : Natural := Text'First;
+   begin
+      while I < Text'Last loop
+         I := Ada.Strings.Fixed.Index (Text, "[[", From => I);
+         exit when I = 0;
+         declare
+            K : Natural := I + 2;
+         begin
+            while K <= Text'Last and then Text (K) in ' ' | ASCII.HT loop
+               K := K + 1;
+            end loop;
+            if K + Head'Length - 1 <= Text'Last and then Text (K .. K + Head'Length - 1) = Head then
+               return True;
+            end if;
+         end;
+         I := I + 1;
+      end loop;
+      return False;
+   end May_Open;
+
+   --  what a definition is, from what stands before and after it on its line
+   function Definition (Text : String; First, Last : Positive; At_Spot : Spot; Name : String) return Item is
+      Before : constant String := Text (At_Spot.Line_Start .. First - 1);
+      Result : Item := (Is_Def => True, Name => To_Unbounded_String (Name), Figure => False, Depth => 1,
+                        Heading => False, Level => At_Spot.Level, Line => At_Spot.Line);
+
+      function Fail return Item is
+      begin
+         raise Text_Error with
+           "line " & Ada.Strings.Fixed.Trim (Positive'Image (At_Spot.Line), Ada.Strings.Left) & ": [[#" & Name
+           & "]] must begin a heading (## [[#name]] Title), a bold paragraph (**[[#name]]** text) "
+           & "or an image's text (![[[#name]]text](file))";
+         return Result;
+      end Fail;
+   begin
+      if not Valid_Name (Name) then
+         raise Text_Error with
+           "line " & Ada.Strings.Fixed.Trim (Positive'Image (At_Spot.Line), Ada.Strings.Left) & ": bad name '" & Name
+           & "' (lower-case letters, digits and '-', and not an id)";
+      end if;
+      if At_Spot.Level >= 2 and then (for all K in Before'First + At_Spot.Level .. Before'Last => Before (K) in ' ' | ASCII.HT) then
+         Result.Depth := At_Spot.Level - 1;
+         Result.Heading := True;
+      elsif Before = "**" and then Last + 2 <= Text'Last and then Text (Last + 1 .. Last + 2) = "**" then
+         Result.Depth := 2;
+      elsif Strip_WS (Before) = "![" then
+         Result.Figure := True;
+      else
+         return Fail;
+      end if;
+      return Result;
+   end Definition;
+
+   function Items_Of (Text : String; Literal_Code : Boolean) return Item_Vectors.Vector is
+      Result : Item_Vectors.Vector;
+      --  code is looked for only in a text that may declare a name: a listed heading inside it does not matter
+      Code   : constant Piece_Vectors.Vector :=
+        (if May_Open (Text, "#") then Code_Of (Text) else Piece_Vectors.Empty_Vector);
+      Lines  : Line_Count;
+   begin
+      for P of Pieces_Of (Text, Literal_Code) loop
+         if P.Kind = P_Token then
+            if not Covers (Code, P.First) then
+               declare
+                  B  : constant String := Strip_WS (Text (P.First + 2 .. P.Last - 2));
+                  S  : constant Spot := Spot_Of (Text, P.First, Lines);
+                  Colon : constant Natural := Ada.Strings.Fixed.Index (B, ":");
+                  Pipe  : constant Natural := Ada.Strings.Fixed.Index (B, "|");
+               begin
+                  if B'Length > 1 and then B (B'First) = '#' then
+                     Result.Append (Definition (Text, P.First, P.Last, S, B (B'First + 1 .. B'Last)));
+                  elsif Colon > B'First and then (Pipe = 0 or else Colon < Pipe) then
+                     declare
+                        Head : constant String := B (B'First .. Colon - 1);
+                        Id   : constant String := Outline.Canonical_Id
+                          (Strip_WS (B (Colon + 1 .. (if Pipe = 0 then B'Last else Pipe - 1))));
+                        --  the token of a heading, or of a figure that begins its line
+                        Listed : constant Boolean :=
+                          (S.Level > 0 and then Head (Head'First) in 'c' | 'p' | 'a' | 'd' | 'n' | 'u' | 's'
+                             and then (for all K in Head'First + 1 .. Head'Last => Head (K) in '1' .. '9'))
+                          or else (Head = "f"
+                                   and then (for all K in S.Line_Start .. P.First - 1 => Text (K) in ' ' | '*' | '_' | '>' | ASCII.HT));
+                     begin
+                        if Listed then
+                           Result.Append
+                             (Item'(Is_Def => False, Name => To_Unbounded_String (Id), Figure => Head = "f",
+                                    Depth => 1, Heading => S.Level > 0, Level => S.Level, Line => S.Line));
+                        end if;
+                     end;
+                  end if;
+               end;
+            end if;
+         end if;
+      end loop;
+      return Result;
+   end Items_Of;
+
+   function Define (Text : String; Literal_Code : Boolean) return Unbounded_String is
+      Result : Unbounded_String;
+      Done   : Natural := Text'First;    -- the first character not yet copied
+   begin
+      if Text'Length = 0 or else not May_Open (Text, "#") then
+         return To_Unbounded_String (Text);
+      end if;
+      declare
+         Code  : constant Piece_Vectors.Vector := Code_Of (Text);
+         Lines : Line_Count;
+      begin
+         for P of Pieces_Of (Text, Literal_Code) loop
+            if P.Kind = P_Token and then not Covers (Code, P.First) then
+               declare
+                  B : constant String := Strip_WS (Text (P.First + 2 .. P.Last - 2));
+               begin
+                  if B'Length > 1 and then B (B'First) = '#' then
+                     declare
+                        D : constant Item := Definition (Text, P.First, P.Last, Spot_Of (Text, P.First, Lines), B (B'First + 1 .. B'Last));
+                     begin
+                        Append (Result, Text (Done .. P.First - 1));
+                        Append (Result, "[[" & (if D.Figure then "f:" else "s:") & To_String (D.Name) & "|def]]");
+                        Done := P.Last + 1;
+                     end;
+                  end if;
+               end;
+            end if;
+         end loop;
+      end;
+      Append (Result, Text (Done .. Text'Last));
+      return Result;
+   end Define;
+
+   function Rename (Text : String; Old_Name, New_Name : String; Count : out Natural) return Unbounded_String is
+      Result : Unbounded_String;
+      Done   : Natural := Text'First;
+   begin
+      Count := 0;
+      if Ada.Strings.Fixed.Index (Text, Old_Name) = 0 then
+         return To_Unbounded_String (Text);
+      end if;
+      declare
+         Code : constant Piece_Vectors.Vector := Code_Of (Text);
+      begin
+         for P of Pieces_Of (Text, False) loop
+            if P.Kind = P_Token and then not Covers (Code, P.First) then
+               declare
+                  Raw   : constant String := Text (P.First + 2 .. P.Last - 2);
+                  Pipe  : constant Natural := Ada.Strings.Fixed.Index (Raw, "|");
+                  Head  : constant String := Raw (Raw'First .. (if Pipe = 0 then Raw'Last else Pipe - 1));
+                  H     : constant String := Strip_WS (Head);
+                  Where : constant Natural := Ada.Strings.Fixed.Index (Head, Old_Name, Going => Ada.Strings.Backward);
+               begin
+                  if H in "#" & Old_Name | "r:" & Old_Name | "s:" & Old_Name | "f:" & Old_Name then
+                     Append (Result, Text (Done .. Where - 1));
+                     Append (Result, New_Name);
+                     Done := Where + Old_Name'Length;
+                     Count := Count + 1;
+                  end if;
+               end;
+            end if;
+         end loop;
+      end;
+      Append (Result, Text (Done .. Text'Last));
+      return Result;
+   end Rename;
+
    function Scan (Text : String; Literal_Code : Boolean; Want_Text : Boolean := True) return Segment_Vectors.Vector is
       Pieces : constant Piece_Vectors.Vector := Pieces_Of (Text, Literal_Code);
       Result : Segment_Vectors.Vector;
@@ -338,11 +573,13 @@ package body Materialize is
       Fences : Piece_Vectors.Vector;
       Have_Fences : Boolean := False;
       Next_Fence : Positive := 1;
+      Code_At : Piece_Vectors.Vector;   -- code and comments, looked for only when there is a [[r:...]]
+      Have_Code : Boolean := False;
 
       procedure Flush is
       begin
          if Length (Lit) > 0 then
-            Result.Append (Segment'(Is_Token => False, Text => Lit, Line => 0, Col => 0, Heading => False, Lead => False, End_Line => 0));
+            Result.Append (Segment'(Is_Token => False, Text => Lit, Line => 0, Col => 0, Heading => False, Lead => False, End_Line => 0, Code => False));
             Lit := Null_Unbounded_String;
          end if;
       end Flush;
@@ -403,7 +640,16 @@ package body Materialize is
                   Start_Line : constant Natural := Line;
                   Col        : constant Natural := P.First - Line_Start + 1;
                   Head       : Boolean := Heading_Line;
+                  Body_Text  : constant String := Text (P.First + 2 .. P.Last - 2);
+                  Code       : Boolean := False;
                begin
+                  if Starts_With (Strip_WS (Body_Text), "r:") then
+                     if not Have_Code then
+                        Code_At := Code_Of (Text);
+                        Have_Code := True;
+                     end if;
+                     Code := Covers (Code_At, P.First);
+                  end if;
                   for K in Line_Start .. P.First - 1 loop
                      if Text (K) not in ' ' | '*' | '_' | '>' | ASCII.HT then
                         Lead := False;
@@ -414,7 +660,7 @@ package body Materialize is
                   Head := Head and then Line = Start_Line and then not Fenced (P.First);
                   Result.Append
                     (Segment'(Is_Token => True, Text => To_Unbounded_String (Text (P.First + 2 .. P.Last - 2)),
-                              Line => Start_Line, Col => Col, Heading => Head, Lead => Lead, End_Line => Line));
+                              Line => Start_Line, Col => Col, Heading => Head, Lead => Lead, End_Line => Line, Code => Code));
                end;
             when others =>
                if Want_Text then
@@ -478,6 +724,12 @@ package body Materialize is
       function Plain_Ref (B : String) return Boolean is
          I : Natural := B'First;
       begin
+         --  a named section, with nothing after the name
+         if B'Length > 2 and then Starts_With (B, "s:") and then R.O.By_Uuid.Contains (B (B'First + 2 .. B'Last))
+           and then R.O.Rows (R.O.By_Uuid.Element (B (B'First + 2 .. B'Last))).Named
+         then
+            return True;
+         end if;
          if B'Length < 8 or else not (B (I) in 'c' | 's') then
             return False;
          end if;
@@ -556,6 +808,23 @@ package body Materialize is
          end loop;
          return Depth > 0;
       end In_Parens;
+      --  an [ still open on the line being written: a link put here would stand inside another link or an image's text
+      function In_Brackets return Boolean is
+         S : constant String := To_String (Acc);
+         Depth : Integer := 0;
+      begin
+         for K in reverse S'Range loop
+            exit when S (K) = Character'Val (10);
+            if S (K) = ']' then
+               Depth := Depth - 1;
+            elsif S (K) = '[' then
+               Depth := Depth + 1;
+            end if;
+         end loop;
+         return Depth > 0;
+      end In_Brackets;
+
+      function Anchor (Key : String) return String is ("<a id=""" & Key & """></a>");
    begin
       for Ix in Segs.First_Index .. Segs.Last_Index loop
          declare
@@ -574,7 +843,34 @@ package body Materialize is
                begin
                   Tokens.Set_Position (Src_Path, S.Line, S.Col);
                   declare
-                     Body_Text : constant String := To_String (S.Text);
+                     Written   : constant String := Strip_WS (To_String (S.Text));
+                     Is_Def    : constant Boolean :=
+                       Written'Length > 6 and then Written (Written'Last - 3 .. Written'Last) = "|def";
+                     Is_Cite   : constant Boolean := Starts_With (Written, "r:");
+                     Pipe      : constant Natural := Ada.Strings.Fixed.Index (Written, "|");
+                     Head_End  : constant Natural := (if Pipe = 0 then Written'Last else Pipe - 1);
+                     Colon     : constant Natural := Ada.Strings.Fixed.Index (Written (Written'First .. Head_End), ":");
+                     Key       : constant String :=
+                       (if Colon = 0 then ""
+                        else Outline.Canonical_Id (Strip_WS (Written (Colon + 1 .. Head_End))));
+
+                     --  [[r:key]] is the token of whatever the key names: [[c:key]], [[s:key]], [[f:key]] ...
+                     function Meant return String is
+                     begin
+                        if not R.O.By_Uuid.Contains (Key) then
+                           raise Tokens.Tokens_Error with "nothing is named " & Key & " (r:" & Key & ")";
+                        end if;
+                        declare
+                           T : constant String := To_String (R.O.Rows (R.O.By_Uuid.Element (Key)).Token);
+                        begin
+                           return T (T'First .. Ada.Strings.Fixed.Index (T, ":")) & Written (Colon + 1 .. Written'Last);
+                        end;
+                     end Meant;
+
+                     Body_Text : constant String :=
+                       (if Is_Cite then Meant
+                        elsif Is_Def then Written (Written'First .. Written'Last - 4)
+                        else To_String (S.Text));
                      Flagged   : Unbounded_String := To_Unbounded_String (Body_Text);
                   begin
                      --  xref in the build block: every reference in running prose carries its page, once to the
@@ -595,7 +891,7 @@ package body Materialize is
                            Comp : constant Boolean :=
                              Body_Text (Body_Text'First) = 'c' and then Nxt = " " and then Ix + 1 < Segs.Last_Index
                              and then Segs (Ix + 2).Is_Token
-                             and then To_String (Segs (Ix + 2).Text) (1) = 's';
+                             and then To_String (Segs (Ix + 2).Text) (1) in 's' | 'r';
                         begin
                            if not Poss and then not Comp then
                               Flagged := To_Unbounded_String (Body_Text & (if In_Parens then "|pgi" else "|pg"));
@@ -609,7 +905,47 @@ package body Materialize is
                      then
                         Flagged := To_Unbounded_String (Body_Text & "i");
                      end if;
-                     Append (Rendered, Tokens.Resolve (R, To_String (Flagged)));
+                     if Is_Def and then Written (Written'First) = 'f' then
+                        null;            --  a figure's name writes nothing: the author writes the image's text
+                     else
+                        --  Markdown has no labels: an anchor where a name is declared, and where something cites a
+                        --  listed heading
+                        if R.Plain and then (Is_Def or else ((S.Heading or else In_Heading_Line) and then R.Cited.Contains (Key)))
+                          and then not Is_Cite and then not In_Comment
+                        then
+                           Append (Rendered, Anchor (Key));
+                        end if;
+                        Append (Rendered, Tokens.Resolve (R, To_String (Flagged)));
+                     end if;
+                     --  a citation by [[r:...]] is a link, except where a link cannot stand
+                     if Is_Cite and then not S.Heading and then not S.Code and then not In_Heading_Line
+                       and then not In_Comment and then not In_Brackets
+                     then
+                        declare
+                           Row : constant Outline.Row := R.O.Rows (R.O.By_Uuid.Element (Key));
+                        begin
+                           if not R.Targets.Contains (Key) then
+                              Warnings.Append (To_Unbounded_String
+                                (Where & "r:" & Key & " has no heading or definition in the text to link to"));
+                           elsif R.Plain then
+                              declare
+                                 File : constant String := R.Targets.Element (Key);
+                                 Dir  : constant String :=
+                                   (if Length (R.Vol_Dir) = 0 then "" else To_String (R.Vol_Dir) & "/");
+                                 Here : constant String := Dir & Ada.Directories.Simple_Name (Src_Path);
+                              begin
+                                 Rendered := "[" & Rendered & "]("
+                                   & (if File = Here then ""
+                                      elsif Dir = "" then File
+                                      elsif Starts_With (File, Dir) then File (File'First + Dir'Length .. File'Last)
+                                      else "../" & File)
+                                   & "#" & Key & ")";
+                              end;
+                           elsif not R.O.Has_Volumes or else Row.Volume = R.Current_Vol then
+                              Rendered := "[" & Rendered & "](#pg-" & Key & ")";
+                           end if;
+                        end;
+                     end if;
                   end;
                   declare
                      W : constant String := Tokens.Take_Warning;
@@ -810,7 +1146,8 @@ package body Materialize is
    function Source_Text
      (R : Tokens.Resolver; Src_Path : String; Units : Str_Sets.Set; Opts : Options;
       Errors : in out Error_List; Warnings : in out Error_List) return Unbounded_String is
-      Raw : constant Unbounded_String := Files.Read_Text (Src_Path);
+      Raw : constant Unbounded_String :=
+        Define (To_String (Files.Read_Text (Src_Path)), Opts.Literal_Code);
 
       function Rendered return Unbounded_String is
       begin
@@ -848,13 +1185,13 @@ package body Materialize is
       Fig_Marks : Mark_Vectors.Vector;    --  planted at the end of the line that starts with a figure's token
       Seen_Fig : Str_Sets.Set;
    begin
-      if not Opts.Markdown_Only then
+      if not Opts.Markdown_Only or else Ada.Strings.Fixed.Index (Text, "[[f:") > 0 then
          for S of Scan (Text, Opts.Literal_Code, Want_Text => False) loop
             if S.Is_Token then
                declare
                   Tok_Body : constant String := Strip_WS (To_String (S.Text));
                begin
-                  if S.Heading and then Tok_Body'Length >= 2
+                  if S.Heading and then not Opts.Markdown_Only and then Tok_Body'Length >= 2
                     and then Tok_Body (Tok_Body'First .. Tok_Body'First + 1) = "s:"
                   then
                      declare
@@ -868,7 +1205,15 @@ package body Materialize is
                              (Section_Mark'(Line => S.Line - 1, Uuid => To_Unbounded_String (Uuid)));
                         end if;
                      end;
-                  elsif S.Lead and then Tok_Body'Length >= 2
+                  elsif not Opts.Markdown_Only and then not S.Heading and then Starts_With (Tok_Body, "s:")
+                    and then Tok_Body'Length > 6 and then Tok_Body (Tok_Body'Last - 3 .. Tok_Body'Last) = "|def"
+                  then
+                     --  a bold paragraph that declares a name: its marker closes the line
+                     Fig_Marks.Append
+                       (Section_Mark'(Line => S.End_Line - 1,
+                                      Uuid => To_Unbounded_String (Tok_Body (Tok_Body'First + 2 .. Tok_Body'Last - 4))));
+                  elsif (S.Lead or else (Tok_Body'Length > 6 and then Tok_Body (Tok_Body'Last - 3 .. Tok_Body'Last) = "|def"))
+                    and then Tok_Body'Length >= 2
                     and then Tok_Body (Tok_Body'First .. Tok_Body'First + 1) = "f:"
                   then
                      declare
@@ -877,8 +1222,10 @@ package body Materialize is
                         Uuid : constant String :=
                           Outline.Canonical_Id (Strip_WS (if Pipe = 0 then Rest else Rest (Rest'First .. Pipe - 1)));
                      begin
-                        if Pipe = 0 and then Uuid /= "" and then R.O.By_Uuid.Contains (Uuid)
+                        if (Pipe = 0 or else Rest (Pipe .. Rest'Last) = "|def")
+                          and then Uuid /= "" and then R.O.By_Uuid.Contains (Uuid)
                           and then not Seen_Fig.Contains (Uuid)
+                          and then (not Opts.Markdown_Only or else Pipe > 0 or else R.Cited.Contains (Uuid))
                         then
                            Seen_Fig.Insert (Uuid);
                            Fig_Marks.Append
@@ -906,7 +1253,9 @@ package body Materialize is
          begin
          for M of Fig_Marks loop
             if M.Line + 1 <= Natural (Lines.Length) then
-               Append (Lines (M.Line + 1), " <!--raw-typst #pgan(""" & To_String (M.Uuid) & """)-->");
+               Append (Lines (M.Line + 1),
+                       (if Opts.Markdown_Only then "<a id=""" & To_String (M.Uuid) & """></a>"
+                        else " <!--raw-typst #pgan(""" & To_String (M.Uuid) & """)-->"));
             end if;
          end loop;
          for K in reverse 1 .. Natural (Marks.Length) loop

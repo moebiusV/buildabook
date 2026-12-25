@@ -38,7 +38,8 @@ package Outline is
       Path           : Unbounded_String;   -- a section's path of numbers, "1.2.3" (without the sign), or a figure's "5.1"; "" for every other kind
       Sec_Prefix     : Unbounded_String;   -- an unlabelled section's sign: "§" by default, "" for none, "Section" ...
       Volume         : Unbounded_String;   -- the uuid of the volume the entry is in ("" = the outline has no volumes)
-      Line           : Natural := 0;       -- the line of the outline the row stands on
+      Line           : Natural := 0;       -- the line of the outline the row stands on (0: declared in the text)
+      Named          : Boolean := False;   -- declared in the text with [[#name]]: Uuid is the name
    end record;
 
    package Row_Vectors is new Ada.Containers.Vectors (Positive, Row);
@@ -57,9 +58,24 @@ package Outline is
 
    Outline_Error : exception;
 
+   --  A section or figure declared in a chapter's text.  It is numbered as if its row stood in the outline after the
+   --  entry it is filed under.
+   type Declared is record
+      Name    : Unbounded_String;
+      Figure  : Boolean := False;
+      Depth   : Positive := 1;
+      In_Toc  : Boolean := True;
+      Where   : Unbounded_String;      -- "file:line", for a message
+   end record;
+   package Declared_Vectors is new Ada.Containers.Vectors (Positive, Declared);
+   package Declared_Maps is new Ada.Containers.Indefinite_Ordered_Maps
+     (String, Declared_Vectors.Vector, "<", Declared_Vectors."=");
+
    --  Read, parse, and number an outline file.  Raises Outline_Error on any
    --  malformed line, duplicate uuid, or section before a chapter/division.
    function Load (Path : String) return Outline_Type;
+   --  The same with the entries the text declares, keyed by the uuid of the row each follows.
+   function Load (Path : String; Inserts : Declared_Maps.Map) return Outline_Type;
 
    --  An id may carry a slug, "id00042-memory-model".  The identity is the id alone: Canonical_Id takes a well-formed
    --  slug off (anything else comes back as it is, so that a message shows what was written), and Slug_Of gives it.
